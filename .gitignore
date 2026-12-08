@@ -1,9 +1,23 @@
-frontend/node_modules/
-mysql-data/
+# Dependencies and build output
+node_modules/
+**/node_modules/
 frontend/dist/
 backend/target/
-.env
-*.log
-.vscode/
 
+# Runtime and local environment
 .env
+.env.*
+!.env.example
+*.log
+*.db
+mysql-data/
+.vscode/
+.idea/
+
+# Python caches (defensive; the application backend is Java)
+**/__pycache__/
+*.py[cod]
+
+# OS files
+.DS_Store
+Thumbs.db
