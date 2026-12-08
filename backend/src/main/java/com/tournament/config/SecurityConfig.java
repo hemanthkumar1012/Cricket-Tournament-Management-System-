@@ -30,6 +30,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                         .requestMatchers("/api/**").hasRole("ADMIN")
                         .anyRequest().permitAll())
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, exception) -> response.sendError(401, "Unauthorized"))
+                        .accessDeniedHandler((request, response, exception) -> response.sendError(403, "Forbidden")))
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable());
         http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
