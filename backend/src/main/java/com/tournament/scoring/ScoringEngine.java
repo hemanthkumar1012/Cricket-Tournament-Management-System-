@@ -8,6 +8,8 @@ import java.util.*;
 
 public class ScoringEngine {
 
+    public record MatchResult(Team winner, String result) {}
+
     public record Score(int runs, int wickets, int extras, int legalBalls, boolean completed,
                         double currentRunRate, Double requiredRunRate, Integer runsNeeded,
                         Integer ballsLeft, int partnershipRuns, int partnershipBalls,
@@ -26,6 +28,16 @@ public class ScoringEngine {
         int legalBalls, maidens, conceded, wickets;
         final Map<Integer, int[]> overs = new HashMap<>();
         Bowler(Player player) { this.player = player; }
+    }
+
+    public MatchResult calculateMatchResult(Team firstBattingTeam, int firstInningsRuns,
+                                             Team chasingTeam, int chaseRuns, int wicketsLeft) {
+        if (chaseRuns > firstInningsRuns) {
+            return new MatchResult(chasingTeam, chasingTeam.getName() + " won by " + wicketsLeft + " wickets");
+        }
+        if (chaseRuns == firstInningsRuns) return new MatchResult(null, "Match tied");
+        return new MatchResult(firstBattingTeam,
+                firstBattingTeam.getName() + " won by " + (firstInningsRuns - chaseRuns) + " runs");
     }
 
     public Score calculate(Innings innings, List<BallEvent> events, int oversLimit, int wicketsLimit) {
