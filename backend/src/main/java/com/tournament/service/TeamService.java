@@ -3,6 +3,7 @@ package com.tournament.service;
 import com.tournament.dto.ApiDtos.*;
 import com.tournament.entity.*;
 import com.tournament.repository.*;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
