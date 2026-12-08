@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -36,6 +37,7 @@ public class DemoReplayService {
     }
 
     @Scheduled(fixedDelay = 4000, initialDelay = 4000)
+    @Transactional
     public void replayNextDelivery() {
         if (!enabled) return;
         try {
