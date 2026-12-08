@@ -1,33 +1,46 @@
-﻿version: "3.8"
-
 services:
   db:
     image: mysql:8.0
-    container_name: cricket_db
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${DATABASE_PASSWORD:-root}
+      MYSQL_ROOT_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
       MYSQL_DATABASE: cricket_db
     ports:
       - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   backend:
-    build: ./backend
-    container_name: cricket_backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
     environment:
-      - DATABASE_URL=jdbc:mysql://db:3306/cricket_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      - DATABASE_USERNAME=root
-      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-root}
-      - PORT=10000
+      DATABASE_URL: jdbc:mysql://db:3306/cricket_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DATABASE_USERNAME: root
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      PORT: 10000
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set ADMIN_PASSWORD_HASH in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:4173,http://localhost}
+      DEMO_MODE: ${DEMO_MODE:-true}
     ports:
       - "10000:10000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   frontend:
-    build: ./frontend
-    container_name: cricket_frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
       - "80:80"
     depends_on:
@@ -35,4 +48,3 @@ services:
 
 volumes:
   db_data:
-
