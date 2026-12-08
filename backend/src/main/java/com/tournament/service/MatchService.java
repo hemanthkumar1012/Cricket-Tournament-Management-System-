@@ -127,13 +127,7 @@ public class MatchService {
         int legalBefore = previous.stream().filter(b -> ScoringEngine.isLegal(b.getExtraType())).mapToInt(b -> 1).sum();
         int overNumber = legalBefore / 6 + 1;
         if (last != null) {
-            boolean sameOver = last.getOverNumber() == overNumber;
-            if (sameOver && !last.getBowler().getId().equals(bowler.getId())) {
-                throw new IllegalArgumentException("The same bowler must finish the current over");
-            }
-            if (!sameOver && last.getBowler().getId().equals(bowler.getId())) {
-                throw new IllegalArgumentException("A bowler cannot bowl two overs in a row");
-            }
+            ScoringEngine.validateBowlerForOver(last.getBowler(), bowler, last.getOverNumber() == overNumber);
         }
 
         BallEvent event = new BallEvent();
@@ -158,16 +152,11 @@ public class MatchService {
         int completedRuns = request.runsOffBat() + request.extraRuns();
         Player nextStriker = striker;
         Player nextNonStriker = nonStriker;
-        if (completedRuns % 2 != 0) {
-            nextStriker = nonStriker;
-            nextNonStriker = striker;
-        }
         int legalAfter = legalBefore + (ScoringEngine.isLegal(request.extraType()) ? 1 : 0);
         boolean overComplete = ScoringEngine.isLegal(request.extraType()) && legalAfter > 0 && legalAfter % 6 == 0;
-        if (overComplete) {
-            Player swap = nextStriker;
-            nextStriker = nextNonStriker;
-            nextNonStriker = swap;
+        if (ScoringEngine.shouldSwapStrike(completedRuns, overComplete)) {
+            nextStriker = nonStriker;
+            nextNonStriker = striker;
         }
         if (request.wicket()) {
             if (event.getPlayerOut().getId().equals(nextStriker.getId())) nextStriker = null;
@@ -332,6 +321,10 @@ public class MatchService {
             }
             if (type == ExtraType.NO_BALL && request.dismissalType() != DismissalType.RUN_OUT) {
                 throw new IllegalArgumentException("A no-ball can only result in a run-out dismissal");
+            }
+            if (type == ExtraType.WIDE && request.dismissalType() != DismissalType.RUN_OUT
+                    && request.dismissalType() != DismissalType.STUMPED) {
+                throw new IllegalArgumentException("A wide can only result in a run-out or stumping");
             }
         } else if (request.dismissalType() != null || request.playerOutId() != null) {
             throw new IllegalArgumentException("Dismissal details are only valid when a wicket is recorded");
