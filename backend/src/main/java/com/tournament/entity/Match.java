@@ -9,48 +9,38 @@ public class Match {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "team1_id", nullable = false)
     private Team team1;
-
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "team2_id", nullable = false)
     private Team team2;
-
     @Column(length = 180)
     private String venue;
-
     @Column(name = "scheduled_at")
     private LocalDateTime scheduledAt;
-
     @Column(name = "overs_per_innings", nullable = false)
     private int oversPerInnings = 20;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "toss_winner_id")
     private Team tossWinner;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "toss_decision", length = 8)
     private TossDecision tossDecision;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 24)
     private MatchStatus status = MatchStatus.SCHEDULED;
-
     @Column(name = "current_innings")
     private Integer currentInnings = 0;
-
     @Column(length = 180)
     private String result;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "winner_id")
     private Team winner;
+    @Column(name = "next_sequence", nullable = false)
+    private long nextSequence = 1L;
 
     public Match() {}
-
     public Long getId() { return id; }
     public Team getTeam1() { return team1; }
     public void setTeam1(Team team1) { this.team1 = team1; }
@@ -74,4 +64,6 @@ public class Match {
     public void setResult(String result) { this.result = result; }
     public Team getWinner() { return winner; }
     public void setWinner(Team winner) { this.winner = winner; }
+    public long getNextSequence() { return nextSequence; }
+    public void setNextSequence(long nextSequence) { this.nextSequence = nextSequence; }
 }
