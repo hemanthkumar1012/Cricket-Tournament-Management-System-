@@ -48,7 +48,9 @@ class SecurityIntegrationTest {
         mockMvc.perform(post("/api/teams")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Unauthorised XI\",\"shortName\":\"UAX\",\"captain\":\"Captain\"}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(401));
     }
 
     @Test
