@@ -387,17 +387,11 @@ public class MatchService {
         Innings first = innings.findByMatch_IdAndNumber(match.getId(), 1)
                 .orElseThrow(() -> new IllegalStateException("First innings was not found"));
         match.setStatus(MatchStatus.COMPLETED);
-        if (second.getRuns() >= second.getTarget()) {
-            int wicketsLeft = Math.max(0, wicketLimit(second.getBattingTeam()) - second.getWickets());
-            match.setWinner(second.getBattingTeam());
-            match.setResult(second.getBattingTeam().getName() + " won by " + wicketsLeft + " wickets");
-        } else if (second.getRuns() == first.getRuns()) {
-            match.setWinner(null);
-            match.setResult("Match tied");
-        } else {
-            match.setWinner(first.getBattingTeam());
-            match.setResult(first.getBattingTeam().getName() + " won by " + (first.getRuns() - second.getRuns()) + " runs");
-        }
+        int wicketsLeft = Math.max(0, wicketLimit(second.getBattingTeam()) - second.getWickets());
+        ScoringEngine.MatchResult outcome = engine.calculateMatchResult(
+                first.getBattingTeam(), first.getRuns(), second.getBattingTeam(), second.getRuns(), wicketsLeft);
+        match.setWinner(outcome.winner());
+        match.setResult(outcome.result());
     }
 
     private MatchView view(Match match) {
