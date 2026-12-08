@@ -1,0 +1,76 @@
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
+
+const label = (status) => status === "INNINGS_BREAK" ? "Innings break" : status?.replaceAll("_", " ") || "Scheduled";
+const teamName = (team) => team?.name || "TBC";
+
+export default function Fixtures() {
+  const { isAdmin } = useAuth();
+  const [teams, setTeams] = useState([]);
+  const [matches, setMatches] = useState([]);
+  const [form, setForm] = useState({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
+  const [filter, setFilter] = useState("ALL");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = async () => {
+    try {
+      const [teamData, matchData] = await Promise.all([api.teams(), api.matches()]);
+      setTeams(teamData); setMatches(matchData);
+    } catch (err) { setError(err.message || "Unable to load fixtures"); }
+  };
+  useEffect(() => { load(); }, []);
+
+  const schedule = async (event) => {
+    event.preventDefault();
+    if (form.team1Id === form.team2Id) { setError("Choose two different teams."); return; }
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await api.createMatch({
+        team1Id: Number(form.team1Id), team2Id: Number(form.team2Id),
+        venue: form.venue, scheduledAt: form.scheduledAt ? (form.scheduledAt.length === 16 ? form.scheduledAt + ":00" : form.scheduledAt) : null,
+        oversPerInnings: Number(form.oversPerInnings)
+      });
+      setForm({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
+      setNotice("Fixture scheduled successfully."); await load();
+    } catch (err) { setError(err.message || "Unable to schedule fixture"); }
+    finally { setSaving(false); }
+  };
+
+  const visible = matches.filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : match.status === filter));
+  return (
+    <div className="page-stack">
+      <div className="page-intro"><div><span className="section-kicker">MATCH DAY PLANNING</span><h2>Fixtures & results</h2><p>Browse the schedule, follow live games and open a match’s scorecard.</p></div><span className="count-pill">{matches.length} matches</span></div>
+      {error && <div className="notice notice-error">{error}</div>}
+      {notice && <div className="notice notice-success">{notice}</div>}
+      {isAdmin && <section className="surface-panel">
+        <div className="panel-heading"><div><span className="section-kicker">ADMINISTRATION</span><h3>Create a fixture</h3></div><span className="panel-step">02 / SCHEDULE</span></div>
+        <form className="fixture-form" onSubmit={schedule}>
+          <label>Team one<select required value={form.team1Id} onChange={(e) => setForm({ ...form, team1Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          <label>Team two<select required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          <label>Venue<input value={form.venue} maxLength="180" onChange={(e) => setForm({ ...form, venue: e.target.value })} placeholder="Ground / venue" /></label>
+          <label>Scheduled at<input type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
+          <label>Overs per innings<input type="number" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
+          <button className="button button-dark" disabled={saving || teams.length < 2}>{saving ? "Scheduling…" : "Create fixture"} <span>＋</span></button>
+        </form>
+      </section>}
+
+      <section className="content-section">
+        <div className="section-heading"><div><span className="section-kicker">THE MATCH LIST</span><h2>All matches</h2></div>
+          <div className="filter-pills">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
+        </div>
+        {visible.length ? <div className="fixture-grid">{visible.map((match) => (
+          <article className="fixture-card fixture-card-static" key={match.id}>
+            <div className="fixture-card-top"><span className={"status-badge " + (match.status === "LIVE" ? "is-live" : "")}>{match.status === "LIVE" ? <i /> : null}{label(match.status)}</span><span>Match #{match.id}</span></div>
+            <div className="fixture-teams"><div><strong>{teamName(match.team1)}</strong><b>{match.innings?.[0]?.runs ?? "—"}</b></div><span>VS</span><div><strong>{teamName(match.team2)}</strong><b>{match.innings?.[1]?.runs ?? "—"}</b></div></div>
+            <div className="fixture-card-foot">{match.result || match.venue || "Venue to be confirmed"} <span /></div>
+            <div className="fixture-actions"><Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && match.status !== "COMPLETED" && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>Open scorer →</Link>}</div>
+          </article>
+        ))}</div> : <div className="empty-panel">There are no matches in this filter.</div>}
+      </section>
+    </div>
+  );
+}

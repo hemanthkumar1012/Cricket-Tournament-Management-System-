@@ -1,0 +1,86 @@
+import React, { useEffect, useState } from "react";
+import { api } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
+
+const roles = ["BATTER", "BOWLER", "ALL_ROUNDER", "WICKET_KEEPER"];
+
+export default function Teams() {
+  const { isAdmin } = useAuth();
+  const [teams, setTeams] = useState([]);
+  const [form, setForm] = useState({ name: "", shortName: "", captain: "" });
+  const [playerForms, setPlayerForms] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = async () => {
+    try { setTeams(await api.teams()); }
+    catch (err) { setError(err.message || "Unable to load teams"); }
+  };
+  useEffect(() => { load(); }, []);
+
+  const createTeam = async (event) => {
+    event.preventDefault();
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await api.createTeam(form);
+      setForm({ name: "", shortName: "", captain: "" });
+      setNotice("Team registered."); await load();
+    } catch (err) { setError(err.message || "Unable to register team"); }
+    finally { setSaving(false); }
+  };
+
+  const changePlayer = (teamId, key, value) => {
+    setPlayerForms((current) => ({ ...current, [teamId]: { name: "", role: "BATTER", ...(current[teamId] || {}), [key]: value } }));
+  };
+
+  const addPlayer = async (event, teamId) => {
+    event.preventDefault();
+    const formValue = playerForms[teamId] || { name: "", role: "BATTER" };
+    if (!formValue.name.trim()) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await api.addPlayer(teamId, { name: formValue.name.trim(), role: formValue.role });
+      setPlayerForms((current) => ({ ...current, [teamId]: { name: "", role: "BATTER" } }));
+      setNotice("Player added to squad."); await load();
+    } catch (err) { setError(err.message || "Unable to add player"); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <div className="page-stack">
+      <div className="page-intro"><div><span className="section-kicker">COMPETITION ROSTERS</span><h2>Teams & squads</h2><p>Manage the sides competing in this tournament and their registered players.</p></div><span className="count-pill">{teams.length} teams</span></div>
+      {error && <div className="notice notice-error">{error}</div>}
+      {notice && <div className="notice notice-success">{notice}</div>}
+      {isAdmin && <section className="surface-panel">
+        <div className="panel-heading"><div><span className="section-kicker">ADMINISTRATION</span><h3>Register a team</h3></div><span className="panel-step">01 / ROSTER</span></div>
+        <form className="team-form" onSubmit={createTeam}>
+          <label>Team name<input required maxLength="120" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Coastal Strikers" /></label>
+          <label>Short name<input maxLength="12" value={form.shortName} onChange={(e) => setForm({ ...form, shortName: e.target.value })} placeholder="CS" /></label>
+          <label>Captain<input required maxLength="120" value={form.captain} onChange={(e) => setForm({ ...form, captain: e.target.value })} placeholder="Captain name" /></label>
+          <button className="button button-dark" disabled={saving}>{saving ? "Saving…" : "Add team"} <span>＋</span></button>
+        </form>
+      </section>}
+
+      <section className="content-section">
+        <div className="section-heading"><div><span className="section-kicker">REGISTERED SIDES</span><h2>Tournament roster</h2><p>Squads are used for opening batters, bowling changes and wicket replacements.</p></div></div>
+        {teams.length ? <div className="team-grid">{teams.map((team, index) => (
+          <article className="team-panel" key={team.id}>
+            <div className="team-panel-top"><span className="team-number">{String(index + 1).padStart(2, "0")}</span><span className="count-pill">{team.players?.length || 0} players</span></div>
+            <h3>{team.name}</h3><p>Captain · {team.captain}</p>
+            <div className="squad-list">{(team.players || []).map((player) => <div key={player.id}><span>{player.name}</span><small>{player.role.replaceAll("_", " ")}</small></div>)}
+              {!team.players?.length && <small>No players added to this squad yet.</small>}
+            </div>
+            {isAdmin && <form className="player-form" onSubmit={(event) => addPlayer(event, team.id)}>
+              <label className="sr-only" htmlFor={"player-" + team.id}>Player name</label>
+              <input id={"player-" + team.id} required placeholder="New player name" value={(playerForms[team.id]?.name) || ""} onChange={(e) => changePlayer(team.id, "name", e.target.value)} />
+              <label className="sr-only" htmlFor={"role-" + team.id}>Player role</label>
+              <select id={"role-" + team.id} value={(playerForms[team.id]?.role) || "BATTER"} onChange={(e) => changePlayer(team.id, "role", e.target.value)}>{roles.map((role) => <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}</select>
+              <button disabled={saving} aria-label={"Add player to " + team.name}>＋</button>
+            </form>}
+          </article>
+        ))}</div> : <div className="empty-panel"><strong>No teams registered.</strong><span>Admins can add teams to start building the tournament.</span></div>}
+      </section>
+    </div>
+  );
+}
