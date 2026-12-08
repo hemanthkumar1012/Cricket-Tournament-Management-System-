@@ -1,38 +1,83 @@
 package com.tournament.controller;
 
-import com.tournament.entity.Match;
+import com.tournament.dto.ApiDtos.*;
+import com.tournament.entity.BallEvent;
+import com.tournament.entity.ExtraType;
+import com.tournament.realtime.RealtimeEventService;
 import com.tournament.service.MatchService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/matches")
-@CrossOrigin(origins = "*")
 public class MatchController {
+    private final MatchService matches;
+    private final RealtimeEventService realtime;
 
-    private final MatchService matchService;
-
-    @Autowired
-    public MatchController(MatchService matchService) {
-        this.matchService = matchService;
-    }
-
-    @PostMapping
-    public Match createMatch(@RequestBody Match match) {
-        return matchService.createMatch(match);
+    public MatchController(MatchService matches, RealtimeEventService realtime) {
+        this.matches = matches;
+        this.realtime = realtime;
     }
 
     @GetMapping
-    public List<Match> getAllMatches() {
-        return matchService.getAllMatches();
+    public List<MatchView> getMatches() { return matches.findAll(); }
+
+    @GetMapping("/{id}")
+    public MatchView getMatch(@PathVariable Long id) { return matches.findById(id); }
+
+    @PostMapping
+    public MatchView createMatch(@Valid @RequestBody MatchRequest request) { return matches.create(request); }
+
+    @PostMapping("/{id}/toss")
+    public MatchView saveToss(@PathVariable Long id, @Valid @RequestBody TossRequest request) {
+        return matches.saveToss(id, request);
     }
 
-    @PutMapping("/{id}/result")
-    public Match updateMatchResult(
-            @PathVariable Long id,
-            @RequestParam int team1Score,
-            @RequestParam int team2Score) {
-        return matchService.updateMatchResult(id, team1Score, team2Score);
+    @PostMapping("/{id}/start")
+    public MatchView startMatch(@PathVariable Long id, @Valid @RequestBody StartMatchRequest request) {
+        return matches.start(id, request);
+    }
+
+    @PostMapping("/{id}/balls")
+    public MatchView recordBall(@PathVariable Long id, @Valid @RequestBody BallRequest request) {
+        return matches.recordBall(id, request);
+    }
+
+    @DeleteMapping("/{id}/balls/last")
+    public MatchView undoLastBall(@PathVariable Long id) { return matches.undoLastBall(id); }
+
+    @GetMapping("/{id}/commentary")
+    public CommentaryView commentary(@PathVariable Long id) { return matches.commentary(id); }
+
+    @GetMapping(value = "/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream(@PathVariable Long id,
+                             @RequestHeader(value = "Last-Event-ID", required = false) String lastEventId) {
+        SseEmitter emitter = realtime.openMatchStream(id);
+        MatchView snapshot = matches.findById(id);
+        long lastSequence = parseSequence(lastEventId);
+        if (lastSequence > 0) {
+            List<BallEvent> missed = matches.eventsAfter(id, lastSequence);
+            for (BallEvent ball : missed) {
+                String type = snapshot.status() == com.tournament.entity.MatchStatus.COMPLETED ? "match_complete"
+                        : snapshot.status() == com.tournament.entity.MatchStatus.INNINGS_BREAK ? "innings_complete"
+                        : ball.isWicket() ? "wicket"
+                        : ball.getExtraType() != ExtraType.WIDE && ball.getExtraType() != ExtraType.NO_BALL && ball.getBallInOver() == 6
+                            ? "over_complete" : "ball";
+                realtime.sendReplay(emitter, type, ball.getSequence(), snapshot);
+            }
+            if (missed.isEmpty()) realtime.sendReplay(emitter, "snapshot", 0, snapshot);
+        } else {
+            realtime.sendReplay(emitter, "snapshot", 0, snapshot);
+        }
+        return emitter;
+    }
+
+    private long parseSequence(String value) {
+        if (value == null || value.isBlank()) return 0;
+        try { return Math.max(0, Long.parseLong(value)); }
+        catch (NumberFormatException ignored) { return 0; }
     }
 }

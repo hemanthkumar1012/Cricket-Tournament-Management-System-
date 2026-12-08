@@ -1,35 +1,29 @@
 package com.tournament.controller;
 
-import com.tournament.entity.Team;
+import com.tournament.dto.ApiDtos.*;
 import com.tournament.service.TeamService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/teams")
-@CrossOrigin(origins = "*")
 public class TeamController {
+    private final TeamService teams;
 
-    private final TeamService teamService;
-
-    @Autowired
-    public TeamController(TeamService teamService) {
-        this.teamService = teamService;
-    }
-
-    @PostMapping
-    public Team addTeam(@RequestBody Team team) {
-        return teamService.addTeam(team);
-    }
+    public TeamController(TeamService teams) { this.teams = teams; }
 
     @GetMapping
-    public List<Team> getAllTeams() {
-        return teamService.getAllTeams();
-    }
+    public List<TeamView> getTeams() { return teams.findAll(); }
 
-    @GetMapping("/standings")
-    public List<Team> getStandings() {
-        return teamService.getStandings();
+    @GetMapping("/{id}")
+    public TeamView getTeam(@PathVariable Long id) { return teams.findById(id); }
+
+    @PostMapping
+    public TeamView createTeam(@Valid @RequestBody TeamRequest request) { return teams.create(request); }
+
+    @PostMapping("/{id}/players")
+    public PlayerView addPlayer(@PathVariable Long id, @Valid @RequestBody PlayerRequest request) {
+        return teams.addPlayer(id, request);
     }
 }
