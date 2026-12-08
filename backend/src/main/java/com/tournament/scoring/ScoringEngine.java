@@ -44,7 +44,7 @@ public class ScoringEngine {
             if (legal) legalBalls++;
 
             Batter striker = batters.computeIfAbsent(event.getStriker().getId(), id -> new Batter(event.getStriker()));
-            if (event.getExtraType() != ExtraType.WIDE) striker.balls++;
+            if (legal) striker.balls++;
             striker.runs += event.getRunsOffBat();
             if (event.getRunsOffBat() == 4) striker.fours++;
             if (event.getRunsOffBat() == 6) striker.sixes++;
@@ -157,6 +157,7 @@ public class ScoringEngine {
     }
 
     private static String dismissalText(BallEvent event) {
+        if (event.getDismissalType() == null) return "out";
         return switch (event.getDismissalType()) {
             case BOWLED -> "b " + event.getBowler().getName();
             case CAUGHT -> "c · b " + event.getBowler().getName();
@@ -164,7 +165,6 @@ public class ScoringEngine {
             case STUMPED -> "st · b " + event.getBowler().getName();
             case HIT_WICKET -> "hit wicket";
             case RUN_OUT -> "run out";
-            case null -> "out";
         };
     }
 }
