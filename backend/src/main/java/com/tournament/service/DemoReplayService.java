@@ -77,7 +77,7 @@ public class DemoReplayService {
                 }
             }
 
-            int delivery = current.getLegalBalls() + 1;
+            int delivery = balls.findByInnings_IdOrderBySequenceAsc(current.getId()).size() + 1;
             BallRequest ball;
             if (delivery % 19 == 0) {
                 ball = new BallRequest(striker.getId(), nonStriker.getId(), bowler.getId(), 0, ExtraType.WIDE, 1, false, null, null, "Wide down leg");
