@@ -118,6 +118,21 @@ public class ScoringEngine {
         return type != ExtraType.WIDE && type != ExtraType.NO_BALL;
     }
 
+    public static boolean shouldSwapStrike(int completedRuns, boolean overComplete) {
+        return ((completedRuns & 1) == 1) ^ overComplete;
+    }
+
+    public static void validateBowlerForOver(Player previousBowler, Player nextBowler, boolean sameOver) {
+        if (previousBowler == null) return;
+        boolean sameBowler = Objects.equals(previousBowler.getId(), nextBowler.getId());
+        if (sameOver && !sameBowler) {
+            throw new IllegalArgumentException("The same bowler must finish the current over");
+        }
+        if (!sameOver && sameBowler) {
+            throw new IllegalArgumentException("A bowler cannot bowl two overs in a row");
+        }
+    }
+
     public static String overs(int legalBalls) {
         return (legalBalls / 6) + "." + (legalBalls % 6);
     }
