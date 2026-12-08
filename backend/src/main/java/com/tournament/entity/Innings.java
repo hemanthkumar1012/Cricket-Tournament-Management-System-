@@ -24,6 +24,18 @@ public class Innings {
     @JoinColumn(name = "bowling_team_id", nullable = false)
     private Team bowlingTeam;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "current_striker_id")
+    private Player currentStriker;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "current_non_striker_id")
+    private Player currentNonStriker;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "current_bowler_id")
+    private Player currentBowler;
+
     @Column(nullable = false)
     private int runs;
 
@@ -52,6 +64,12 @@ public class Innings {
     public void setBattingTeam(Team battingTeam) { this.battingTeam = battingTeam; }
     public Team getBowlingTeam() { return bowlingTeam; }
     public void setBowlingTeam(Team bowlingTeam) { this.bowlingTeam = bowlingTeam; }
+    public Player getCurrentStriker() { return currentStriker; }
+    public void setCurrentStriker(Player currentStriker) { this.currentStriker = currentStriker; }
+    public Player getCurrentNonStriker() { return currentNonStriker; }
+    public void setCurrentNonStriker(Player currentNonStriker) { this.currentNonStriker = currentNonStriker; }
+    public Player getCurrentBowler() { return currentBowler; }
+    public void setCurrentBowler(Player currentBowler) { this.currentBowler = currentBowler; }
     public int getRuns() { return runs; }
     public void setRuns(int runs) { this.runs = runs; }
     public int getWickets() { return wickets; }
