@@ -93,12 +93,12 @@ public class DemoDataInitializer implements ApplicationRunner {
         sequence = addDemoBalls(match, second, secondScore, sequence);
 
         first.setRuns(firstScore);
-        first.setWickets(0);
+        first.setWickets(2);
         first.setLegalBalls(120);
         first.setExtras(0);
         first.setCompleted(true);
         second.setRuns(secondScore);
-        second.setWickets(0);
+        second.setWickets(2);
         second.setLegalBalls(120);
         second.setExtras(0);
         second.setCompleted(true);
@@ -108,7 +108,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             match.setResult(firstTeam.getName() + " won by " + (firstScore - secondScore) + " runs");
         } else if (secondScore > firstScore) {
             match.setWinner(secondTeam);
-            match.setResult(secondTeam.getName() + " won by " + (11 - 1) + " wickets");
+            match.setResult(secondTeam.getName() + " won by " + (11 - 1 - second.getWickets()) + " wickets");
         } else {
             match.setWinner(null);
             match.setResult("Match tied");
@@ -142,6 +142,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             int over = ballIndex / 6 + 1;
             int ballInOver = ballIndex % 6 + 1;
             int runs = pattern.get(ballIndex);
+            boolean wicket = ballIndex == 24 || ballIndex == 60;
             BallEvent event = new BallEvent();
             event.setInnings(inn);
             event.setMatchId(match.getId());
@@ -154,11 +155,19 @@ public class DemoDataInitializer implements ApplicationRunner {
             event.setRunsOffBat(runs);
             event.setExtraType(ExtraType.NONE);
             event.setExtraRuns(0);
-            event.setWicket(false);
-            event.setCommentary(runs == 4 ? "Driven through the gap for four" : runs == 6 ? "Launched over the boundary" : null);
+            event.setWicket(wicket);
+            if (wicket) {
+                event.setDismissalType(DismissalType.BOWLED);
+                event.setPlayerOut(batters.get(strikerIndex));
+                event.setCommentary("Clean bowled — the batter has to go");
+            } else {
+                event.setCommentary(runs == 4 ? "Driven through the gap for four" : runs == 6 ? "Launched over the boundary" : null);
+            }
             deliveries.add(event);
 
-            if (runs % 2 != 0) {
+            if (wicket) {
+                strikerIndex = 2 + (ballIndex > 24 ? 1 : 0);
+            } else if (runs % 2 != 0) {
                 int swap = strikerIndex;
                 strikerIndex = nonStrikerIndex;
                 nonStrikerIndex = swap;
