@@ -37,7 +37,7 @@ ALTER TABLE matches ADD CONSTRAINT fk_matches_toss_winner FOREIGN KEY (toss_winn
 CREATE TABLE players (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(120) NOT NULL,
-    role VARCHAR(24) NOT NULL,
+    player_role VARCHAR(24) NOT NULL,
     team_id BIGINT NOT NULL,
     CONSTRAINT fk_players_team FOREIGN KEY (team_id) REFERENCES teams(id),
     INDEX idx_players_team (team_id)
