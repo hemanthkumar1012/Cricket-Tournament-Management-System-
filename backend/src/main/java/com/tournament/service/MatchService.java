@@ -330,6 +330,9 @@ public class MatchService {
         if ((type == ExtraType.BYE || type == ExtraType.LEG_BYE) && request.runsOffBat() != 0) {
             throw new IllegalArgumentException("Byes and leg byes must be entered as extras");
         }
+        if ((type == ExtraType.BYE || type == ExtraType.LEG_BYE) && request.extraRuns() < 1) {
+            throw new IllegalArgumentException("Byes and leg byes must include at least one extra run");
+        }
         if (type == ExtraType.NONE && request.extraRuns() != 0) {
             throw new IllegalArgumentException("Choose an extra type before recording extras");
         }
