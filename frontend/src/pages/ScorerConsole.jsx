@@ -33,8 +33,9 @@ export default function ScorerConsole() {
     setStrikerId(current?.strikerId ? String(current.strikerId) : "");
     setNonStrikerId(current?.nonStrikerId ? String(current.nonStrikerId) : "");
     setBowlerId(current?.bowlerId ? String(current.bowlerId) : "");
-    if (!tossWinnerId && data.team1?.id) setTossWinnerId(String(data.team1.id));
-  }, [id, tossWinnerId]);
+    setTossWinnerId((value) => value || String(data.tossWinner?.id || data.team1?.id || ""));
+    if (data.tossDecision) setTossDecision(data.tossDecision);
+  }, [id]);
 
   useEffect(() => { refresh().catch((err) => setError(err.message || "Unable to load match")); }, [refresh]);
 
@@ -43,7 +44,8 @@ export default function ScorerConsole() {
   const battingTeam = useMemo(() => {
     if (secondInnings) return current?.battingTeam || null;
     if (match?.status === "SCHEDULED" && match.tossWinner) {
-      const firstChoice = tossDecision === "BAT" ? match.tossWinner : (match.tossWinner.id === match.team1?.id ? match.team2 : match.team1);
+      const decision = match.tossDecision || tossDecision;
+      const firstChoice = decision === "BAT" ? match.tossWinner : (match.tossWinner.id === match.team1?.id ? match.team2 : match.team1);
       return firstChoice;
     }
     if (match?.status === "SCHEDULED" && tossWinnerId) {
