@@ -402,7 +402,14 @@ public class MatchService {
                 ScoringEngine.overs(score.legalBalls()), score.legalBalls(), score.extras(),
                 score.currentRunRate(), score.requiredRunRate(), score.runsNeeded(), score.ballsLeft(),
                 score.partnershipRuns(), score.partnershipBalls(), score.battingCard(), score.bowlingCard(),
-                score.fallOfWickets(), score.lastBalls(), score.completed(), inn.getTarget());
+                score.fallOfWickets(), score.lastBalls(),
+                inn.getCurrentStriker() == null ? null : inn.getCurrentStriker().getId(),
+                inn.getCurrentStriker() == null ? null : inn.getCurrentStriker().getName(),
+                inn.getCurrentNonStriker() == null ? null : inn.getCurrentNonStriker().getId(),
+                inn.getCurrentNonStriker() == null ? null : inn.getCurrentNonStriker().getName(),
+                inn.getCurrentBowler() == null ? null : inn.getCurrentBowler().getId(),
+                inn.getCurrentBowler() == null ? null : inn.getCurrentBowler().getName(),
+                score.completed(), inn.getTarget());
     }
 
     private BallView ballView(BallEvent event) {
