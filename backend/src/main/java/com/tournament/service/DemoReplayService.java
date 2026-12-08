@@ -62,6 +62,23 @@ public class DemoReplayService {
             if (demo.getStatus() != MatchStatus.LIVE) return;
 
             Innings current = innings.findByMatch_IdAndNumber(demo.getId(), demo.getCurrentInnings()).orElseThrow();
+            int deliveryIndex = balls.findByInnings_IdOrderBySequenceAsc(current.getId()).size();
+            BallEvent storedDelivery = findStoredDelivery(current.getNumber(), deliveryIndex);
+            if (storedDelivery != null) {
+                matchService.recordBall(demo.getId(), new BallRequest(
+                        storedDelivery.getStriker().getId(),
+                        storedDelivery.getNonStriker().getId(),
+                        storedDelivery.getBowler().getId(),
+                        storedDelivery.getRunsOffBat(),
+                        storedDelivery.getExtraType(),
+                        storedDelivery.getExtraRuns(),
+                        storedDelivery.isWicket(),
+                        storedDelivery.getDismissalType(),
+                        storedDelivery.getPlayerOut() == null ? null : storedDelivery.getPlayerOut().getId(),
+                        storedDelivery.getCommentary()));
+                return;
+            }
+
             Player striker = current.getCurrentStriker();
             Player nonStriker = current.getCurrentNonStriker();
             if (striker == null || nonStriker == null) return;
@@ -104,8 +121,28 @@ public class DemoReplayService {
                 .max((left, right) -> Long.compare(left.getId(), right.getId())).orElse(null);
     }
 
+    private BallEvent findStoredDelivery(int inningsNumber, int deliveryIndex) {
+        Match source = findReplaySource();
+        if (source == null) return null;
+        Innings sourceInnings = innings.findByMatch_IdAndNumber(source.getId(), inningsNumber).orElse(null);
+        if (sourceInnings == null) return null;
+        List<BallEvent> sourceDeliveries = balls.findByInnings_IdOrderBySequenceAsc(sourceInnings.getId());
+        return deliveryIndex < sourceDeliveries.size() ? sourceDeliveries.get(deliveryIndex) : null;
+    }
+
+    private Match findReplaySource() {
+        return matches.findAll().stream()
+                .filter(match -> "CricPulse Demo Arena".equals(match.getVenue()))
+                .filter(match -> match.getStatus() == MatchStatus.COMPLETED)
+                .min((left, right) -> Long.compare(left.getId(), right.getId()))
+                .orElse(null);
+    }
+
     private Match createDemoMatch() {
-        List<Team> teamsList = teams.findAll();
+        Match source = findReplaySource();
+        List<Team> teamsList = source == null
+                ? teams.findAll()
+                : List.of(source.getTeam1(), source.getTeam2());
         if (teamsList.size() < 2) throw new IllegalStateException("Demo replay needs two registered teams");
         MatchRequest request = new MatchRequest(teamsList.get(0).getId(), teamsList.get(1).getId(),
                 DEMO_VENUE, LocalDateTime.now(), 20);
