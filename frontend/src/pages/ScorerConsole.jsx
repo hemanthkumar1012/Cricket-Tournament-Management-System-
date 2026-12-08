@@ -18,6 +18,7 @@ export default function ScorerConsole() {
   const [nonStrikerId, setNonStrikerId] = useState("");
   const [bowlerId, setBowlerId] = useState("");
   const [extraRuns, setExtraRuns] = useState("1");
+  const [noBallRuns, setNoBallRuns] = useState("0");
   const [commentary, setCommentary] = useState("");
   const [wicketOpen, setWicketOpen] = useState(false);
   const [dismissalType, setDismissalType] = useState("BOWLED");
@@ -156,13 +157,14 @@ export default function ScorerConsole() {
           <div className="control-heading"><span>EXTRAS & WICKETS</span><small>One scoring action per ball</small></div>
           <div className="extras-buttons">
             <button disabled={saving} onClick={() => submitBall(0, "WIDE")}>Wd</button>
-            <button disabled={saving} onClick={() => submitBall(0, "NO_BALL")}>Nb</button>
+            <button disabled={saving} onClick={() => submitBall(Number(noBallRuns), "NO_BALL")}>Nb</button>
             <button disabled={saving} onClick={() => submitBall(0, "BYE")}>Bye</button>
             <button disabled={saving} onClick={() => submitBall(0, "LEG_BYE")}>LB</button>
             <button className="wicket-action" disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => { setPlayerOutId(strikerId); setWicketOpen(true); }}>Wicket</button>
           </div>
           <div className="scoring-extras">
-            <label>Extra runs (including the penalty run)<input type="number" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
+            <label>Extra runs (including penalty)<input type="number" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
+            <label>No-ball bat runs<select value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
             <label>Commentary (optional)<input maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" /></label>
           </div>
           <div className="scoring-footer"><button className="button button-soft" disabled={saving} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
