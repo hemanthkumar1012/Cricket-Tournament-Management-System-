@@ -138,6 +138,38 @@ class ScoringEngineTest {
     }
 
     @Test
+    void matchResultCalculatesRunsWicketsAndTie() {
+        Team chasing = new Team("Chasing XI", "CH", "Captain");
+        var byRuns = engine.calculateMatchResult(batting, 154, chasing, 142, 8);
+        var byWickets = engine.calculateMatchResult(batting, 154, chasing, 155, 7);
+        var tied = engine.calculateMatchResult(batting, 154, chasing, 154, 0);
+
+        assertEquals(batting, byRuns.winner());
+        assertEquals("Batting XI won by 12 runs", byRuns.result());
+        assertEquals(chasing, byWickets.winner());
+        assertEquals("Chasing XI won by 7 wickets", byWickets.result());
+        assertNull(tied.winner());
+        assertEquals("Match tied", tied.result());
+    }
+
+    @Test
+    void removingLastDeliveryRecalculatesFromRemainingStoredEvents() {
+        Innings innings = innings(1, null);
+        List<BallEvent> events = new ArrayList<>();
+        events.add(ball(innings, 1, 4, ExtraType.NONE, 0, false));
+        events.add(ball(innings, 2, 1, ExtraType.NONE, 0, false));
+
+        ScoringEngine.Score beforeUndo = engine.calculate(innings, events, 20, 10);
+        events.remove(events.size() - 1);
+        ScoringEngine.Score afterUndo = engine.calculate(innings, events, 20, 10);
+
+        assertEquals(5, beforeUndo.runs());
+        assertEquals(4, afterUndo.runs());
+        assertEquals(1, afterUndo.legalBalls());
+        assertEquals("4", afterUndo.lastBalls().get(0));
+    }
+
+    @Test
     void oversUseBallRemaindersNotDecimalFractions() {
         assertEquals("14.3", ScoringEngine.overs(87));
         assertEquals("15.0", ScoringEngine.overs(90));
