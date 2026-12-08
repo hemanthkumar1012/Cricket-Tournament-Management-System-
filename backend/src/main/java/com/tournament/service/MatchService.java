@@ -202,9 +202,10 @@ public class MatchService {
         MatchView response = view(match);
         long sequence = event.getSequence();
         String publishedType = eventType;
+        boolean standingsChanged = matchComplete;
         afterCommit(() -> {
             realtime.publishMatch(matchId, publishedType, sequence, response);
-            if (matchComplete) realtime.publishStandings(standings.calculate());
+            if (standingsChanged) realtime.publishStandings(standings.calculate());
         });
         return response;
     }
