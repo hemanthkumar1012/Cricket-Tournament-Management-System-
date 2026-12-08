@@ -1,0 +1,88 @@
+package com.tournament.service;
+
+import com.tournament.entity.*;
+import com.tournament.repository.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.List;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class StandingsServiceTest {
+    @Mock TeamRepository teams;
+    @Mock MatchRepository matches;
+    @Mock InningsRepository innings;
+    @Mock PlayerRepository players;
+
+    private StandingsService service;
+    private Team firstTeam;
+    private Team secondTeam;
+
+    @BeforeEach
+    void setUp() {
+        service = new StandingsService(teams, matches, innings, players);
+        firstTeam = team(1L, "First XI");
+        secondTeam = team(2L, "Second XI");
+
+        Match completed = new Match();
+        completed.setTeam1(firstTeam);
+        completed.setTeam2(secondTeam);
+        completed.setStatus(MatchStatus.COMPLETED);
+        completed.setWinner(firstTeam);
+
+        Innings first = new Innings();
+        first.setNumber(1);
+        first.setBattingTeam(firstTeam);
+        first.setBowlingTeam(secondTeam);
+        first.setRuns(154);
+        first.setWickets(10);
+        first.setLegalBalls(87);
+
+        Innings second = new Innings();
+        second.setNumber(2);
+        second.setBattingTeam(secondTeam);
+        second.setBowlingTeam(firstTeam);
+        second.setRuns(142);
+        second.setWickets(3);
+        second.setLegalBalls(90);
+
+        when(teams.findAll()).thenReturn(List.of(firstTeam, secondTeam));
+        when(matches.findAll()).thenReturn(List.of(completed));
+        when(innings.findByMatch_IdOrderByNumberAsc(null)).thenReturn(List.of(first, second));
+        when(players.countByTeam_Id(1L)).thenReturn(11L);
+        when(players.countByTeam_Id(2L)).thenReturn(11L);
+    }
+
+    @Test
+    void standingsCalculateAllOutNrrAndSortByPointsThenNrr() {
+        var rows = service.calculate();
+
+        assertEquals(2, rows.get(0).points());
+        assertEquals("First XI", rows.get(0).team());
+        assertEquals(-1.767, rows.get(0).netRunRate());
+        assertEquals(0, rows.get(1).points());
+        assertEquals("Second XI", rows.get(1).team());
+        assertEquals(1.767, rows.get(1).netRunRate());
+    }
+
+    @Test
+    void recalculatingTheSameCompletedMatchDoesNotDoubleCountIt() {
+        var firstCalculation = service.calculate();
+        var secondCalculation = service.calculate();
+
+        assertEquals(firstCalculation, secondCalculation);
+        assertEquals(1, firstCalculation.get(0).played());
+        assertEquals(1, firstCalculation.get(0).won());
+        verify(matches, times(2)).findAll();
+    }
+
+    private Team team(long id, String name) {
+        Team team = new Team(name, name.substring(0, 2).toUpperCase(), "Captain");
+        team.setId(id);
+        return team;
+    }
+}
