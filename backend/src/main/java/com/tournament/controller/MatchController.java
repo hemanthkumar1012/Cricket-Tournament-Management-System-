@@ -55,8 +55,8 @@ public class MatchController {
     @GetMapping(value = "/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@PathVariable Long id,
                              @RequestHeader(value = "Last-Event-ID", required = false) String lastEventId) {
-        SseEmitter emitter = realtime.openMatchStream(id);
         MatchView snapshot = matches.findById(id);
+        SseEmitter emitter = realtime.openMatchStream(id);
         long lastSequence = parseSequence(lastEventId);
         if (lastSequence > 0) {
             List<BallEvent> missed = matches.eventsAfter(id, lastSequence);
