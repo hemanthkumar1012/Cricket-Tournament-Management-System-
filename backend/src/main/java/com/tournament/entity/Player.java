@@ -13,7 +13,7 @@ public class Player {
     private String name;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 24)
+    @Column(name = "player_role", nullable = false, length = 24)
     private PlayerRole role;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
