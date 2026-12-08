@@ -1,0 +1,13 @@
+package com.tournament.repository;
+
+import com.tournament.entity.BallEvent;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+import java.util.Optional;
+
+public interface BallEventRepository extends JpaRepository<BallEvent, Long> {
+    List<BallEvent> findByInnings_IdOrderBySequenceAsc(Long inningsId);
+    List<BallEvent> findByMatchIdAndSequenceGreaterThanOrderBySequenceAsc(Long matchId, long sequence);
+    Optional<BallEvent> findTopByMatchIdOrderBySequenceDesc(Long matchId);
+    Optional<BallEvent> findTopByInnings_IdOrderBySequenceDesc(Long inningsId);
+}

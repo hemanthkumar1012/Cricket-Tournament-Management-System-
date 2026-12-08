@@ -1,40 +1,72 @@
 package com.tournament.service;
 
-import com.tournament.entity.Team;
-import com.tournament.repository.TeamRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.tournament.dto.ApiDtos.*;
+import com.tournament.entity.*;
+import com.tournament.repository.*;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
 public class TeamService {
+    private final TeamRepository teams;
+    private final PlayerRepository players;
 
-    private final TeamRepository teamRepository;
-
-    @Autowired
-    public TeamService(TeamRepository teamRepository) {
-        this.teamRepository = teamRepository;
+    public TeamService(TeamRepository teams, PlayerRepository players) {
+        this.teams = teams;
+        this.players = players;
     }
 
-    public Team addTeam(Team team) {
-        team.setMatchesPlayed(0);
-        team.setWins(0);
-        team.setLosses(0);
-        team.setPoints(0);
-        return teamRepository.save(team);
+    @Transactional
+    public TeamView create(TeamRequest request) {
+        if (teams.findByNameIgnoreCase(request.name().trim()).isPresent()) {
+            throw new IllegalStateException("A team with that name already exists");
+        }
+        Team team = teams.save(new Team(request.name().trim(), clean(request.shortName()), request.captain().trim()));
+        return view(team);
     }
 
-    public List<Team> getAllTeams() {
-        return teamRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<TeamView> findAll() {
+        return teams.findAll().stream().map(this::view).toList();
     }
 
-    public List<Team> getStandings() {
-        return teamRepository.findAll().stream()
-                .sorted((t1, t2) -> {
-                    int ptsCompare = Integer.compare(t2.getPoints(), t1.getPoints());
-                    if (ptsCompare != 0) return ptsCompare;
-                    return Integer.compare(t2.getWins(), t1.getWins());
-                })
+    @Transactional(readOnly = true)
+    public TeamView findById(Long id) {
+        return view(requireTeam(id));
+    }
+
+    @Transactional
+    public PlayerView addPlayer(Long teamId, PlayerRequest request) {
+        Team team = requireTeam(teamId);
+        Player player = players.save(new Player(request.name().trim(), request.role(), team));
+        return new PlayerView(player.getId(), player.getName(), player.getRole());
+    }
+
+    @Transactional(readOnly = true)
+    public Team requireTeam(Long id) {
+        return teams.findById(id).orElseThrow(() -> new EntityNotFoundException("Team " + id + " was not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public Player requirePlayer(Long id) {
+        return players.findById(id).orElseThrow(() -> new EntityNotFoundException("Player " + id + " was not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Player> playersForTeam(Long teamId) {
+        return players.findByTeam_IdOrderByIdAsc(teamId);
+    }
+
+    private TeamView view(Team team) {
+        List<PlayerView> roster = players.findByTeam_IdOrderByIdAsc(team.getId()).stream()
+                .map(p -> new PlayerView(p.getId(), p.getName(), p.getRole()))
                 .toList();
+        return new TeamView(team.getId(), team.getName(), team.getShortName(), team.getCaptain(), roster);
+    }
+
+    private String clean(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

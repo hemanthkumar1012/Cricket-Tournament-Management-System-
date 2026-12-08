@@ -1,10 +1,33 @@
-import React,{useState} from 'react';
-import Dashboard from './components/Dashboard';
-import TeamManagement from './components/TeamManagement';
-import MatchManagement from './components/MatchManagement';
-import PointsTable from './components/PointsTable';
-import LiveScores from './components/LiveScores';
-import Sidebar from './components/Sidebar';
-import Topbar from './components/Topbar';
-const pages={dashboard:{title:'Tournament overview',eyebrow:'Operations'},live:{title:'Live match center',eyebrow:'Match center'},teams:{title:'Team management',eyebrow:'Competition setup'},matches:{title:'Fixtures & results',eyebrow:'Match operations'},standings:{title:'Points table',eyebrow:'Tournament rankings'}};
-export default function App(){const[activePage,setActivePage]=useState('dashboard');const[mobileOpen,setMobileOpen]=useState(false);const renderPage=()=>{switch(activePage){case'live':return <LiveScores/>;case'teams':return <TeamManagement/>;case'matches':return <MatchManagement/>;case'standings':return <PointsTable/>;default:return <Dashboard onNavigate={setActivePage}/>;}};return <div className="app-shell"><Sidebar activePage={activePage} onNavigate={setActivePage} mobileOpen={mobileOpen} onClose={()=>setMobileOpen(false)}/><div className="app-main"><Topbar eyebrow={pages[activePage].eyebrow} title={pages[activePage].title} onMenu={()=>setMobileOpen(true)}/><main className="page-content">{renderPage()}</main><footer className="app-footer"><span>CricPulse Tournament Control</span><span>Built for fast, clear match operations.</span></footer></div></div>;}
+import React from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import Layout from "./components/Layout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Dashboard from "./pages/Dashboard";
+import Teams from "./pages/Teams";
+import Fixtures from "./pages/Fixtures";
+import MatchCentre from "./pages/MatchCentre";
+import ScorerConsole from "./pages/ScorerConsole";
+import PointsTable from "./pages/PointsTable";
+import Login from "./pages/Login";
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="teams" element={<Teams />} />
+            <Route path="fixtures" element={<Fixtures />} />
+            <Route path="matches/:id" element={<MatchCentre />} />
+            <Route path="standings" element={<PointsTable />} />
+            <Route path="login" element={<Login />} />
+            <Route path="scorer/:id" element={<ProtectedRoute><ScorerConsole /></ProtectedRoute>} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}

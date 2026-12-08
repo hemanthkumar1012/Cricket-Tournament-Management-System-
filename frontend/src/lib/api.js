@@ -1,17 +1,61 @@
-const BASE_URL=import.meta.env.VITE_API_BASE_URL||'';
-export class ApiError extends Error{constructor(message,status=0){super(message);this.name='ApiError';this.status=status;}}
-async function request(path,options={}){
-const response=await fetch(BASE_URL+path,{...options,headers:{Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
-const text=await response.text();let data=null;try{data=text?JSON.parse(text):null;}catch{data=text;}
-if(!response.ok)throw new ApiError(data?.message||data?.error||'Request failed ('+response.status+')',response.status);
-return data;
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+let accessToken = null;
+
+export class ApiError extends Error {
+  constructor(message, status = 0) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
 }
-export const api={
-live:()=>request('/api/live'),
-teams:()=>request('/api/teams'),
-createTeam:(body)=>request('/api/teams',{method:'POST',body:JSON.stringify(body)}),
-standings:()=>request('/api/teams/standings'),
-matches:()=>request('/api/matches'),
-createMatch:(body)=>request('/api/matches',{method:'POST',body:JSON.stringify(body)}),
-updateResult:(id,team1Score,team2Score)=>request('/api/matches/'+id+'/result?team1Score='+encodeURIComponent(team1Score)+'&team2Score='+encodeURIComponent(team2Score),{method:'PUT'})
+
+export function setAccessToken(token) {
+  accessToken = token || null;
+}
+
+async function request(path, options = {}) {
+  const headers = {
+    Accept: "application/json",
+    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
+    ...(options.headers || {})
+  };
+  const response = await fetch(BASE_URL + path, { ...options, headers });
+  const responseText = await response.text();
+  let data = null;
+  try {
+    data = responseText ? JSON.parse(responseText) : null;
+  } catch {
+    data = responseText;
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 && accessToken) {
+      accessToken = null;
+      window.dispatchEvent(new Event("cricpulse:auth-expired"));
+    }
+    throw new ApiError(data?.message || data?.detail || data?.error || "Request failed (" + response.status + ")", response.status);
+  }
+  return data;
+}
+
+const json = (method, body) => ({ method, body: JSON.stringify(body) });
+
+export const api = {
+  login: (body) => request("/api/auth/login", json("POST", body)),
+  teams: () => request("/api/teams"),
+  team: (id) => request("/api/teams/" + id),
+  createTeam: (body) => request("/api/teams", json("POST", body)),
+  addPlayer: (teamId, body) => request("/api/teams/" + teamId + "/players", json("POST", body)),
+  matches: () => request("/api/matches"),
+  match: (id) => request("/api/matches/" + id),
+  createMatch: (body) => request("/api/matches", json("POST", body)),
+  saveToss: (id, body) => request("/api/matches/" + id + "/toss", json("POST", body)),
+  startMatch: (id, body) => request("/api/matches/" + id + "/start", json("POST", body)),
+  recordBall: (id, body) => request("/api/matches/" + id + "/balls", json("POST", body)),
+  undoLastBall: (id) => request("/api/matches/" + id + "/balls/last", { method: "DELETE" }),
+  commentary: (id) => request("/api/matches/" + id + "/commentary"),
+  standings: () => request("/api/standings"),
+  matchStreamUrl: (id) => BASE_URL + "/api/matches/" + id + "/stream",
+  standingsStreamUrl: () => BASE_URL + "/api/standings/stream"
 };

@@ -1,0 +1,1 @@
+ALTER TABLE matches ADD COLUMN next_sequence BIGINT NOT NULL DEFAULT 1;
