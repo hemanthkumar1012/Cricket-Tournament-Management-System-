@@ -323,3 +323,6 @@ a{color:inherit;text-decoration:none}
   .score-main>div:first-child>strong{font-size:40px}
   .welcome-panel h2{font-size:32px}
 }
+
+.scoring-extras{grid-template-columns:.28fr .28fr 1fr}
+@media(max-width:760px){.scoring-extras{grid-template-columns:1fr}}
