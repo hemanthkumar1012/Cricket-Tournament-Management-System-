@@ -123,6 +123,15 @@ public class MatchService {
         }
         validateBall(request, striker, nonStriker);
         List<BallEvent> previous = balls.findByInnings_IdOrderBySequenceAsc(current.getId());
+        Set<Long> dismissedPlayers = previous.stream()
+                .filter(BallEvent::isWicket)
+                .map(BallEvent::getPlayerOut)
+                .filter(Objects::nonNull)
+                .map(Player::getId)
+                .collect(java.util.stream.Collectors.toSet());
+        if (dismissedPlayers.contains(striker.getId()) || dismissedPlayers.contains(nonStriker.getId())) {
+            throw new IllegalArgumentException("A dismissed batter cannot return to the crease in this innings");
+        }
         BallEvent last = previous.isEmpty() ? null : previous.get(previous.size() - 1);
         int legalBefore = previous.stream().filter(b -> ScoringEngine.isLegal(b.getExtraType())).mapToInt(b -> 1).sum();
         int overNumber = legalBefore / 6 + 1;
@@ -149,7 +158,11 @@ public class MatchService {
         event.setCommentary(clean(request.commentary()));
         balls.save(event);
 
-        int completedRuns = request.runsOffBat() + request.extraRuns();
+        int runningExtras = request.extraRuns();
+        if (request.extraType() == ExtraType.WIDE || request.extraType() == ExtraType.NO_BALL) {
+            runningExtras = Math.max(0, runningExtras - 1);
+        }
+        int completedRuns = request.runsOffBat() + runningExtras;
         Player nextStriker = striker;
         Player nextNonStriker = nonStriker;
         int legalAfter = legalBefore + (ScoringEngine.isLegal(request.extraType()) ? 1 : 0);
@@ -209,6 +222,10 @@ public class MatchService {
         if (latest.isEmpty()) throw new IllegalStateException("There is no ball to undo");
         BallEvent removed = latest.get();
         Innings affected = removed.getInnings();
+        affected.setCurrentStriker(removed.getStriker());
+        affected.setCurrentNonStriker(removed.getNonStriker());
+        affected.setCurrentBowler(removed.getBowler());
+        boolean wasCompleted = match.getStatus() == MatchStatus.COMPLETED;
         balls.delete(removed);
         balls.flush();
 
@@ -244,7 +261,11 @@ public class MatchService {
         MatchView response = view(match);
         long undoSequence = match.getNextSequence();
         match.setNextSequence(undoSequence + 1);
-        afterCommit(() -> realtime.publishMatch(matchId, "undo", undoSequence, response));
+        boolean standingsChanged = wasCompleted || match.getStatus() == MatchStatus.COMPLETED;
+        afterCommit(() -> {
+            realtime.publishMatch(matchId, "undo", undoSequence, response);
+            if (standingsChanged) realtime.publishStandings(standings.calculate());
+        });
         return response;
     }
 
