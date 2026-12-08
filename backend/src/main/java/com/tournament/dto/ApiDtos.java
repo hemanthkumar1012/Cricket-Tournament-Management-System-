@@ -42,7 +42,8 @@ public final class ApiDtos {
                               Integer ballsLeft, int partnershipRuns, int partnershipBalls,
                               List<BattingLine> battingCard, List<BowlingLine> bowlingCard,
                               List<FallOfWicket> fallOfWickets, List<String> lastBalls,
-                              boolean completed, Integer target) {}
+                              Long strikerId, String striker, Long nonStrikerId, String nonStriker,
+                              Long bowlerId, String bowler, boolean completed, Integer target) {}
     public record BallView(long sequence, int overNumber, int ballInOver, String striker,
                            String nonStriker, String bowler, int runsOffBat, ExtraType extraType,
                            int extraRuns, boolean wicket, DismissalType dismissalType,
