@@ -1,75 +1,77 @@
 package com.tournament.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "matches")
 public class Match {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "team1_id", nullable = false)
     private Team team1;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "team2_id", nullable = false)
     private Team team2;
 
-    @Column(name = "team1_score")
-    private int team1Score;
+    @Column(length = 180)
+    private String venue;
 
-    @Column(name = "team2_score")
-    private int team2Score;
+    @Column(name = "scheduled_at")
+    private LocalDateTime scheduledAt;
 
-    @ManyToOne
+    @Column(name = "overs_per_innings", nullable = false)
+    private int oversPerInnings = 20;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "toss_winner_id")
+    private Team tossWinner;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "toss_decision", length = 8)
+    private TossDecision tossDecision;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 24)
+    private MatchStatus status = MatchStatus.SCHEDULED;
+
+    @Column(name = "current_innings")
+    private Integer currentInnings = 0;
+
+    @Column(length = 180)
+    private String result;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "winner_id")
     private Team winner;
 
-    @Column(nullable = false)
-    private String status; // "SCHEDULED", "COMPLETED"
-
-    // Constructors
     public Match() {}
 
-    public Match(Team team1, Team team2, String status) {
-        this.team1 = team1;
-        this.team2 = team2;
-        this.status = status;
-        this.team1Score = 0;
-        this.team2Score = 0;
-        this.winner = null;
-    }
-
-    // Getters and Setters
     public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
     public Team getTeam1() { return team1; }
     public void setTeam1(Team team1) { this.team1 = team1; }
-
     public Team getTeam2() { return team2; }
     public void setTeam2(Team team2) { this.team2 = team2; }
-
-    public int getTeam1Score() { return team1Score; }
-    public void setTeam1Score(int team1Score) { this.team1Score = team1Score; }
-
-    public int getTeam2Score() { return team2Score; }
-    public void setTeam2Score(int team2Score) { this.team2Score = team2Score; }
-
+    public String getVenue() { return venue; }
+    public void setVenue(String venue) { this.venue = venue; }
+    public LocalDateTime getScheduledAt() { return scheduledAt; }
+    public void setScheduledAt(LocalDateTime scheduledAt) { this.scheduledAt = scheduledAt; }
+    public int getOversPerInnings() { return oversPerInnings; }
+    public void setOversPerInnings(int oversPerInnings) { this.oversPerInnings = oversPerInnings; }
+    public Team getTossWinner() { return tossWinner; }
+    public void setTossWinner(Team tossWinner) { this.tossWinner = tossWinner; }
+    public TossDecision getTossDecision() { return tossDecision; }
+    public void setTossDecision(TossDecision tossDecision) { this.tossDecision = tossDecision; }
+    public MatchStatus getStatus() { return status; }
+    public void setStatus(MatchStatus status) { this.status = status; }
+    public Integer getCurrentInnings() { return currentInnings; }
+    public void setCurrentInnings(Integer currentInnings) { this.currentInnings = currentInnings; }
+    public String getResult() { return result; }
+    public void setResult(String result) { this.result = result; }
     public Team getWinner() { return winner; }
     public void setWinner(Team winner) { this.winner = winner; }
-
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-
-    @Override
-    public String toString() {
-        return "Match{id=" + id + ", team1=" + (team1 != null ? team1.getTeamName() : "null") + 
-               ", team2=" + (team2 != null ? team2.getTeamName() : "null") + ", team1Score=" + team1Score + 
-               ", team2Score=" + team2Score + ", winner=" + (winner != null ? winner.getTeamName() : "null") + 
-               ", status='" + status + "'}";
-    }
 }
