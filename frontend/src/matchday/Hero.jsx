@@ -8,8 +8,8 @@ export default function Hero({ live }) {
   const featured = live.length === 1 ? live[0] : null;
   return (
     <section className="matchday-hero">
-      <div className="hero-copy">
-        <span className="hero-kicker">Tournament overview</span>
+      <div className="matchday-copy">
+        <span className="matchday-kicker">Tournament overview</span>
         <h1>
           Matchday <em>Central</em>
         </h1>
