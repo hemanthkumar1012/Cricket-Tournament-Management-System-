@@ -1,0 +1,126 @@
+:root {
+  --pulse: #c0fa58;
+  --cp-canvas: #f3f6f4;
+  --cp-ink: #102b25;
+  --cp-muted: #526660;
+  --cp-line: #dde5e1;
+  --cp-lime: var(--pulse);
+}
+body {
+  font-family: "Manrope Variable", sans-serif;
+  background: var(--cp-canvas);
+}
+.skip-content {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  padding: 10px;
+  background: white;
+  z-index: 10;
+}
+.skip-content:focus {
+  top: 10px;
+}
+.league-bar {
+  background: white;
+  border-bottom: 1px solid var(--cp-line);
+}
+.league-nav,
+.league-content {
+  width: min(1240px, 92%);
+  margin: auto;
+}
+.league-content {
+  padding: 28px 0 60px;
+  outline: none;
+}
+.league-nav,
+.league-logo,
+.league-account,
+.league-nav nav {
+  display: flex;
+  align-items: center;
+}
+.league-nav {
+  min-height: 78px;
+  justify-content: space-between;
+  gap: 12px;
+}
+.league-logo {
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: -0.055em;
+  gap: 10px;
+}
+.league-nav nav {
+  gap: clamp(4px, 1vw, 18px);
+}
+.league-nav nav a,
+.league-account {
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 28px;
+  padding: 11px 18px;
+  color: #485f56;
+  transition: background 0.2s;
+}
+.league-nav nav a:hover {
+  background: #f0f4ed;
+}
+.league-nav nav a.active {
+  background: #e2f8c9;
+  color: #173f2c;
+}
+.league-account {
+  gap: 8px;
+  background: #0a3027;
+  color: white;
+  border: none;
+}
+.league-account:hover {
+  background: #195944;
+}
+.league-content :focus-visible,
+.league-nav :focus-visible {
+  outline: 3px solid #239573;
+  outline-offset: 2px;
+}
+.league-content .page-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 860px) {
+  .league-nav {
+    flex-wrap: wrap;
+    padding: 14px 0 10px;
+  }
+  .league-nav nav {
+    width: 100%;
+    order: 3;
+    justify-content: space-between;
+  }
+  .league-nav nav a {
+    font-size: 13px;
+    padding: 10px clamp(6px, 2.3vw, 16px);
+  }
+  .league-logo {
+    font-size: 21px;
+    gap: 7px;
+  }
+  .league-logo img {
+    width: 31px;
+    height: 31px;
+  }
+  .league-account {
+    font-size: 12px;
+    padding: 10px 14px;
+  }
+  .league-content {
+    padding-top: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .league-nav nav a {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+}

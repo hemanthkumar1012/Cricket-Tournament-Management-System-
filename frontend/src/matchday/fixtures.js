@@ -1,0 +1,48 @@
+export function teamName(team) {
+  return team?.name || team?.teamName || "TBC";
+}
+
+export function scoreFor(match, team) {
+  if (team?.id == null) return null;
+  return match.innings?.find((innings) => innings.battingTeam?.id === team.id) ?? null;
+}
+
+export function isLive(match) {
+  return match.status === "LIVE" || match.status === "INNINGS_BREAK";
+}
+
+export function startTime(match) {
+  const time = Date.parse(match.scheduledAt);
+  return Number.isFinite(time) ? time : null;
+}
+
+function byDate(a, b, newestFirst) {
+  const first = startTime(a);
+  const second = startTime(b);
+  if (first == null) return second == null ? 0 : 1;
+  if (second == null) return -1;
+  return newestFirst ? second - first : first - second;
+}
+
+export function matchGroups(matches) {
+  const live = matches.filter(isLive);
+  const upcoming = matches
+    .filter((m) => m.status === "SCHEDULED")
+    .sort((a, b) => byDate(a, b, false));
+  const results = matches
+    .filter((m) => m.status === "COMPLETED")
+    .sort((a, b) => byDate(a, b, true));
+  return { live, upcoming, results };
+}
+
+export function matchesSearch(match, query) {
+  const term = query.trim().toLowerCase();
+  return [
+    match.team1?.shortName,
+    match.team2?.shortName,
+    teamName(match.team1),
+    teamName(match.team2),
+    match.venue,
+    "#" + match.id,
+  ].some((value) => value?.toLowerCase().includes(term));
+}

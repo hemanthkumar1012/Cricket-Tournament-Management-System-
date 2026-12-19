@@ -1,110 +1,67 @@
-import React, { useState } from "react";
+import React, { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { LogOut, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import "@fontsource-variable/manrope";
+import "@fontsource/barlow-condensed/latin-800-italic.css";
+import "./navigation.css";
 
-const navigation = [
-  { to: "/", label: "Overview", icon: "◫" },
-  { to: "/fixtures", label: "Fixtures & results", icon: "▤" },
-  { to: "/teams", label: "Teams & squads", icon: "◉" },
-  { to: "/standings", label: "Points table", icon: "♜" }
-];
-
-const pageTitles = [
-  { match: /^\/$/, title: "Your league, in one place.", eyebrow: "TOURNAMENT OVERVIEW" },
-  { match: /^\/fixtures/, title: "Every match. Every result.", eyebrow: "FIXTURES & RESULTS" },
-  { match: /^\/teams/, title: "The teams behind the game.", eyebrow: "TOURNAMENT ROSTERS" },
-  { match: /^\/standings/, title: "The race for the top.", eyebrow: "LEAGUE STANDINGS" },
-  { match: /^\/matches\//, title: "Follow the game, ball by ball.", eyebrow: "LIVE MATCH CENTRE" },
-  { match: /^\/scorer\//, title: "The next ball is yours.", eyebrow: "SCORER WORKSPACE" },
-  { match: /^\/login/, title: "Welcome back to the desk.", eyebrow: "ADMIN ACCESS" }
+const pages = [
+  ["/", "Overview"],
+  ["/fixtures", "Fixtures"],
+  ["/teams", "Teams"],
+  ["/standings", "Standings"],
 ];
 
 export default function Layout() {
   const { isAdmin, username, logout } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const location = useLocation();
-  const page = pageTitles.find((item) => item.match.test(location.pathname)) || pageTitles[0];
-  const date = new Intl.DateTimeFormat("en-IN", {
-    weekday: "short", day: "2-digit", month: "short", year: "numeric"
-  }).format(new Date());
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const page = pages.find(([path]) => path === pathname);
+    const title =
+      page?.[1] ||
+      (pathname.startsWith("/matches/")
+        ? "Match centre"
+        : pathname.startsWith("/scorer/")
+          ? "Scorer"
+          : "Sign in");
+    document.title = title + " · CricPulse";
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
 
   return (
-    <div className="app-shell">
-      <aside className={"sidebar " + (menuOpen ? "open" : "")}>
-        <Link className="brand" to="/" onClick={() => setMenuOpen(false)} aria-label="CricPulse home">
-          <span className="brand-mark">CP</span>
-          <span><strong>CricPulse</strong><small>LIVE TOURNAMENT OS</small></span>
-        </Link>
-
-        <div className="sidebar-caption">YOUR TOURNAMENT</div>
-        <nav className="nav-list" aria-label="Main navigation">
-          {navigation.map((item, index) => (
-            <NavLink
-              key={item.to}
-              end={item.to === "/"}
-              to={item.to}
-              className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}
-              onClick={() => setMenuOpen(false)}
-            >
-              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
-              <span>{item.label}</span>
-              {item.to === "/fixtures" && <span className="nav-pulse" aria-hidden="true" />}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="sidebar-bottom">
-          <div className="season-card">
-            <span>MADE FOR MATCHDAY</span>
-            <strong>Every ball matters.</strong>
-            <small>Score · Follow · Compete</small>
-          </div>
+    <>
+      <a className="skip-content" href="#content">
+        Skip to content
+      </a>
+      <header className="league-bar">
+        <div className="league-nav">
+          <Link className="league-logo" to="/" aria-label="CricPulse home">
+            <img src="/pulse.svg" width="36" height="36" alt="" />
+            CricPulse
+          </Link>
+          <nav aria-label="Tournament">
+            {pages.map(([path, name]) => (
+              <NavLink end to={path} key={path}>
+                {name}
+              </NavLink>
+            ))}
+          </nav>
           {isAdmin ? (
-            <div className="admin-session">
-              <span className="admin-avatar">{(username || "A").slice(0, 1).toUpperCase()}</span>
-              <div><strong>{username}</strong><small>Administrator access</small></div>
-              <button onClick={logout} title="Log out" aria-label="Log out">↗</button>
-            </div>
+            <button className="league-account" onClick={logout} title={username}>
+              <LogOut size={16} /> Sign out
+            </button>
           ) : (
-            <Link className="admin-link" to="/login" onClick={() => setMenuOpen(false)}>
-              <span>Administrator sign in</span><span aria-hidden="true">→</span>
+            <Link className="league-account" to="/login">
+              <UserRound size={16} /> Admin sign in
             </Link>
           )}
         </div>
-      </aside>
-
-      {menuOpen && (
-        <button
-          className="sidebar-scrim"
-          aria-label="Close navigation"
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
-
-      <div className="app-main">
-        <header className="topbar">
-          <button
-            className="mobile-menu"
-            aria-label="Open navigation"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(true)}
-          >☰</button>
-          <div>
-            <span className="eyebrow">{page.eyebrow} / CRICPULSE</span>
-            <h1>{page.title}</h1>
-          </div>
-          <div className="topbar-right">
-            <span className="today-pill">{date}</span>
-            <span className="system-pill"><i /> MATCHDAY HUB</span>
-          </div>
-        </header>
-
-        <main className="page-content"><Outlet /></main>
-        <footer className="app-footer">
-          <span>CRICPULSE · LIVE TOURNAMENT OS</span>
-          <span>Built for the players, the scorers and everyone in the stands.</span>
-        </footer>
-      </div>
-    </div>
+      </header>
+      <main id="content" className="league-content" tabIndex={-1}>
+        <Outlet />
+      </main>
+    </>
   );
 }

@@ -1,0 +1,185 @@
+.matchday-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 78% 105%, #769940, transparent 44%),
+    radial-gradient(ellipse at 75% 55%, #137764, transparent 54%), #062d26;
+  color: white;
+}
+.matchday-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#e7ffc252 1px, transparent 1.4px) 0 0/9px 9px;
+  mask-image: linear-gradient(115deg, transparent 35%, black 72%, transparent 97%);
+  opacity: 0.65;
+  z-index: -1;
+}
+.matchday-copy {
+  pointer-events: none;
+  padding: 38px clamp(24px, 4vw, 60px) 42px;
+}
+.matchday-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.19em;
+}
+.matchday-kicker::before {
+  content: "";
+  width: 30px;
+  height: 3px;
+  background: var(--pulse);
+}
+.matchday-copy h1 {
+  font:
+    italic 800 clamp(78px, 8vw, 115px)/0.86 "Barlow Condensed",
+    sans-serif;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  margin: 19px 0 30px;
+}
+.matchday-copy em {
+  color: var(--pulse);
+  display: block;
+}
+.hero-links,
+.hero-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero-links a {
+  pointer-events: auto;
+  padding: 0 20px;
+  min-height: 46px;
+  border-radius: 30px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #092e26;
+  background: var(--pulse);
+  transition: transform 0.2s;
+}
+.hero-links a:last-child {
+  color: white;
+  background: #08231d50;
+  border: 1px solid #ffffff60;
+}
+.hero-links a:hover {
+  transform: translateY(-3px);
+}
+.ball-scene {
+  container-type: size;
+  position: absolute;
+  inset: 0 0 0 44%;
+  display: grid;
+  place-items: center;
+  z-index: -1;
+}
+.ball-scene canvas {
+  position: absolute;
+  width: min(68%, 310px, 84cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    inset 1px 2px 3px #ffd2b6,
+    14px 24px 28px #00171060,
+    0 0 65px #edff8c44;
+  animation: float-ball 5s ease-in-out infinite;
+}
+@keyframes float-ball {
+  50% {
+    transform: translateY(-3%);
+  }
+}
+.ball-scene button {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  background: #02211e83;
+  border: 1px solid #ffffff70;
+  color: white;
+  display: grid;
+  place-items: center;
+}
+.ball-trails {
+  width: 125%;
+  height: 65%;
+  transform: rotate(-24deg);
+  position: absolute;
+}
+.ball-trails i {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #baffaf72;
+  border-radius: 50%;
+  border-bottom: 4px solid var(--pulse);
+  box-shadow: 0 9px 16px #99ff6336;
+}
+.ball-trails i:nth-child(2) {
+  inset: 10% -8%;
+  opacity: 0.5;
+  transform: rotate(-4deg);
+}
+.ball-trails i:nth-child(3) {
+  inset: -15% -7%;
+  opacity: 0.4;
+  transform: rotate(7deg);
+}
+.ball-scene[data-paused="true"] canvas {
+  animation-play-state: paused;
+}
+@media (max-width: 800px) {
+  .ball-scene {
+    left: 53%;
+  }
+  .matchday-copy h1 {
+    font-size: clamp(52px, 10vw, 78px);
+  }
+}
+@media (max-width: 600px) {
+  .matchday-copy {
+    padding: 26px 18px 22px;
+  }
+  .matchday-kicker {
+    font-size: 9px;
+    letter-spacing: 0.13em;
+  }
+  .matchday-copy h1 {
+    font-size: clamp(42px, 12vw, 66px);
+    margin: 24px 0 38px;
+  }
+  .hero-links {
+    gap: 8px;
+  }
+  .hero-links a {
+    font-size: 12px;
+    padding: 0 12px;
+    gap: 6px;
+    min-height: 42px;
+  }
+  .ball-scene {
+    left: 54%;
+    bottom: 56px;
+  }
+  .ball-scene canvas {
+    width: min(82%, 76cqh);
+  }
+  .ball-scene button {
+    bottom: 12px;
+    right: 8px;
+    width: 34px;
+    height: 34px;
+  }
+  .ball-trails {
+    height: 42%;
+  }
+}
