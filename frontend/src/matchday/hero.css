@@ -17,11 +17,11 @@
   opacity: 0.65;
   z-index: -1;
 }
-.hero-copy {
+.matchday-copy {
   pointer-events: none;
   padding: 38px clamp(24px, 4vw, 60px) 42px;
 }
-.hero-kicker {
+.matchday-kicker {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -30,13 +30,13 @@
   text-transform: uppercase;
   letter-spacing: 0.19em;
 }
-.hero-kicker::before {
+.matchday-kicker::before {
   content: "";
   width: 30px;
   height: 3px;
   background: var(--pulse);
 }
-.hero-copy h1 {
+.matchday-copy h1 {
   font:
     italic 800 clamp(78px, 8vw, 115px)/0.86 "Barlow Condensed",
     sans-serif;
@@ -44,7 +44,7 @@
   text-transform: uppercase;
   margin: 19px 0 30px;
 }
-.hero-copy em {
+.matchday-copy em {
   color: var(--pulse);
   display: block;
 }
@@ -74,6 +74,7 @@
   transform: translateY(-3px);
 }
 .ball-scene {
+  container-type: size;
   position: absolute;
   inset: 0 0 0 44%;
   display: grid;
@@ -82,7 +83,7 @@
 }
 .ball-scene canvas {
   position: absolute;
-  width: min(68%, 310px);
+  width: min(68%, 310px, 84cqh);
   aspect-ratio: 1;
   border-radius: 50%;
   box-shadow:
@@ -140,19 +141,19 @@
   .ball-scene {
     left: 53%;
   }
-  .hero-copy h1 {
+  .matchday-copy h1 {
     font-size: clamp(52px, 10vw, 78px);
   }
 }
 @media (max-width: 600px) {
-  .hero-copy {
+  .matchday-copy {
     padding: 26px 18px 22px;
   }
-  .hero-kicker {
+  .matchday-kicker {
     font-size: 9px;
     letter-spacing: 0.13em;
   }
-  .hero-copy h1 {
+  .matchday-copy h1 {
     font-size: clamp(42px, 12vw, 66px);
     margin: 24px 0 38px;
   }
@@ -170,7 +171,7 @@
     bottom: 56px;
   }
   .ball-scene canvas {
-    width: 82%;
+    width: min(82%, 76cqh);
   }
   .ball-scene button {
     bottom: 12px;
