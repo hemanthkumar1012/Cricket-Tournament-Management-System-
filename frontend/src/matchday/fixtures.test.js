@@ -1,0 +1,39 @@
+import { expect, it } from "vitest";
+import { matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
+
+const match = {
+  id: 12,
+  team1: { id: 1, name: "West Stars", shortName: "WS" },
+  team2: { id: 2, name: "Kings" },
+  venue: "Oval",
+  innings: [
+    { battingTeam: { id: 2 }, runs: 158 },
+    { battingTeam: { id: 1 }, runs: 0 },
+  ],
+};
+
+it("shows the right score when the visitors bat first, including a zero", () => {
+  expect(scoreFor(match, match.team1).runs).toBe(0);
+  expect(scoreFor(match, match.team2).runs).toBe(158);
+  expect(scoreFor(match, {})).toBeNull();
+  expect(scoreFor({}, match.team1)).toBeNull();
+});
+
+it("orders fixtures and results in opposite directions, keeping unknown dates last", () => {
+  const dates = ["2026-04-12", null, "2026-04-11"];
+  const games = (status) => dates.map((scheduledAt) => ({ status, scheduledAt }));
+  const groups = matchGroups([
+    ...games("SCHEDULED"),
+    ...games("COMPLETED"),
+    { status: "INNINGS_BREAK" },
+  ]);
+  expect(groups.upcoming.map((m) => m.scheduledAt)).toEqual([dates[2], dates[0], null]);
+  expect(groups.results.map((m) => m.scheduledAt)).toEqual([dates[0], dates[2], null]);
+  expect(groups.live).toHaveLength(1);
+  expect(startTime({ scheduledAt: "invalid" })).toBeNull();
+});
+
+it.each(["  WesT ", "ws", "kings", "oval", "#12"])("finds fixtures by %s", (query) => {
+  expect(matchesSearch(match, query)).toBe(true);
+  expect(matchesSearch({}, query)).toBe(false);
+});
