@@ -27,18 +27,23 @@ export default function ScorerConsole() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const refresh = useCallback(async () => {
-    const data = await api.match(id);
+  const applyMatch = useCallback((data) => {
     setMatch(data);
     const current = data.innings?.find((item) => item.number === data.currentInnings);
     setStrikerId(current?.strikerId ? String(current.strikerId) : "");
     setNonStrikerId(current?.nonStrikerId ? String(current.nonStrikerId) : "");
     setBowlerId(current?.bowlerId ? String(current.bowlerId) : "");
-    setTossWinnerId((value) => value || String(data.tossWinner?.id || data.team1?.id || ""));
+    setTossWinnerId(String(data.tossWinner?.id || data.team1?.id || ""));
     if (data.tossDecision) setTossDecision(data.tossDecision);
-  }, [id]);
+  }, []);
 
-  useEffect(() => { refresh().catch((err) => setError(err.message || "Unable to load match")); }, [refresh]);
+  useEffect(() => {
+    let active = true;
+    api.match(id)
+      .then(data => { if (active) applyMatch(data); })
+      .catch(err => { if (active) setError(err.message || "Unable to load match"); });
+    return () => { active = false; };
+  }, [id, applyMatch]);
 
   const secondInnings = match?.status === "INNINGS_BREAK";
   const current = useMemo(() => match?.innings?.find((item) => item.number === match.currentInnings) || null, [match]);
@@ -67,8 +72,7 @@ export default function ScorerConsole() {
     setSaving(true); setError(""); setNotice("");
     try {
       const data = await promise;
-      if (data?.innings) setMatch(data);
-      await refresh();
+      applyMatch(data);
       if (message) setNotice(message);
     } catch (err) { setError(err.message || "The scoring action failed"); }
     finally { setSaving(false); }
