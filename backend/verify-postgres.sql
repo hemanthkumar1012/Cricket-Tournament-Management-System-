@@ -17,3 +17,10 @@ LEFT JOIN cricpulse.innings first_innings
   ON first_innings.match_id = chase.match_id AND first_innings.innings_number = 1
 WHERE chase.innings_number = 2
   AND (first_innings.id IS NULL OR chase.target IS DISTINCT FROM first_innings.runs + 1);
+
+SELECT m.id FROM cricpulse.matches m
+LEFT JOIN cricpulse.matches next_match ON next_match.id = m.advanced_to
+WHERE m.advanced_to IS NOT NULL AND
+    (next_match.cup_name IS DISTINCT FROM m.cup_name OR
+     next_match.cup_slot IS DISTINCT FROM
+       CASE WHEN m.winner_id IS NULL THEN m.cup_slot ELSE m.cup_slot / 2 END);

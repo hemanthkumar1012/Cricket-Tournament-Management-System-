@@ -215,6 +215,9 @@ public class MatchService {
     @Transactional
     public MatchView undoLastBall(Long matchId) {
         Match match = matchForUpdate(matchId);
+        if (match.getAdvancedTo() != null) {
+            throw new IllegalStateException("This result is locked for fixture #" + match.getAdvancedTo() + ".");
+        }
         if (match.getStatus() == MatchStatus.SCHEDULED || match.getStatus() == MatchStatus.ABANDONED) {
             throw new IllegalStateException("There are no balls to undo in this match");
         }
@@ -414,7 +417,7 @@ public class MatchService {
                 match.getTossWinner() == null ? null : teamService.findById(match.getTossWinner().getId()),
                 match.getTossDecision(), match.getStatus(), match.getCurrentInnings(),
                 match.getResult(), match.getWinner() == null ? null : teamService.findById(match.getWinner().getId()),
-                inningViews);
+                inningViews, match.getCupName(), match.getCupSlot(), match.getCupAttempt(), match.getAdvancedTo());
     }
 
     private InningsView inningsView(Innings inn) {

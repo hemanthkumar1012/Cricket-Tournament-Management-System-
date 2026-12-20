@@ -19,16 +19,17 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(1, flyway.migrate().migrationsExecuted);
+            assertEquals(2, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
             sql.execute("INSERT INTO teams (team_name, captain) VALUES ('Stars', 'Asha'), ('Kings', 'Ravi')");
             sql.execute("INSERT INTO matches (team1_id, team2_id) VALUES (1, 2)");
-            try (var rows = sql.executeQuery("SELECT next_sequence, status FROM matches")) {
+            try (var rows = sql.executeQuery("SELECT next_sequence, status, cup_name FROM matches")) {
                 assertTrue(rows.next());
                 assertEquals(1, rows.getLong(1));
                 assertEquals("SCHEDULED", rows.getString(2));
+                assertNull(rows.getString("cup_name"));
             }
         }
     }

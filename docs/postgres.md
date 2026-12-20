@@ -23,3 +23,9 @@ The test creates a fresh schema each time. Use a disposable instance and retire 
 2. Load the fixture in dependency order, starting with teams, players and matches, followed by innings and ball events. Preserve IDs, reset identity sequences after explicit inserts and check UTC event times separately from local fixture times.
 3. Compare counts and run `backend/verify-postgres.sql`. All three queries must return no rows. Compare public scorecards and standings. Record and undo a delivery on the development copy and check both browsers.
 4. If any check fails, stop the rehearsal. Restore the previous MySQL environment and remove the postgres profile from the development app. Verify counts and the last delivery again. This plan assumes no live writes have moved. Any production switch requires a separate backup, write freeze, reconciliation and approval.
+
+### Knockout draw
+
+PostgreSQL V2 and MySQL V4 add four nullable columns to matches. Existing fixtures stay outside the draw. Run the migration on an isolated development copy and verify that existing fixtures still have a null cup name. Check the links between rounds with the validation query after scoring a test cup.
+
+Before enabling cup writes, take a development snapshot. If validation fails, stop writes and revert the application and development database to that snapshot. After cup scoring begins, preserve the new records and use a forward fix. Older builds do not enforce result locks or exclude cup matches from league points.

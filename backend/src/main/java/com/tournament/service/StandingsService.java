@@ -34,6 +34,7 @@ public class StandingsService {
         allTeams.forEach(team -> totals.put(team.getId(), new Totals()));
 
         for (Match match : matches.findAll()) {
+            if (match.getCupName() != null) continue;
             if (match.getStatus() != MatchStatus.COMPLETED && match.getStatus() != MatchStatus.ABANDONED) continue;
             Totals first = totals.get(match.getTeam1().getId());
             Totals second = totals.get(match.getTeam2().getId());

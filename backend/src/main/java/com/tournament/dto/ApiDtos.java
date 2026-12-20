@@ -51,7 +51,8 @@ public final class ApiDtos {
     public record MatchView(Long id, TeamView team1, TeamView team2, String venue,
                             LocalDateTime scheduledAt, int oversPerInnings, TeamView tossWinner,
                             TossDecision tossDecision, MatchStatus status, Integer currentInnings,
-                            String result, TeamView winner, List<InningsView> innings) {}
+                            String result, TeamView winner, List<InningsView> innings, String cupName, Integer cupSlot,
+                            Integer cupAttempt, Long advancedTo) {}
     public record CommentaryView(List<BallView> events) {}
     public record StandingsRow(Long teamId, String team, int played, int won, int lost,
                                int tiedNoResult, int points, double netRunRate) {}
