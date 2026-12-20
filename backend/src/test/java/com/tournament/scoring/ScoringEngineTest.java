@@ -148,6 +148,8 @@ class ScoringEngineTest {
         assertEquals("Batting XI won by 12 runs", byRuns.result());
         assertEquals(chasing, byWickets.winner());
         assertEquals("Chasing XI won by 7 wickets", byWickets.result());
+        assertEquals("Batting XI won by 1 run", engine.calculateMatchResult(batting, 5, chasing, 4, 3).result());
+        assertEquals("Chasing XI won by 1 wicket", engine.calculateMatchResult(batting, 5, chasing, 6, 1).result());
         assertNull(tied.winner());
         assertEquals("Match tied", tied.result());
     }

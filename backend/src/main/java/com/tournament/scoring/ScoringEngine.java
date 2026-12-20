@@ -33,11 +33,12 @@ public class ScoringEngine {
     public MatchResult calculateMatchResult(Team firstBattingTeam, int firstInningsRuns,
                                              Team chasingTeam, int chaseRuns, int wicketsLeft) {
         if (chaseRuns > firstInningsRuns) {
-            return new MatchResult(chasingTeam, chasingTeam.getName() + " won by " + wicketsLeft + " wickets");
+            return new MatchResult(chasingTeam, chasingTeam.getName() + " won by " + wicketsLeft + (wicketsLeft == 1 ? " wicket" : " wickets"));
         }
         if (chaseRuns == firstInningsRuns) return new MatchResult(null, "Match tied");
+        int margin = firstInningsRuns - chaseRuns;
         return new MatchResult(firstBattingTeam,
-                firstBattingTeam.getName() + " won by " + (firstInningsRuns - chaseRuns) + " runs");
+                firstBattingTeam.getName() + " won by " + margin + (margin == 1 ? " run" : " runs"));
     }
 
     public Score calculate(Innings innings, List<BallEvent> events, int oversLimit, int wicketsLimit) {
