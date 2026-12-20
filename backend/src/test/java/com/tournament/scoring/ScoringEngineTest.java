@@ -175,6 +175,23 @@ class ScoringEngineTest {
         assertEquals("15.0", ScoringEngine.overs(90));
     }
 
+    @Test
+    void aWideOrNoBallSpoilsAMaidenButByesDoNot() {
+        for (ExtraType type : List.of(ExtraType.WIDE, ExtraType.NO_BALL, ExtraType.BYE)) {
+            Innings innings = innings(1, null);
+            List<BallEvent> events = new ArrayList<>();
+            events.add(ball(innings, 1, 0, type, 1, false));
+            int deliveries = ScoringEngine.isLegal(type) ? 6 : 7;
+            for (int i = 2; i <= deliveries; i++) {
+                BallEvent dot = ball(innings, i, 0, ExtraType.NONE, 0, false);
+                dot.setOverNumber(1);
+                events.add(dot);
+            }
+            var figures = engine.calculate(innings, events, 20, 10).bowlingCard().getFirst();
+            assertEquals(type == ExtraType.BYE ? 1 : 0, figures.maidens(), type.name());
+        }
+    }
+
     private Innings innings(int number, Integer target) {
         Innings innings = new Innings();
         innings.setNumber(number);

@@ -65,12 +65,14 @@ public class ScoringEngine {
             boolean chargedToBowler = event.getExtraType() == ExtraType.NONE
                     || event.getExtraType() == ExtraType.WIDE
                     || event.getExtraType() == ExtraType.NO_BALL;
-            if (chargedToBowler) bowler.conceded += event.getRunsOffBat() + event.getExtraRuns();
+            int[] over = bowler.overs.computeIfAbsent(event.getOverNumber(), ignored -> new int[2]);
+            if (chargedToBowler) {
+                bowler.conceded += total;
+                over[1] += total;
+            }
             if (legal) {
                 bowler.legalBalls++;
-                int[] over = bowler.overs.computeIfAbsent(event.getOverNumber(), ignored -> new int[2]);
                 over[0]++;
-                if (chargedToBowler) over[1] += event.getRunsOffBat() + event.getExtraRuns();
                 if (over[0] == 6 && over[1] == 0) bowler.maidens++;
             }
             if (event.isWicket()) {
