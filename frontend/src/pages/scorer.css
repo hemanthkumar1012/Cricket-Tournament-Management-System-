@@ -15,3 +15,15 @@ dialog.wicket-modal::backdrop { background: rgb(3 28 21 / 65%); }
 .delivery-summary ol { display: flex; gap: 5px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
 .delivery-summary li { background: #e5f4e9; padding: 6px 9px; border-radius: 16px; font-weight: 800; }
 .delivery-summary li:last-child { color: white; background: #134732; }
+
+/* The shared modal styles set display explicitly, including on a closed dialog. */
+dialog.wicket-modal:not([open]) { display: none; }
+.scorer-console :is(select, input, .button, .extras-buttons button) { min-height: 44px; font-size: 14px; }
+.scorer-console :is(label, .setup-fields, .scoring-panel, .scoring-controls) { min-width: 0; }
+.scorer-console :is(h2, h3, p, .notice) { overflow-wrap: anywhere; }
+.scorer-console .scoring-players select:disabled { color: var(--cp-ink); opacity: 1; }
+.scorer-console .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 680px) {
+  .scorer-console :is(select, input) { font-size: 16px; max-width: 100%; }
+  .scorer-console .modal-actions .button { flex: 1 0 auto; }
+}
