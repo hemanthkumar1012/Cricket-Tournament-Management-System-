@@ -13,6 +13,9 @@ import {
   CylinderGeometry,
   PlaneGeometry,
   TorusGeometry,
+  InstancedMesh,
+  Object3D,
+  Color,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -95,12 +98,21 @@ export function createEquipment(canvas, context) {
     -0.6;
   add(bat, new PlaneGeometry(0.82, 3.07), { map: blade }).position.set(0, -0.6, 0.162);
   add(bat, new CylinderGeometry(0.14, 0.17, 1.66, 32), { color: 0x102831 }).position.y = 1.78;
-  for (let i = 0; i < 24; i++) {
-    add(bat, new TorusGeometry(0.158 - i * 0.001, 0.018, 6, 26), {
-      color: i % 10 < 2 ? 0xbfff42 : 0x246058,
-    }).rotation.x = Math.PI / 2;
-    bat.children.at(-1).position.y = 1.06 + i * 0.065;
+  const grip = new InstancedMesh(
+    new TorusGeometry(0.158, 0.018, 6, 26),
+    new MeshStandardMaterial(),
+    24,
+  );
+  const ring = new Object3D();
+  ring.rotation.x = Math.PI / 2;
+  for (let i = 0; i < grip.count; i++) {
+    ring.position.y = 1.06 + i * 0.065;
+    ring.scale.setScalar(1 - i * 0.006);
+    ring.updateMatrix();
+    grip.setMatrixAt(i, ring.matrix);
+    grip.setColorAt(i, new Color(i % 10 < 2 ? 0xbfff42 : 0x246058));
   }
+  bat.add(grip);
   const ball = add(scene, new SphereGeometry(1.02, 64, 48), {
     map: cover,
     bumpMap: cover,
@@ -125,6 +137,9 @@ export function createEquipment(canvas, context) {
         0.78 + pointer + Math.sin(t * 0.67) * 0.2,
         "ZXY",
       );
+      const width = Math.min(960, Math.ceil(canvas.clientWidth * Math.min(devicePixelRatio, 2)));
+      if (width && width !== canvas.width)
+        renderer.setSize(width, Math.round((width * 2) / 3), false);
       renderer.render(scene, camera);
     },
     dispose() {
@@ -134,6 +149,7 @@ export function createEquipment(canvas, context) {
           item.material.dispose();
         }
       });
+      grip.dispose();
       blade.dispose();
       cover.dispose();
       renderer.dispose();

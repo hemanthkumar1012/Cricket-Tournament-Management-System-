@@ -35,10 +35,10 @@ export default function CricketBall() {
           const context = surface.getContext("webgl2", { alpha: true, antialias: true });
           if (!context) return;
           equipment = createEquipment(surface, context);
+          surface.hidden = false;
           equipment.draw(0, 0);
           draw.current = equipment.draw;
           poster.hidden = true;
-          surface.hidden = false;
         })
         .catch(showPoster);
     }

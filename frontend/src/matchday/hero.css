@@ -217,6 +217,7 @@
   display: inline;
 }
 .featured-score small {
+  letter-spacing: normal;
   font:
     800 clamp(15px, 1.5vw, 22px) "Manrope Variable",
     sans-serif;
