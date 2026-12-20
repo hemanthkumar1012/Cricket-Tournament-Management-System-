@@ -172,3 +172,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.cup-back {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  text-align: left;
+}

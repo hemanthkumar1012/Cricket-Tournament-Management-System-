@@ -1,3 +1,4 @@
+import { roundName } from "../cup/draw";
 import { scoreFor } from "../matchday/fixtures";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -65,10 +66,11 @@ export default function Fixtures() {
         </div>
         {visible.length ? <div className="fixture-grid">{visible.map((match) => (
           <article className="fixture-card fixture-card-static" key={match.id}>
+            {match.cupName && <Link className="cup-back" to={"/cup?name=" + encodeURIComponent(match.cupName)}>{match.cupName} · {roundName(match.cupSlot)}{match.cupAttempt > 1 ? " · Replay " + (match.cupAttempt - 1) : ""}</Link>}
             <div className="fixture-card-top"><span className={"status-badge " + (match.status === "LIVE" ? "is-live" : "")}>{match.status === "LIVE" ? <i /> : null}{label(match.status)}</span><span>Match #{match.id}</span></div>
             <div className="fixture-teams"><div><strong>{teamName(match.team1)}</strong><b>{scoreFor(match, match.team1)?.runs ?? "—"}</b></div><span>VS</span><div><strong>{teamName(match.team2)}</strong><b>{scoreFor(match, match.team2)?.runs ?? "—"}</b></div></div>
             <div className="fixture-card-foot">{match.result || match.venue || "Venue to be confirmed"} <span /></div>
-            <div className="fixture-actions"><Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : "Open scorer →"}</Link>}</div>
+            <div className="fixture-actions"><Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : "Open scorer →"}</Link>}</div>
           </article>
         ))}</div> : <div className="empty-panel">There are no matches in this filter.</div>}
       </section>
