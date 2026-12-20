@@ -1,0 +1,35 @@
+package com.tournament;
+
+import java.sql.DriverManager;
+import java.util.UUID;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@EnabledIfEnvironmentVariable(named = "CRICPULSE_TEST_PG_PORT", matches = "[0-9]{1,5}")
+class PostgresMigrationTest {
+    @Test
+    void migratesAnEmptyLocalSchemaOnlyOnce() throws Exception {
+        String url = "jdbc:postgresql://127.0.0.1:" + System.getenv("CRICPULSE_TEST_PG_PORT") + "/postgres";
+        String schema = "test_" + UUID.randomUUID().toString().replace("-", "");
+        String password = System.getenv("CRICPULSE_TEST_PG_PASSWORD");
+        Flyway flyway = Flyway.configure().dataSource(url, "tester", password)
+                .locations("classpath:db/postgresql").schemas(schema).load();
+        try (var connection = DriverManager.getConnection(url, "tester", password);
+             var sql = connection.createStatement()) {
+            assertEquals(1, flyway.migrate().migrationsExecuted);
+            assertEquals(0, flyway.migrate().migrationsExecuted);
+            flyway.validate();
+            sql.execute("SET search_path TO " + schema);
+            sql.execute("INSERT INTO teams (team_name, captain) VALUES ('Stars', 'Asha'), ('Kings', 'Ravi')");
+            sql.execute("INSERT INTO matches (team1_id, team2_id) VALUES (1, 2)");
+            try (var rows = sql.executeQuery("SELECT next_sequence, status FROM matches")) {
+                assertTrue(rows.next());
+                assertEquals(1, rows.getLong(1));
+                assertEquals("SCHEDULED", rows.getString(2));
+            }
+        }
+    }
+}
