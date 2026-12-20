@@ -16,3 +16,23 @@
 .match-centre .scorecard-table td small { color: #52675e; }
 .match-centre .scorecard-table th { white-space: nowrap; }
 .match-centre .scorecard-table :is(td, th):first-child { min-width: 108px; overflow-wrap: anywhere; }
+.match-centre .score-hero-top,.match-centre .score-metrics small{font-size:11px;letter-spacing:.08em}
+.match-centre .score-team,.match-centre .score-metrics b{font-size:16px}
+.match-centre .score-overs,.match-centre .score-placeholder span{font-size:14px}
+.run-split{background:white;border:1px solid var(--cp-line);border-radius:18px;padding:20px}
+.run-split h3{font-size:17px;margin:0}
+.run-split div{display:flex;height:14px;overflow:hidden;border-radius:8px;margin:14px 0;gap:0}
+.run-split ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px 32px}
+.run-split li{display:flex;align-items:center;gap:6px;font-size:14px}
+.run-split :is(i,li):nth-child(1){--colour:#107453}
+.run-split :is(i,li):nth-child(2){--colour:#6845bd}
+.run-split :is(i,li):nth-child(3){--colour:#3896c0}
+.run-split :is(i,li):nth-child(4){--colour:#e5a23b}
+.run-split i,.run-split li:before{background:var(--colour)}
+.run-split li:before{content:"";width:10px;height:10px;border-radius:50%}
+@media(max-width:700px){
+ .match-centre .score-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .run-split ul{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+ .run-split li{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){.run-split i{transition:width .4s ease}}

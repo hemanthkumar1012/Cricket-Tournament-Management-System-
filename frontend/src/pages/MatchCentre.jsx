@@ -1,3 +1,4 @@
+import RunBreakdown from "./RunBreakdown";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -109,14 +110,14 @@ export default function MatchCentre() {
       {error && <div className="notice notice-error">{error}</div>}
 
       <section className="score-hero" aria-live="polite" aria-atomic="true">
-        <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{match.status === "COMPLETED" ? "FULL TIME" : isLive ? "BALL-BY-BALL" : "FIXTURE"}</span></div>
+        <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{match.status === "COMPLETED" ? "RESULT" : isLive ? "BALL-BY-BALL" : "FIXTURE"}</span></div>
         {current ? <div className="score-main">
           <div><span className="score-team">{teamName(current.battingTeam)}</span><strong>{current.runs}<small>/{current.wickets}</small></strong><span className="score-overs">({current.overs} overs)</span></div>
           <div className="score-metrics">
             <span><small>CRR</small><b>{formatRate(current.currentRunRate)}</b></span>
             <span><small>RRR</small><b>{current.requiredRunRate == null ? "—" : formatRate(current.requiredRunRate)}</b></span>
             <span><small>TARGET</small><b>{current.target ?? "—"}</b></span>
-            <span><small>NEED</small><b>{current.runsNeeded == null ? "—" : current.runsNeeded + " off " + current.ballsLeft}</b></span>
+            <span><small>NEED</small><b>{current.completed || current.runsNeeded == null ? "—" : current.runsNeeded + " off " + current.ballsLeft}</b></span>
           </div>
         </div> : <div className="score-placeholder"><strong>{teamName(match.team1)} vs {teamName(match.team2)}</strong><span>Live score will appear when the scorer starts the innings.</span></div>}
         {match.result && <div className="result-banner">{match.result}</div>}
@@ -124,6 +125,8 @@ export default function MatchCentre() {
       </section>
 
       {match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} aria-pressed={selectedInnings === inning.number} onClick={() => setPinnedInnings(inning.number === match.currentInnings ? null : inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
+
+      {current && <RunBreakdown innings={current} />}
 
       {current && <div className="match-data-grid">
         <section className="surface-panel">
@@ -141,7 +144,7 @@ export default function MatchCentre() {
             {(current.bowlingCard || []).map((bowler) => <tr key={bowler.playerId}><td><strong>{bowler.player}</strong></td><td>{bowler.overs}</td><td>{bowler.maidens}</td><td>{bowler.runs}</td><td>{bowler.wickets}</td><td>{formatRate(bowler.economy)}</td></tr>)}
             {!current.bowlingCard?.length && <tr><td colSpan="6">No bowling figures yet.</td></tr>}
           </tbody></table></div>
-          <div className="partnership-panel"><span>CURRENT PARTNERSHIP</span><strong>{current.partnershipRuns} <small>runs</small> · {current.partnershipBalls} <small>balls</small></strong></div>
+          <div className="partnership-panel"><span>{current.completed ? "PARTNERSHIP AT CLOSE" : "CURRENT PARTNERSHIP"}</span><strong>{current.partnershipRuns} <small>runs</small> · {current.partnershipBalls} <small>balls</small></strong></div>
           <div className="last-balls-panel"><span>LAST 12 BALLS</span><BallChips balls={current.lastBalls} /></div>
         </section>
       </div>}

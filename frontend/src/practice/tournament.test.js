@@ -35,6 +35,7 @@ it("replays the chase after undo, including after a page reload", async () => {
   await api.recordBall(4, ball);
   const final = await api.recordBall(4, ball);
   expect(final.status).toBe("COMPLETED");
+  expect(final.innings[1].runsNeeded).toBeNull();
   expect((await api.standings()).reduce((sum, row) => sum + row.points, 0)).toBe(8);
   const reopened = practiceApi(storage);
   expect((await reopened.undoLastBall(4)).status).toBe("LIVE");

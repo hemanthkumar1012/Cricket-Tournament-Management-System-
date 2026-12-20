@@ -79,7 +79,7 @@ function batter(innings, id) {
 function updateChase(innings, quota) {
   if (!innings.target) return;
   innings.ballsLeft = quota - innings.legalBalls;
-  innings.runsNeeded = Math.max(0, innings.target - innings.runs);
+  innings.runsNeeded = innings.completed ? null : Math.max(0, innings.target - innings.runs);
   innings.requiredRunRate = innings.completed ? null : rate(innings.runsNeeded, innings.ballsLeft);
 }
 
