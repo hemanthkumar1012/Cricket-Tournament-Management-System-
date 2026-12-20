@@ -17,7 +17,10 @@ const licences = await Promise.all(
     "lucide-react",
     "scheduler",
   ].map(async (name) => {
-    const text = await readFile("node_modules/" + name + (name.startsWith("react-router") ? "/LICENSE.md" : "/LICENSE"), "utf8");
+    const text = await readFile(
+      "node_modules/" + name + (name.startsWith("react-router") ? "/LICENSE.md" : "/LICENSE"),
+      "utf8",
+    );
     return name + "\n" + text.replaceAll("*/", "* /");
   }),
 );
