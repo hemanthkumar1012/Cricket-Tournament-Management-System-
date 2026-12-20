@@ -127,3 +127,42 @@ body {
     padding-inline: 5px;
   }
 }
+
+.connecting {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 18px;
+  min-height: 70vh;
+  font-size: 20px;
+  font-weight: 800;
+}
+.connecting a { color: #156043; font-size: 15px; text-decoration: underline; }
+.practice-bar, .practice-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.practice-bar {
+  background: #edf5e5;
+  border: 1px solid #d1e2ca;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-size: 14px;
+}
+.practice-bar span { display: block; font-size: 13px; color: #34534a; }
+.practice-bar a { display:inline-flex; align-items:center; min-height:44px; color:#145039; font-weight:800; text-decoration:underline; }
+.practice-actions { gap: 18px; }
+.league-content :is(.team-panel,.team-form,.fixture-form,.player-form,.team-grid,.fixture-grid,.content-section) { min-width: 0; }
+.league-content :is(.team-panel,.fixture-card,.page-intro,.notice) { overflow-wrap:anywhere; }
+.league-content :is(.team-form,.player-form,.fixture-form) :is(input,select,button) { min-width:0; min-height:44px; max-width:100%; font-size:14px; }
+.league-content .filter-pills button { min-height:44px; font-size:13px; }
+@media (max-width:680px) {
+  .league-content :is(.team-form,.fixture-form,.player-form) :is(input,select) { font-size:16px; }
+  .league-content .filter-pills { flex-wrap:wrap; }
+  .league-content .hero-links { flex-wrap:wrap; }
+  .league-content .practice-bar { padding:12px; gap:2px; }
+}

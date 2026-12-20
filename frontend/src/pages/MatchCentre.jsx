@@ -1,3 +1,4 @@
+import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import "./scorecard.css";
@@ -49,6 +50,11 @@ export default function MatchCentre() {
       poller = window.setInterval(load, 5000);
     };
     load();
+    if(source.practice){
+      setConnection("Local scores");
+      window.addEventListener("storage",load);
+      return ()=>{active=false;window.removeEventListener("storage",load)};
+    }
     stream = new EventSource(api.matchStreamUrl(id));
     stream.onopen = () => { if (active) { failures = 0; setConnection("Connected"); } };
     const eventNames = ["snapshot", "ball", "wicket", "over_complete", "innings_complete", "match_complete", "undo"];

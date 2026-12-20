@@ -1,4 +1,5 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+import { openPractice } from "./source";
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
 let accessToken = null;
 
 export class ApiError extends Error {
@@ -18,7 +19,7 @@ async function request(path, options = {}) {
     Accept: "application/json",
     ...(options.body ? { "Content-Type": "application/json" } : {}),
     ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
-    ...(options.headers || {})
+    ...(options.headers || {}),
   };
   const response = await fetch(BASE_URL + path, { ...options, headers });
   const responseText = await response.text();
@@ -26,7 +27,8 @@ async function request(path, options = {}) {
   try {
     data = responseText ? JSON.parse(responseText) : null;
   } catch {
-    data = responseText;
+    if (response.ok) throw new ApiError("Expected tournament data but received a web page.");
+    data = null;
   }
 
   if (!response.ok) {
@@ -34,14 +36,17 @@ async function request(path, options = {}) {
       accessToken = null;
       window.dispatchEvent(new Event("cricpulse:auth-expired"));
     }
-    throw new ApiError(data?.message || data?.detail || data?.error || "Request failed (" + response.status + ")", response.status);
+    throw new ApiError(
+      data?.message || data?.detail || data?.error || "Request failed (" + response.status + ")",
+      response.status,
+    );
   }
   return data;
 }
 
 const json = (method, body) => ({ method, body: JSON.stringify(body) });
 
-export const api = {
+const online = {
   login: (body) => request("/api/auth/login", json("POST", body)),
   teams: () => request("/api/teams"),
   team: (id) => request("/api/teams/" + id),
@@ -57,5 +62,37 @@ export const api = {
   commentary: (id) => request("/api/matches/" + id + "/commentary"),
   standings: () => request("/api/standings"),
   matchStreamUrl: (id) => BASE_URL + "/api/matches/" + id + "/stream",
-  standingsStreamUrl: () => BASE_URL + "/api/standings/stream"
+  standingsStreamUrl: () => BASE_URL + "/api/standings/stream",
 };
+
+export let api = online;
+
+// Choose a single data source before mounting the app. A failed live write must
+// never be retried against a local tournament.
+export async function connect() {
+  if (location.protocol === "file:" || new URLSearchParams(location.search).has("practice")) {
+    api = openPractice("");
+    return;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const [teams, matches] = await Promise.all(
+      ["teams", "matches"].map((feed) => request("/api/" + feed, { signal: controller.signal })),
+    );
+    if (!Array.isArray(teams) || !Array.isArray(matches))
+      throw new ApiError("Invalid tournament data");
+    if (
+      !teams.length &&
+      !matches.length &&
+      location.pathname === "/" &&
+      !location.search.includes("live=1")
+    )
+      api = openPractice("The live tournament has no teams yet.");
+  } catch {
+    api = openPractice("The live service is unavailable.");
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
+}

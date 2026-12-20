@@ -1,3 +1,4 @@
+import { source } from "../lib/source";
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Trophy } from "lucide-react";
@@ -14,8 +15,8 @@ export default function Hero({ live }) {
           Matchday <em>Central</em>
         </h1>
         <div className="hero-links">
-          <Link to={featured ? "/matches/" + featured.id : "/fixtures"}>
-            {featured ? "Follow live" : "View fixtures"} <ArrowUpRight size={18} />
+          <Link to={featured ? (source.practice ? "/scorer/" : "/matches/") + featured.id : "/fixtures"}>
+            {featured ? (source.practice ? "Continue scoring" : "Follow live") : "View fixtures"} <ArrowUpRight size={18} />
           </Link>
           <Link to="/standings">
             <Trophy size={16} /> Points table

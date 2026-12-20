@@ -1,10 +1,11 @@
+import { source } from "../lib/source";
 import { useState } from "react";
 
-const storageKey = "cricpulse.savedMatches";
+const storageKey = () => source.practice ? "cricpulse.practice.saved" : "cricpulse.savedMatches";
 
 function readSaved() {
   try {
-    const ids = JSON.parse(localStorage.getItem(storageKey));
+    const ids = JSON.parse(localStorage.getItem(storageKey()));
     return Array.isArray(ids) ? ids : [];
   } catch {
     return [];
@@ -19,7 +20,7 @@ export default function useSavedMatches() {
     const next = saved.includes(id) ? saved.filter((value) => value !== id) : [...saved, id];
     setSaved(next);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
+      localStorage.setItem(storageKey(), JSON.stringify(next));
       setTemporary(false);
     } catch {
       setTemporary(true);

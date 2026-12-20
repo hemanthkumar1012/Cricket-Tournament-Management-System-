@@ -1,3 +1,4 @@
+import { source } from "../lib/source";
 import React, { useEffect, useState } from "react";
 import { api } from "../lib/api";
 
@@ -10,6 +11,11 @@ export default function PointsTable() {
     let active = true;
     const load = () => api.standings().then((data) => active && setRows(data)).catch((err) => active && setError(err.message || "Unable to load standings"));
     load();
+    if(source.practice){
+      setConnection("Local scores");
+      window.addEventListener("storage",load);
+      return ()=>{active=false;window.removeEventListener("storage",load)};
+    }
     const stream = new EventSource(api.standingsStreamUrl());
     stream.onopen = () => active && setConnection("Live");
     stream.addEventListener("standings", (event) => {
@@ -22,7 +28,7 @@ export default function PointsTable() {
 
   return (
     <div className="page-stack">
-      <div className="page-intro"><div><span className="section-kicker">LEAGUE RANKINGS</span><h2>Points table</h2><p>Standings are calculated from completed match innings, never accumulated counters.</p></div><span className="connection-pill"><i /> {connection}</span></div>
+      <div className="page-intro"><div><span className="section-kicker">LEAGUE RANKINGS</span><h2>Points table</h2><p>Rankings update after each result. Teams level on points are sorted by net run rate.</p></div><span className="connection-pill"><i /> {connection}</span></div>
       {error && <div className="notice notice-error">{error}</div>}
       <section className="surface-panel standings-panel">
         <div className="panel-heading"><div><span className="section-kicker">CURRENT STANDINGS</span><h3>League table</h3></div><span className="panel-step">{rows.length} SIDES</span></div>
