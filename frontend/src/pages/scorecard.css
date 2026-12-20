@@ -36,3 +36,13 @@
  .run-split li{font-size:13px}
 }
 @media(prefers-reduced-motion:no-preference){.run-split i{transition:width .4s ease}}
+.match-centre .scorecard-table :is(th,td) {color:#43594d}
+.match-centre .scorecard-table td:first-child {white-space:normal}
+.match-centre :is(.scorecard-foot,.scorecard-foot strong,.result-banner,.panel-step,.section-kicker) {font-size:13px}
+@media(max-width:420px){
+ .match-centre .scorecard-table :is(th,td){padding-inline:5px}
+ .match-centre .scorecard-table :is(th,td):first-child{padding-left:10px;min-width:78px}
+ .match-centre .scorecard-table :is(th,td):last-child{padding-right:10px}
+ .match-centre .scorecard-foot{padding-inline:12px}
+ .match-centre .panel-heading{flex-wrap:wrap}
+}
