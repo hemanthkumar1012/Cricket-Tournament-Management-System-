@@ -76,7 +76,8 @@ export default function ScorerConsole() {
     .filter(line => line.howOut && line.howOut !== "not out")
     .map(line => line.playerId));
   const battingPlayers = selectPlayers(battingTeam).filter(player => !dismissed.has(player.id));
-  const bowlingPlayers = selectPlayers(bowlingTeam);
+  const bowlingPlayers = selectPlayers(bowlingTeam).filter(player =>
+    match?.status !== "LIVE" || current?.bowlerId || player.id !== current?.previousBowler);
 
   const updateMatch = async (promise, message) => {
     setSaving(true); setError(""); setNotice("");
@@ -148,7 +149,7 @@ export default function ScorerConsole() {
 
   return (
     <div className="page-stack scorer-console">
-      <div className="page-intro"><div><span className="section-kicker">ADMIN SCORER / MATCH #{match.id}</span><h2>Scorer console</h2><p>{team1Name} vs {team2Name} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"} per innings</p></div><Link to={"/matches/" + match.id} className="button button-soft">Public match centre ↗</Link></div>
+      <div className="page-intro"><div><span className="section-kicker">SCORER / MATCH #{match.id}</span><h2>Scorer console</h2><p>{team1Name} vs {team2Name} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"} per innings</p></div><Link to={"/matches/" + match.id} className="button button-soft">Public match centre ↗</Link></div>
       {error && !wicketOpen && <div role="alert" className="notice notice-error">{error}</div>}
       {notice && <div role="status" className="notice notice-success">{notice}</div>}
 
