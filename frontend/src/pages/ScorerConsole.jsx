@@ -3,7 +3,6 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
-const roles = ["BATTER", "BOWLER", "ALL_ROUNDER", "WICKET_KEEPER"];
 const dismissals = ["BOWLED", "CAUGHT", "LBW", "RUN_OUT", "STUMPED", "HIT_WICKET"];
 const teamName = (team) => team?.name || "Team";
 const selectPlayers = (team) => (team?.players || []).filter((player) => player && player.id);
@@ -65,7 +64,10 @@ export default function ScorerConsole() {
     if (battingTeam) return battingTeam.id === match?.team1?.id ? match.team2 : match.team1;
     return null;
   }, [secondInnings, current, battingTeam, match]);
-  const battingPlayers = selectPlayers(battingTeam);
+  const dismissed = new Set((current?.battingCard || [])
+    .filter(line => line.howOut && line.howOut !== "not out")
+    .map(line => line.playerId));
+  const battingPlayers = selectPlayers(battingTeam).filter(player => !dismissed.has(player.id));
   const bowlingPlayers = selectPlayers(bowlingTeam);
 
   const updateMatch = async (promise, message) => {
@@ -145,15 +147,15 @@ export default function ScorerConsole() {
       {needsSetup ? <section className="surface-panel setup-panel">
         <div className="panel-heading"><div><span className="section-kicker">{secondInnings ? "SECOND INNINGS" : "MATCH SETUP"}</span><h3>{secondInnings ? "Set the chase" : "Toss & opening players"}</h3></div><span className="panel-step">SCORER SETUP</span></div>
         {!secondInnings && <div className="setup-fields">
-          <label>Toss won by<select value={tossWinnerId || (match.tossWinner ? String(match.tossWinner.id) : "")} onChange={(e) => setTossWinnerId(e.target.value)}><option value="">Select team</option>{[match.team1, match.team2].map((team) => <option key={team.id} value={team.id}>{teamName(team)}</option>)}</select></label>
-          <label>Decision<select value={match.tossWinner ? match.tossDecision : tossDecision} onChange={(e) => setTossDecision(e.target.value)}><option value="BAT">Bat first</option><option value="BOWL">Bowl first</option></select></label>
+          <label>Toss won by<select disabled={saving || Boolean(match.tossWinner)} value={tossWinnerId || (match.tossWinner ? String(match.tossWinner.id) : "")} onChange={(e) => setTossWinnerId(e.target.value)}><option value="">Select team</option>{[match.team1, match.team2].map((team) => <option key={team.id} value={team.id}>{teamName(team)}</option>)}</select></label>
+          <label>Decision<select disabled={saving || Boolean(match.tossWinner)} value={match.tossWinner ? match.tossDecision : tossDecision} onChange={(e) => setTossDecision(e.target.value)}><option value="BAT">Bat first</option><option value="BOWL">Bowl first</option></select></label>
           {!match.tossWinner && <button className="button button-dark" disabled={saving} onClick={saveToss}>Save toss →</button>}
           {match.tossWinner && <span className="notice notice-success">Toss recorded · {teamName(match.tossWinner)} chose to {match.tossDecision?.toLowerCase()}.</span>}
         </div>}
         <div className="setup-fields">
-          <label>Striker<select value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name} · {player.role.replaceAll("_", " ")}</option>)}</select></label>
-          <label>Non-striker<select value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
-          <label>Opening bowler<select value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Choose bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+          <label>Striker<select disabled={saving || Boolean(current?.strikerId)} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{player.name} · {player.role.replaceAll("_", " ")}</option>)}</select></label>
+          <label>Non-striker<select disabled={saving || Boolean(current?.nonStrikerId)} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+          <label>Opening bowler<select disabled={saving || Boolean(current?.bowlerId)} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Choose bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
           <button className="button button-lime" disabled={saving || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
         </div>
         {!battingPlayers.length || !bowlingPlayers.length ? <p className="table-note">Add players to both teams before starting the match. The scorer selects two batters and one bowler from the registered squads.</p> : null}
@@ -162,9 +164,9 @@ export default function ScorerConsole() {
       {match.status === "LIVE" && current && <section className="surface-panel scoring-panel">
         <div className="scoring-topline"><div><span className="section-kicker">INNINGS {current.number} · LIVE SCORING</span><h3>{teamName(current.battingTeam)} <strong>{current.runs}/{current.wickets}</strong></h3><p>{current.overs} overs · CRR {Number(current.currentRunRate).toFixed(2)}{current.target ? " · Target " + current.target : ""}</p></div><span className="status-badge is-live"><i /> LIVE</span></div>
         <div className="scoring-players">
-          <label>Striker<select value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
-          <label>Non-striker<select value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
-          <label>Bowler<select value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Select bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+          <label>Striker<select disabled={saving || Boolean(current?.strikerId)} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+          <label>Non-striker<select disabled={saving || Boolean(current?.nonStrikerId)} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+          <label>Bowler<select disabled={saving || Boolean(current?.bowlerId)} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Select bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
         </div>
         <div className="scoring-controls">
           <div className="control-heading"><span>RUNS OFF THE BAT</span><small>Tap once per delivery</small></div>
