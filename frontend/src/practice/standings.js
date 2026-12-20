@@ -17,7 +17,7 @@ export function standings(teams, matches) {
       },
     ]),
   );
-  for (const match of matches.filter((m) => m.status === "COMPLETED")) {
+  for (const match of matches.filter((m) => !m.cupName && m.status === "COMPLETED")) {
     for (const innings of match.innings) {
       const batting = rows.get(innings.battingTeam.id);
       const bowling = rows.get(innings.bowlingTeam.id);

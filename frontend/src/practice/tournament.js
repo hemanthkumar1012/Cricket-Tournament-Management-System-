@@ -1,3 +1,4 @@
+import { openingDraw, nextFixture } from "../cup/draw";
 import { startInnings, deliver } from "./score";
 import { standings } from "./standings";
 
@@ -17,12 +18,20 @@ function fixture(id, team1, team2, venue, oversPerInnings, scheduledAt) {
   };
 }
 
+function addFixture(matches, item) {
+  const game = { ...fixture(matches.length + 1), ...structuredClone(item) };
+  matches.push(game);
+  return game;
+}
+
 function begin(match, selection) {
   startInnings(match, selection);
   match.openers[match.currentInnings - 1] = { ...selection, offset: match.events.length };
 }
 
 function undo(match) {
+  if (match.advancedTo)
+    throw new Error("This result is locked for fixture #" + match.advancedTo + ".");
   if (!match.events.length) throw new Error("There are no deliveries to undo.");
   const deliveries = match.events.slice(0, -1);
   const openers = match.openers;
@@ -146,6 +155,19 @@ export function practiceApi(storage, personal = false) {
     });
   }
   return {
+    async createCup(body) {
+      change(({ teams, matches }) => {
+        const draw = openingDraw(body, teams, matches);
+        for (const item of draw) addFixture(matches, item);
+      });
+    },
+    async advanceCup({ matchIds, venue, start }) {
+      change(({ matches }) => {
+        const sources = matchIds.map((id) => find(matches, id));
+        const next = addFixture(matches, nextFixture(sources, venue, start));
+        for (const game of sources) game.advancedTo = next.id;
+      });
+    },
     async teams() {
       return read().teams;
     },
