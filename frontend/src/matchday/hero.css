@@ -183,3 +183,19 @@
     height: 42%;
   }
 }
+.ball-scene canvas[hidden] {
+  display: none;
+}
+.ball-scene canvas.equipment {
+  width: min(100%, 150cqh);
+  aspect-ratio: 3/2;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+  filter: drop-shadow(4px 19px 12px #00141670);
+}
+.ball-scene button {
+  width: 44px;
+  height: 44px;
+  z-index: 1;
+}
