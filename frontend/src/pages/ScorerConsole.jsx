@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { chaseSummary } from "../matchday/chase";
 import "./scorer.css";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
@@ -177,6 +178,12 @@ export default function ScorerConsole() {
 
       {match.status === "LIVE" && current && <section className="surface-panel scoring-panel">
         <div className="scoring-topline"><div><span className="section-kicker">INNINGS {current.number} · LIVE SCORING</span><h3>{teamName(current.battingTeam)} <strong>{current.runs}/{current.wickets}</strong></h3><p>{current.overs} overs · CRR {Number(current.currentRunRate).toFixed(2)}{current.target ? " · Target " + current.target : ""}</p></div><span className="status-badge is-live"><i /> LIVE</span></div>
+        <div className="delivery-summary" aria-live="polite">
+          {chaseSummary(match) && <strong>{chaseSummary(match)}</strong>}
+          <span>Recent deliveries</span>
+          <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
+          {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
+        </div>
         <div className="scoring-players">
           <label>Striker<select disabled={saving || Boolean(current?.strikerId)} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
           <label>Non-striker<select disabled={saving || Boolean(current?.nonStrikerId)} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
