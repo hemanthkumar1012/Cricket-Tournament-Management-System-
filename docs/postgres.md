@@ -1,0 +1,25 @@
+# Rehearsing a PostgreSQL migration
+
+Use a new, isolated development database. MySQL remains the default. Never point this rehearsal at the live service. The PostgreSQL baseline uses the private cricpulse schema. Keep that schema outside the Supabase Data API and give access only to the backend database role.
+
+## Local example
+
+Supply the password through the local environment. The example assumes an empty PostgreSQL database and a local role called tester with permission to create a schema.
+
+```sh
+export SPRING_PROFILES_ACTIVE=postgres
+export DATABASE_URL=jdbc:postgresql://127.0.0.1:55432/postgres
+export DATABASE_USERNAME=tester
+export CRICPULSE_TEST_PG_PORT=55432
+export CRICPULSE_TEST_PG_PASSWORD="$DATABASE_PASSWORD"
+mvn -f backend/pom.xml -Dtest=PostgresMigrationTest test
+```
+
+The test creates a fresh schema each time. Use a disposable instance and retire it after testing. For the app, use the existing admin and JWT settings and launch Spring Boot with the postgres profile. Sample data stays off. For a confirmed Supabase development project use its direct or session JDBC endpoint with certificate verification and a trusted CA. Do not use the transaction pool for migrations.
+
+## Checks and rollback
+
+1. Record the source table counts, innings totals and standings from a synthetic MySQL fixture. Keep the source unchanged.
+2. Load the fixture in dependency order, starting with teams, players and matches, followed by innings and ball events. Preserve IDs, reset identity sequences after explicit inserts and check UTC event times separately from local fixture times.
+3. Compare counts and run `backend/verify-postgres.sql`. All three queries must return no rows. Compare public scorecards and standings. Record and undo a delivery on the development copy and check both browsers.
+4. If any check fails, stop the rehearsal. Restore the previous MySQL environment and remove the postgres profile from the development app. Verify counts and the last delivery again. This plan assumes no live writes have moved. Any production switch requires a separate backup, write freeze, reconciliation and approval.
