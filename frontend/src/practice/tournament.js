@@ -57,13 +57,11 @@ const squads = [
 
 export function sampleTournament(now = Date.now()) {
   const teams = squads.map(([name, shortName, names], index) => {
-    const players = names
-      .split(" ")
-      .map((name, i) => ({
-        name,
-        id: 100 * (index + 1) + i + 1,
-        role: i === 0 ? "WICKET_KEEPER" : i < 4 ? "BATTER" : i < 7 ? "ALL_ROUNDER" : "BOWLER",
-      }));
+    const players = names.split(" ").map((name, i) => ({
+      name,
+      id: 100 * (index + 1) + i + 1,
+      role: i === 0 ? "WICKET_KEEPER" : i < 4 ? "BATTER" : i < 7 ? "ALL_ROUNDER" : "BOWLER",
+    }));
     return { id: index + 1, name, shortName, captain: players[0].name, players };
   });
   const matches = [];
@@ -118,12 +116,14 @@ export function sampleTournament(now = Date.now()) {
   return { teams, matches };
 }
 
-const storageKey = "cricpulse.practice.v1";
-export function practiceApi(storage) {
+export function practiceApi(storage, personal = false) {
+  const storageKey = personal ? "cricpulse.personal.v1" : "cricpulse.practice.v1";
   let state;
   function read() {
     const raw = storage?.getItem(storageKey);
-    return raw ? JSON.parse(raw) : (state ?? sampleTournament());
+    return raw
+      ? JSON.parse(raw)
+      : (state ?? (personal ? { teams: [], matches: [] } : sampleTournament()));
   }
   state = read();
   function change(action) {

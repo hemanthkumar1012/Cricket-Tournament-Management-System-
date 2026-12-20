@@ -75,17 +75,26 @@ export default function Layout() {
         {source.practice && (
           <aside className="practice-bar">
             <div>
-              <strong>Practice tournament</strong>
+              <strong>{source.personal ? "My tournament" : "Practice tournament"}</strong>
               <span>
                 {source.reason}{" "}
                 {source.temporary
                   ? "Changes last until you close this page."
-                  : "Sample data and edits stay in this browser."}
+                  : source.personal
+                    ? "Saved in this browser only. Add teams, then schedule a fixture."
+                    : "Sample data and edits stay in this browser."}
               </span>
             </div>
             <div className="practice-actions">
               <Link to="/teams">Manage teams</Link>
-              {location.protocol !== "file:" && <a href="/?live=1">Retry live</a>}
+              {!source.temporary && (
+                <a href={source.personal ? "?practice=1#/" : "?practice=mine#/teams"}>
+                  {source.personal ? "Sample matches" : "My tournament"}
+                </a>
+              )}
+              {location.protocol !== "file:" && (
+                <a href="/?live=1">{source.reason ? "Retry live" : "Live site"}</a>
+              )}
             </div>
           </aside>
         )}

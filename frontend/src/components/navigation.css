@@ -155,7 +155,7 @@ body {
 }
 .practice-bar span { display: block; font-size: 13px; color: #34534a; }
 .practice-bar a { display:inline-flex; align-items:center; min-height:44px; color:#145039; font-weight:800; text-decoration:underline; }
-.practice-actions { gap: 18px; }
+.practice-actions { column-gap: 14px; row-gap: 0; }
 .league-content :is(.team-panel,.team-form,.fixture-form,.player-form,.team-grid,.fixture-grid,.content-section) { min-width: 0; }
 .league-content :is(.team-panel,.fixture-card,.page-intro,.notice) { overflow-wrap:anywhere; }
 .league-content :is(.team-form,.player-form,.fixture-form) :is(input,select,button) { min-width:0; min-height:44px; max-width:100%; font-size:14px; }

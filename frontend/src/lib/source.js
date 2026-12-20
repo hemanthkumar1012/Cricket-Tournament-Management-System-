@@ -1,6 +1,6 @@
 import { practiceApi } from "../practice/tournament";
 
-export const source = { practice: false, temporary: false, reason: "" };
+export const source = { practice: false, personal: false, temporary: false, reason: "" };
 
 export function openPractice(reason) {
   let storage;
@@ -13,10 +13,11 @@ export function openPractice(reason) {
   }
   source.practice = true;
   source.reason = reason;
+  source.personal = new URLSearchParams(location.search).get("practice") === "mine";
   try {
-    return practiceApi(storage);
+    return practiceApi(storage, source.personal);
   } catch {
     source.temporary = true;
-    return practiceApi();
+    return practiceApi(undefined, source.personal);
   }
 }

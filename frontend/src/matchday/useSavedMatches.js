@@ -1,7 +1,12 @@
 import { source } from "../lib/source";
 import { useState } from "react";
 
-const storageKey = () => source.practice ? "cricpulse.practice.saved" : "cricpulse.savedMatches";
+const storageKey = () =>
+  source.personal
+    ? "cricpulse.personal.saved"
+    : source.practice
+      ? "cricpulse.practice.saved"
+      : "cricpulse.savedMatches";
 
 function readSaved() {
   try {

@@ -78,3 +78,16 @@ it("requires a replacement after a wicket and refunds a wide on undo", async () 
   await expect(api.recordBall(4, ball)).rejects.toThrow("yet to bat");
   expect((await api.match(4)).innings[1].wickets).toBe(1);
 });
+
+it("keeps a personal league separate from the example results", async () => {
+  const records = new Map();
+  const store = {
+    getItem: (key) => records.get(key),
+    setItem: (key, value) => records.set(key, value),
+  };
+  const league = practiceApi(store, true);
+  expect(await league.matches()).toEqual([]);
+  await league.createTeam({ name: "Campus XI", captain: "Jaya" });
+  expect((await practiceApi(store, true).teams())[0].name).toBe("Campus XI");
+  expect(await practiceApi(store).teams()).toHaveLength(6);
+});
