@@ -24,6 +24,7 @@ class ScoringEngineTest {
         ScoringEngine.Score score = engine.calculate(innings, events, 20, 10);
 
         assertEquals(6, score.runs());
+        assertEquals(List.of("Wd", "Nb+4"), score.lastBalls());
         assertEquals(2, score.extras());
         assertEquals(0, score.legalBalls());
         assertEquals(0.0, score.currentRunRate());

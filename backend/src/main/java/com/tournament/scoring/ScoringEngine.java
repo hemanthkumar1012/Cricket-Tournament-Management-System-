@@ -166,11 +166,14 @@ public class ScoringEngine {
         return Math.round(value * 100.0) / 100.0;
     }
 
-    private static String label(BallEvent event) {
+    public static String label(BallEvent event) {
         if (event.isWicket()) return "W";
         return switch (event.getExtraType()) {
             case WIDE -> event.getExtraRuns() > 1 ? "Wd+" + (event.getExtraRuns() - 1) : "Wd";
-            case NO_BALL -> "Nb";
+            case NO_BALL -> {
+                int additional = event.getRunsOffBat() + event.getExtraRuns() - 1;
+                yield additional > 0 ? "Nb+" + additional : "Nb";
+            }
             case BYE -> "B" + event.getExtraRuns();
             case LEG_BYE -> "Lb" + event.getExtraRuns();
             case NONE -> Integer.toString(event.getRunsOffBat());

@@ -435,15 +435,7 @@ public class MatchService {
     }
 
     private BallView ballView(BallEvent event) {
-        String label;
-        if (event.isWicket()) label = "W";
-        else label = switch (event.getExtraType()) {
-            case WIDE -> "Wd";
-            case NO_BALL -> "Nb";
-            case BYE -> "B" + event.getExtraRuns();
-            case LEG_BYE -> "Lb" + event.getExtraRuns();
-            case NONE -> Integer.toString(event.getRunsOffBat());
-        };
+        String label = ScoringEngine.label(event);
         return new BallView(event.getSequence(), event.getOverNumber(), event.getBallInOver(),
                 event.getStriker().getName(), event.getNonStriker().getName(), event.getBowler().getName(),
                 event.getRunsOffBat(), event.getExtraType(), event.getExtraRuns(), event.isWicket(),
