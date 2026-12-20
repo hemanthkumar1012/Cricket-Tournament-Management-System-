@@ -1,0 +1,80 @@
+import { expect, it } from "vitest";
+import { practiceApi } from "./tournament";
+
+it("derives the sample table from three results, including a tie", async () => {
+  const api = practiceApi();
+  const teams = await api.teams();
+  expect(teams).toHaveLength(6);
+  expect(teams.every((t) => t.players.length === 11)).toBe(true);
+  const table = await api.standings();
+  expect(table.reduce((total, t) => total + t.points, 0)).toBe(6);
+  expect(table.filter((t) => t.tiedNoResult)).toHaveLength(2);
+  expect((await api.matches()).filter((m) => m.status === "SCHEDULED")).toHaveLength(2);
+});
+
+it("replays the chase after undo, including after a page reload", async () => {
+  let raw;
+  const storage = {
+    getItem: () => raw,
+    setItem: (_, value) => {
+      raw = value;
+    },
+  };
+  const api = practiceApi(storage);
+  const before = await api.match(4);
+  const inn = before.innings[1];
+  const ball = {
+    strikerId: inn.strikerId,
+    nonStrikerId: inn.nonStrikerId,
+    bowlerId: inn.bowlerId,
+    runsOffBat: 6,
+    extraType: "NONE",
+    extraRuns: 0,
+    wicket: false,
+  };
+  await api.recordBall(4, ball);
+  const final = await api.recordBall(4, ball);
+  expect(final.status).toBe("COMPLETED");
+  expect((await api.standings()).reduce((sum, row) => sum + row.points, 0)).toBe(8);
+  const reopened = practiceApi(storage);
+  expect((await reopened.undoLastBall(4)).status).toBe("LIVE");
+  expect((await reopened.undoLastBall(4)).innings).toEqual(before.innings);
+  expect((await reopened.standings()).reduce((sum, row) => sum + row.points, 0)).toBe(6);
+});
+
+it("updates squads on scheduled matches and accepts a new fixture", async () => {
+  const api = practiceApi();
+  const team = await api.createTeam({ name: "Test XI", captain: "Asha" });
+  const match = await api.createMatch({ team1Id: team.id, team2Id: 1, oversPerInnings: 1 });
+  await api.addPlayer(team.id, { name: "Asha", role: "BATTER" });
+  expect((await api.match(match.id)).team1.players[0].name).toBe("Asha");
+  await expect(api.createTeam({ name: " Test XI ", captain: "Asha" })).rejects.toThrow("already");
+});
+
+it("requires a replacement after a wicket and refunds a wide on undo", async () => {
+  const api = practiceApi();
+  const inn = (await api.match(4)).innings[1];
+  const ball = {
+    strikerId: inn.strikerId,
+    nonStrikerId: inn.nonStrikerId,
+    bowlerId: inn.bowlerId,
+    runsOffBat: 0,
+    extraType: "WIDE",
+    extraRuns: 1,
+    wicket: false,
+  };
+  const wide = (await api.recordBall(4, ball)).innings[1];
+  expect(wide.legalBalls).toBe(inn.legalBalls);
+  expect(wide.extras).toBe(1);
+  expect((await api.undoLastBall(4)).innings[1].extras).toBe(0);
+  await api.recordBall(4, {
+    ...ball,
+    extraType: "NONE",
+    extraRuns: 0,
+    wicket: true,
+    dismissalType: "CAUGHT",
+    playerOutId: inn.strikerId,
+  });
+  await expect(api.recordBall(4, ball)).rejects.toThrow("yet to bat");
+  expect((await api.match(4)).innings[1].wickets).toBe(1);
+});

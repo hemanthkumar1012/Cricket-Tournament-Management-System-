@@ -1,0 +1,233 @@
+import { startInnings, deliver } from "./score";
+import { standings } from "./standings";
+
+function fixture(id, team1, team2, venue, oversPerInnings, scheduledAt) {
+  return {
+    id,
+    team1,
+    team2,
+    venue,
+    oversPerInnings,
+    scheduledAt,
+    status: "SCHEDULED",
+    innings: [],
+    events: [],
+    openers: [],
+    currentInnings: 0,
+  };
+}
+
+function begin(match, selection) {
+  startInnings(match, selection);
+  match.openers[match.currentInnings - 1] = { ...selection, offset: match.events.length };
+}
+
+function undo(match) {
+  if (!match.events.length) throw new Error("There are no deliveries to undo.");
+  const deliveries = match.events.slice(0, -1);
+  const openers = match.openers;
+  Object.assign(match, {
+    innings: [],
+    events: [],
+    currentInnings: 0,
+    status: "SCHEDULED",
+    result: null,
+    winner: null,
+    openers: [],
+  });
+  begin(match, openers[0]);
+  deliveries.forEach((ball, index) => {
+    if (index === openers[1]?.offset) begin(match, openers[1]);
+    deliver(match, ball);
+  });
+}
+
+const squads = [
+  ["Tirupati Titans", "TT", "Ravi Aditya Kiran Yash Nikhil Varun Rishi Dev Harsha Mohan Arjun"],
+  ["Coastal Kings", "CK", "Aman Vikram Rahul Sai Akhil Sanjay Rohit Vijay Teja Surya Mani"],
+  ["Deccan Stars", "DS", "Ishaan Kabir Ayaan Rohan Ajay Shiva Pranav Karthik Naveen Anand Venu"],
+  ["Vizag Waves", "VW", "Siddhu Abhi Vinay Sandeep Suraj Ashok Tarun Abhay Rakesh Ram Krishna"],
+  ["Guntur Falcons", "GF", "Chandu Ganesh Mahesh Arvind Roshan Vijay Vikas Ali Amar Hari Vasu"],
+  [
+    "Rayalaseema Royals",
+    "RR",
+    "Srikanth Kunal Gopi Abhinav Deepak Ranjit Bharath Raja Nithin Jay Arif",
+  ],
+];
+
+export function sampleTournament(now = Date.now()) {
+  const teams = squads.map(([name, shortName, names], index) => {
+    const players = names
+      .split(" ")
+      .map((name, i) => ({
+        name,
+        id: 100 * (index + 1) + i + 1,
+        role: i === 0 ? "WICKET_KEEPER" : i < 4 ? "BATTER" : i < 7 ? "ALL_ROUNDER" : "BOWLER",
+      }));
+    return { id: index + 1, name, shortName, captain: players[0].name, players };
+  });
+  const matches = [];
+  function game(home, away, ground, days, innings = []) {
+    const match = fixture(
+      matches.length + 1,
+      teams[home],
+      teams[away],
+      ground,
+      2,
+      new Date(now + days * 86400000).toISOString(),
+    );
+    if (innings.length) {
+      match.tossWinner = match.team1;
+      match.tossDecision = "BAT";
+    }
+    for (const runs of innings) {
+      const batting = match.innings.length ? match.team2 : match.team1;
+      const bowling = batting === match.team1 ? match.team2 : match.team1;
+      begin(match, {
+        strikerId: batting.players[0].id,
+        nonStrikerId: batting.players[1].id,
+        bowlerId: bowling.players[10].id,
+      });
+      for (const n of runs) {
+        const current = match.innings.at(-1);
+        if (match.status !== "LIVE") break;
+        deliver(match, {
+          strikerId: current.strikerId || batting.players[2].id,
+          nonStrikerId: current.nonStrikerId || batting.players[2].id,
+          bowlerId: current.bowlerId || bowling.players[9].id,
+          runsOffBat: n === "W" ? 0 : n,
+          extraType: "NONE",
+          extraRuns: 0,
+          wicket: n === "W",
+          dismissalType: n === "W" ? "BOWLED" : null,
+          playerOutId: n === "W" ? current.strikerId : null,
+          commentary:
+            n === 6 ? "Over long-on for six" : n === 4 ? "Driven through cover for four" : null,
+        });
+      }
+    }
+    matches.push(match);
+  }
+  const opening = [1, 0, 4, 2, "W", 1, 6, 0, 2, 1, 1, 4];
+  game(0, 1, "University Ground, Tirupati", -3, [opening, [1, 0, 2, 1, 4, 1, 0, 1, 2, 0, 4, 2]]);
+  game(2, 3, "Railway Ground, Vizag", -2, [opening, [4, 6, 2, 1, 4, 2, 4, 2]]);
+  game(4, 5, "College Ground, Guntur", -1, [opening, opening]);
+  game(0, 3, "University Ground, Tirupati", 0, [opening, [4, 1, 0, 2, 1, 4, 1]]);
+  game(1, 4, "Beach Road Ground, Vizag", 1);
+  game(2, 5, "District Ground, Kurnool", 2);
+  return { teams, matches };
+}
+
+const storageKey = "cricpulse.practice.v1";
+export function practiceApi(storage) {
+  let state;
+  function read() {
+    const raw = storage?.getItem(storageKey);
+    return raw ? JSON.parse(raw) : (state ?? sampleTournament());
+  }
+  state = read();
+  function change(action) {
+    const next = structuredClone(read());
+    const result = action(next);
+    storage?.setItem(storageKey, JSON.stringify(next));
+    state = next;
+    return result;
+  }
+  function find(list, id) {
+    const item = list.find((item) => item.id === Number(id));
+    if (!item) throw new Error("This entry is not in your practice tournament.");
+    return item;
+  }
+  function update(id, fn) {
+    return change((data) => {
+      const match = find(data.matches, id);
+      fn(match);
+      return match;
+    });
+  }
+  return {
+    async teams() {
+      return read().teams;
+    },
+    async team(id) {
+      return find(read().teams, id);
+    },
+    async matches() {
+      return read().matches;
+    },
+    async match(id) {
+      return find(read().matches, id);
+    },
+    async standings() {
+      const { teams, matches } = read();
+      return standings(teams, matches);
+    },
+    async commentary(id) {
+      return { events: find(read().matches, id).events.slice(-100).reverse() };
+    },
+    async createTeam(body) {
+      return change(({ teams }) => {
+        const name = body.name.trim();
+        if (!name || !body.captain.trim()) throw new Error("Enter the team and captain names.");
+        if (teams.some((team) => team.name.toLowerCase() === name.toLowerCase()))
+          throw new Error("This team is already registered.");
+        const team = { ...body, id: teams.length + 1, name, players: [] };
+        teams.push(team);
+        return team;
+      });
+    },
+    async addPlayer(id, body) {
+      return change(({ teams, matches }) => {
+        const team = find(teams, id);
+        const player = {
+          ...body,
+          id: 1 + Math.max(0, ...teams.flatMap((t) => t.players.map((p) => p.id))),
+        };
+        team.players.push(player);
+        for (const m of matches.filter((m) => m.status === "SCHEDULED")) {
+          if (m.team1.id === team.id) m.team1 = team;
+          if (m.team2.id === team.id) m.team2 = team;
+          if (m.tossWinner?.id === team.id) m.tossWinner = team;
+        }
+        return player;
+      });
+    },
+    async createMatch(body) {
+      return change(({ teams, matches }) => {
+        if (body.team1Id === body.team2Id) throw new Error("Choose different teams.");
+        if (
+          !Number.isInteger(body.oversPerInnings) ||
+          body.oversPerInnings < 1 ||
+          body.oversPerInnings > 50
+        )
+          throw new Error("Choose between 1 and 50 overs.");
+        const match = fixture(
+          matches.length + 1,
+          structuredClone(find(teams, body.team1Id)),
+          structuredClone(find(teams, body.team2Id)),
+          body.venue,
+          body.oversPerInnings,
+          body.scheduledAt,
+        );
+        matches.push(match);
+        return match;
+      });
+    },
+    async saveToss(id, body) {
+      return update(id, (m) => {
+        if (m.status !== "SCHEDULED") throw new Error("The match has already started.");
+        m.tossWinner = find([m.team1, m.team2], body.winnerTeamId);
+        m.tossDecision = body.decision;
+      });
+    },
+    async startMatch(id, body) {
+      return update(id, (m) => begin(m, body));
+    },
+    async recordBall(id, body) {
+      return update(id, (m) => deliver(m, body));
+    },
+    async undoLastBall(id) {
+      return update(id, undo);
+    },
+  };
+}
