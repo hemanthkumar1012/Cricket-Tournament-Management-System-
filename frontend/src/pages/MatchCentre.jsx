@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { ballTone, formatRate } from "../lib/scoreFormat";
@@ -16,31 +16,30 @@ export default function MatchCentre() {
   const { isAdmin } = useAuth();
   const [match, setMatch] = useState(null);
   const [commentary, setCommentary] = useState([]);
-  const [selectedInnings, setSelectedInnings] = useState(1);
+  const [pinnedInnings, setPinnedInnings] = useState(null);
+  const selectedInnings = pinnedInnings ?? match?.currentInnings;
   const [connection, setConnection] = useState("Connecting");
   const [error, setError] = useState("");
 
-  const refresh = useCallback(async () => {
-    const [matchData, commentaryData] = await Promise.all([api.match(id), api.commentary(id)]);
-    setMatch(matchData);
-    setCommentary(commentaryData?.events || []);
-    if (matchData?.currentInnings) setSelectedInnings(matchData.currentInnings);
-    setError("");
-  }, [id]);
-
   useEffect(() => {
+    setPinnedInnings(null);
+    setMatch(null);
+    setCommentary([]);
+    setError("");
     let active = true;
+    let revision = 0;
     let failures = 0;
     let poller = null;
     let stream;
     const load = async () => {
+      const request = ++revision;
       try {
         const [matchData, commentaryData] = await Promise.all([api.match(id), api.commentary(id)]);
-        if (!active) return;
+        if (!active || request !== revision) return;
         setMatch(matchData); setCommentary(commentaryData?.events || []);
-        if (matchData?.currentInnings) setSelectedInnings(matchData.currentInnings);
+        setPinnedInnings(value => matchData.innings?.some(item => item.number === value) ? value : null);
         setError("");
-      } catch (err) { if (active) setError(err.message || "Unable to load this match"); }
+      } catch (err) { if (active && request === revision) setError(err.message || "Unable to load this match"); }
     };
     const poll = () => {
       if (poller) return;
@@ -53,18 +52,19 @@ export default function MatchCentre() {
     stream.onopen = () => { if (active) { failures = 0; setConnection("Live"); } };
     const eventNames = ["snapshot", "ball", "wicket", "over_complete", "innings_complete", "match_complete", "undo"];
     const onUpdate = async (event) => {
+      const request = ++revision;
       try {
         const updated = JSON.parse(event.data);
         if (active) {
           setMatch(updated);
-          if (updated?.currentInnings) setSelectedInnings(updated.currentInnings);
+          setPinnedInnings(value => updated.innings?.some(item => item.number === value) ? value : null);
           setConnection("Live");
           setError("");
         }
         const feed = await api.commentary(id);
-        if (active) setCommentary(feed?.events || []);
+        if (active && request === revision) setCommentary(feed?.events || []);
       } catch (err) {
-        if (active) setError(err.message || "A live update could not be read");
+        if (active && request === revision) setError(err.message || "A live update could not be read");
       }
     };
     eventNames.forEach((name) => stream.addEventListener(name, onUpdate));
@@ -116,7 +116,7 @@ export default function MatchCentre() {
         {isAdmin && match.status !== "COMPLETED" && match.status !== "ABANDONED" && <Link className="button button-lime" to={"/scorer/" + match.id}>Open scorer console →</Link>}
       </section>
 
-      {match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} onClick={() => setSelectedInnings(inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
+      {match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} aria-pressed={selectedInnings === inning.number} onClick={() => setPinnedInnings(inning.number === match.currentInnings ? null : inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
 
       {current && <div className="match-data-grid">
         <section className="surface-panel">
