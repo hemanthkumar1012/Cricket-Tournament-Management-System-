@@ -96,7 +96,11 @@ export default function ScorerConsole() {
 
   const submitBall = async (runsOffBat, extraType = "NONE", wicket = false) => {
     if (!strikerId || !nonStrikerId || !bowlerId) { setError("Choose the current batters and bowler before entering a ball."); return; }
-    const extras = extraType === "NONE" ? 0 : Math.max(1, Number(extraRuns) || 1);
+    const extras = extraType === "NONE" ? 0 : Number(extraRuns);
+    if (extraType !== "NONE" && (!Number.isInteger(extras) || extras < 1 || extras > 100)) {
+      setError("Enter a whole number between 1 and 100 for extra runs.");
+      return;
+    }
     const payload = {
       strikerId: Number(strikerId), nonStrikerId: Number(nonStrikerId), bowlerId: Number(bowlerId),
       runsOffBat, extraType, extraRuns: extras, wicket,
@@ -167,15 +171,15 @@ export default function ScorerConsole() {
           <div className="run-buttons">{[0, 1, 2, 3, 4, 6].map((runs) => <button key={runs} disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(runs)} className={runs === 4 || runs === 6 ? "boundary" : ""}>{runs}</button>)}</div>
           <div className="control-heading"><span>EXTRAS & WICKETS</span><small>One scoring action per ball</small></div>
           <div className="extras-buttons">
-            <button disabled={saving} onClick={() => submitBall(0, "WIDE")}>Wd</button>
-            <button disabled={saving} onClick={() => submitBall(Number(noBallRuns), "NO_BALL")}>Nb</button>
-            <button disabled={saving} onClick={() => submitBall(0, "BYE")}>Bye</button>
-            <button disabled={saving} onClick={() => submitBall(0, "LEG_BYE")}>LB</button>
+            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "WIDE")}>Wd</button>
+            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(Number(noBallRuns), "NO_BALL")}>Nb</button>
+            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "BYE")}>Bye</button>
+            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "LEG_BYE")}>LB</button>
             <button className="wicket-action" disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => { setPlayerOutId(strikerId); setWicketOpen(true); }}>Wicket</button>
           </div>
           <div className="scoring-extras">
-            <label>Extra runs (including penalty)<input type="number" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
-            <label>No-ball bat runs<select value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
+            <label>Extra runs (including penalty)<input disabled={saving} type="number" inputMode="numeric" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
+            <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
             <label>Commentary (optional)<input disabled={saving} maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" /></label>
           </div>
           <div className="scoring-footer"><button className="button button-soft" disabled={saving} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
