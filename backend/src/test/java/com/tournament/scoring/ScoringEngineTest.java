@@ -192,6 +192,19 @@ class ScoringEngineTest {
         }
     }
 
+    @Test
+    void bothOpenersAppearEvenBeforeTheFirstBall() {
+        Innings first = innings(1, null);
+        first.setCurrentStriker(striker);
+        first.setCurrentNonStriker(nonStriker);
+        var card = engine.calculate(first, List.of(), 1, 10).battingCard();
+        assertEquals(2, card.size());
+        assertTrue(card.getFirst().onStrike());
+        assertEquals(0, card.getLast().balls());
+        var finished = engine.calculate(first, List.of(ball(first, 1, 0, ExtraType.NONE, 0, true)), 1, 1);
+        assertFalse(finished.battingCard().getFirst().onStrike());
+    }
+
     private Innings innings(int number, Integer target) {
         Innings innings = new Innings();
         innings.setNumber(number);

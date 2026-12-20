@@ -56,6 +56,8 @@ public class ScoringEngine {
             if (legal) legalBalls++;
 
             Batter striker = batters.computeIfAbsent(event.getStriker().getId(), id -> new Batter(event.getStriker()));
+            Player partner = event.getNonStriker();
+            batters.computeIfAbsent(partner.getId(), id -> new Batter(partner));
             if (legal) striker.balls++;
             striker.runs += event.getRunsOffBat();
             if (event.getRunsOffBat() == 4) striker.fours++;
@@ -112,10 +114,14 @@ public class ScoringEngine {
             rrr = ballsLeft == 0 ? 0.0 : round(runsNeeded * 6.0 / ballsLeft);
         }
 
+        for (Player opener : Arrays.asList(innings.getCurrentStriker(), innings.getCurrentNonStriker())) {
+            if (opener != null) batters.computeIfAbsent(opener.getId(), id -> new Batter(opener));
+        }
+
         List<BattingLine> battingCard = batters.values().stream()
                 .map(b -> new BattingLine(b.player.getId(), b.player.getName(), b.runs, b.balls,
                         b.fours, b.sixes, b.balls == 0 ? 0 : round(b.runs * 100.0 / b.balls),
-                        b.howOut, innings.getCurrentStriker() != null && innings.getCurrentStriker().getId().equals(b.player.getId())))
+                        b.howOut, !completed && innings.getCurrentStriker() != null && innings.getCurrentStriker().getId().equals(b.player.getId())))
                 .toList();
 
         List<BowlingLine> bowlingCard = bowlers.values().stream()
