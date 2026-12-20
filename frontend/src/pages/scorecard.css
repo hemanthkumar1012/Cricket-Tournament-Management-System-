@@ -11,3 +11,8 @@
 .match-centre .extra { color: #734100; background: #fff0d2; }
 .match-centre :is(.page-intro, .score-team, .panel-heading, .score-hero) { overflow-wrap: anywhere; }
 .match-centre :is(.match-data-grid, .surface-panel, .score-main) { min-width: 0; }
+
+.match-centre .scorecard-table :is(th, td, strong, small) { font-size: 13px; }
+.match-centre .scorecard-table td small { color: #52675e; }
+.match-centre .scorecard-table th { white-space: nowrap; }
+.match-centre .scorecard-table :is(td, th):first-child { min-width: 108px; overflow-wrap: anywhere; }
