@@ -148,7 +148,7 @@ export default function ScorerConsole() {
 
   return (
     <div className="page-stack scorer-console">
-      <div className="page-intro"><div><span className="section-kicker">ADMIN SCORER / MATCH #{match.id}</span><h2>Scorer console</h2><p>{team1Name} vs {team2Name} · {match.oversPerInnings} overs per innings</p></div><Link to={"/matches/" + match.id} className="button button-soft">Public match centre ↗</Link></div>
+      <div className="page-intro"><div><span className="section-kicker">ADMIN SCORER / MATCH #{match.id}</span><h2>Scorer console</h2><p>{team1Name} vs {team2Name} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"} per innings</p></div><Link to={"/matches/" + match.id} className="button button-soft">Public match centre ↗</Link></div>
       {error && !wicketOpen && <div role="alert" className="notice notice-error">{error}</div>}
       {notice && <div role="status" className="notice notice-success">{notice}</div>}
 
@@ -168,9 +168,9 @@ export default function ScorerConsole() {
           {match.tossWinner && <span className="notice notice-success">Toss recorded · {teamName(match.tossWinner)} chose to {match.tossDecision?.toLowerCase()}.</span>}
         </div>}
         <div className="setup-fields">
-          <label>Striker<select disabled={saving || Boolean(current?.strikerId)} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{player.name} · {player.role.replaceAll("_", " ")}</option>)}</select></label>
-          <label>Non-striker<select disabled={saving || Boolean(current?.nonStrikerId)} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
-          <label>Opening bowler<select disabled={saving || Boolean(current?.bowlerId)} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Choose bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+          <label>Striker<select disabled={saving} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{player.name} · {player.role.replaceAll("_", " ")}</option>)}</select></label>
+          <label>Non-striker<select disabled={saving} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+          <label>Opening bowler<select disabled={saving} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Choose bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
           <button className="button button-lime" disabled={saving || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
         </div>
         {!battingPlayers.length || !bowlingPlayers.length ? <p className="table-note">Add players to both teams before starting the match. The scorer selects two batters and one bowler from the registered squads.</p> : null}
@@ -213,7 +213,7 @@ export default function ScorerConsole() {
         onCancel={event => { event.preventDefault(); if (!saving) setWicketOpen(false); }}>
         <form onSubmit={submitWicket}>
         <div className="panel-heading"><div><span className="section-kicker">WICKET CONFIRMATION</span><h3>Record a dismissal</h3></div><button type="button" aria-label="Close dismissal" disabled={saving} className="modal-close" onClick={() => setWicketOpen(false)}>×</button></div>
-        {error && <p role="alert">{error}</p>}
+        {wicketOpen && error && <p role="alert">{error}</p>}
         <label>Dismissal type<select disabled={saving} value={dismissalType} onChange={(e) => {
           setDismissalType(e.target.value);
           if (e.target.value !== "RUN_OUT") setPlayerOutId(strikerId);
