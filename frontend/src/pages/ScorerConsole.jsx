@@ -151,6 +151,13 @@ export default function ScorerConsole() {
       {error && !wicketOpen && <div role="alert" className="notice notice-error">{error}</div>}
       {notice && <div role="status" className="notice notice-success">{notice}</div>}
 
+      {["COMPLETED", "INNINGS_BREAK"].includes(match.status) && (
+        <div className="scoring-footer">
+          <button className="button button-soft" disabled={saving} onClick={undo}>Undo last ball</button>
+          <span>Correct the final delivery and recalculate the score.</span>
+        </div>
+      )}
+
       {needsSetup ? <section className="surface-panel setup-panel">
         <div className="panel-heading"><div><span className="section-kicker">{secondInnings ? "SECOND INNINGS" : "MATCH SETUP"}</span><h3>{secondInnings ? "Set the chase" : "Toss & opening players"}</h3></div><span className="panel-step">SCORER SETUP</span></div>
         {!secondInnings && <div className="setup-fields">
