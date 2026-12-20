@@ -19,7 +19,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <Hero live={groups.live} />
+      <Hero live={groups.live} needsTeams={teams?.length < 2 && !matches?.length} />
       <Totals groups={groups} teams={teams} hasMatches={Boolean(matches)} />
       {failed.length > 0 && (
         <div className="board-warning" role="status">
