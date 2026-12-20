@@ -1,0 +1,13 @@
+.match-centre .innings-tabs button { min-height: 44px; font-size: 14px; }
+.match-centre .table-scroll { max-width: 100%; overflow-x: auto; }
+.match-centre .table-scroll:focus-visible { outline: 2px solid var(--cp-green); outline-offset: -2px; }
+.match-centre .commentary-row strong, .match-centre .commentary-row small {
+  font-size: 13px;
+  color: #39574c;
+  overflow-wrap: anywhere;
+}
+.match-centre :is(.commentary-chip, .ball-chip) { width: auto; min-width: 32px; min-height: 32px; font-size: 13px; }
+.match-centre :is(.four, .six) { background: #e4f7c8; color: #12502b; }
+.match-centre .extra { color: #734100; background: #fff0d2; }
+.match-centre :is(.page-intro, .score-team, .panel-heading, .score-hero) { overflow-wrap: anywhere; }
+.match-centre :is(.match-data-grid, .surface-panel, .score-main) { min-width: 0; }
