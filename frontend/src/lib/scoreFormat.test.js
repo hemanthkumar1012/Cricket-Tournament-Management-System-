@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ballTone, formatBallLabel, formatOvers, formatRate } from "./scoreFormat";
+import { ballTone, describeBall, formatBallLabel, formatOvers, formatRate } from "./scoreFormat";
 
 describe("score formatting", () => {
   it("formats overs from legal balls rather than decimal fractions", () => {
@@ -26,4 +26,11 @@ describe("score formatting", () => {
     expect(ballTone("W")).toBe("wicket");
     expect(ballTone("Wd")).toBe("extra");
   });
+});
+
+it("describes deliveries without repeating abbreviated chip labels", () => {
+  expect(describeBall({ runsOffBat: 0 })).toBe("Dot ball");
+  expect(describeBall({ runsOffBat: 1 })).toBe("1 run");
+  expect(describeBall({ extraType: "NO_BALL", runsOffBat: 4, extraRuns: 1 })).toBe("No-ball · 5 runs");
+  expect(describeBall({ commentary: "Quick single" })).toBe("Quick single");
 });

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import "./scorecard.css";
 import { api } from "../lib/api";
-import { ballTone, formatRate } from "../lib/scoreFormat";
+import { ballTone, describeBall, formatRate } from "../lib/scoreFormat";
 import { useAuth } from "../context/AuthContext";
 
 const teamName = (team) => team?.name || "TBC";
@@ -50,7 +50,7 @@ export default function MatchCentre() {
     };
     load();
     stream = new EventSource(api.matchStreamUrl(id));
-    stream.onopen = () => { if (active) { failures = 0; setConnection("Live"); } };
+    stream.onopen = () => { if (active) { failures = 0; setConnection("Connected"); } };
     const eventNames = ["snapshot", "ball", "wicket", "over_complete", "innings_complete", "match_complete", "undo"];
     const onUpdate = async (event) => {
       const request = ++revision;
@@ -59,7 +59,7 @@ export default function MatchCentre() {
         if (active) {
           setMatch(updated);
           setPinnedInnings(value => updated.innings?.some(item => item.number === value) ? value : null);
-          setConnection("Live");
+          setConnection("Connected");
           setError("");
         }
         const feed = await api.commentary(id);
@@ -146,7 +146,7 @@ export default function MatchCentre() {
           <div className="commentary-feed">
             {commentary.map((event, index) => <article key={event.sequence} className={"commentary-row " + (index === 0 ? "commentary-new" : "")}>
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
-              <div><strong>{event.overNumber - 1}.{event.ballInOver} · {event.commentary || (event.wicket ? "Wicket" : event.label + " run(s)")}</strong><small>{event.striker} · {event.bowler}{event.playerOut ? " · " + event.playerOut + " out" : ""}</small></div>
+              <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} · {event.bowler}{event.playerOut ? " · " + event.playerOut + " out" : ""}</small></div>
             </article>)}
             {!commentary.length && <div className="empty-inline">Commentary will appear as the scorer enters deliveries.</div>}
           </div>

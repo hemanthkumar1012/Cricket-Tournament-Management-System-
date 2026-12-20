@@ -29,3 +29,13 @@ export function ballTone(label) {
   if (label.startsWith("Wd") || label.startsWith("Nb") || label.startsWith("B") || label.startsWith("Lb")) return "extra";
   return "dot";
 }
+
+export function describeBall(event) {
+  if (event.commentary) return event.commentary;
+  if (event.wicket) return event.playerOut ? event.playerOut + " is out" : "Wicket";
+  const runs = (event.runsOffBat ?? 0) + (event.extraRuns ?? 0);
+  if (runs === 0) return "Dot ball";
+  const extras = { WIDE: "Wide", NO_BALL: "No-ball", BYE: "Byes", LEG_BYE: "Leg byes" };
+  const type = extras[event.extraType];
+  return (type ? type + " · " : "") + runs + (runs === 1 ? " run" : " runs");
+}
