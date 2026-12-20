@@ -15,6 +15,8 @@ describe("score formatting", () => {
     expect(formatBallLabel({ wicket: true })).toBe("W");
     expect(formatBallLabel({ extraType: "WIDE", extraRuns: 2 })).toBe("Wd+1");
     expect(formatBallLabel({ extraType: "NO_BALL", extraRuns: 1 })).toBe("Nb");
+    expect(formatBallLabel({ extraType: "NO_BALL", extraRuns: 1, runsOffBat: 4 })).toBe("Nb+4");
+    expect(ballTone("Nb+4")).toBe("extra");
     expect(formatBallLabel({ extraType: "NONE", runsOffBat: 4 })).toBe("4");
   });
 

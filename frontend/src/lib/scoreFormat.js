@@ -12,7 +12,10 @@ export function formatBallLabel(ball) {
   if (ball.wicket) return "W";
   switch (ball.extraType) {
     case "WIDE": return ball.extraRuns > 1 ? "Wd+" + (ball.extraRuns - 1) : "Wd";
-    case "NO_BALL": return "Nb";
+    case "NO_BALL": {
+      const additional = (ball.runsOffBat ?? 0) + (ball.extraRuns ?? 1) - 1;
+      return additional > 0 ? "Nb+" + additional : "Nb";
+    }
     case "BYE": return "B" + ball.extraRuns;
     case "LEG_BYE": return "Lb" + ball.extraRuns;
     default: return String(ball.runsOffBat ?? 0);
