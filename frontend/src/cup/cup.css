@@ -1,0 +1,174 @@
+.cup {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.cup header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: clamp(20px, 4vw, 48px);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at top right, #198062, transparent 65%), #062d26;
+  color: white;
+}
+.cup header svg {
+  flex: none;
+  color: var(--pulse);
+}
+.cup header span,
+.cup-stage {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.cup header span {
+  color: var(--pulse);
+}
+.cup h1 {
+  font:
+    italic 800 clamp(38px, 5vw, 72px)/1 "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  margin: 8px 0;
+}
+.cup p {
+  font-size: 15px;
+  margin: 12px 0;
+  line-height: 1.6;
+}
+.cup [role="alert"] {
+  color: #902526;
+}
+.cup header p {
+  margin: 0;
+}
+.cup header [role="status"] {
+  color: var(--pulse);
+  font-weight: 800;
+  font-size: 23px;
+}
+.cup-panel {
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--cp-line);
+  padding: clamp(15px, 2vw, 26px);
+  min-width: 0;
+}
+.cup h2 {
+  font-size: 22px;
+  margin: 15px 0 4px;
+}
+.cup h2:first-child {
+  margin-top: 0;
+}
+.cup-fields,
+.cup-seeds,
+.cup-rounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 14px;
+}
+.cup label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 10px 0;
+}
+.cup :is(input, select, button),
+.cup a,
+.cup-back {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+.cup :is(input, select, button) {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #bdcfc8;
+  background: white;
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+  color: #10352c;
+}
+.cup button {
+  justify-content: center;
+  background: #10352c;
+  color: white;
+  border: none;
+  width: auto;
+  gap: 10px;
+}
+.cup button:disabled {
+  opacity: 0.6;
+}
+.cup a,
+.cup-back {
+  color: #126247;
+  text-decoration: underline;
+}
+.cup-seeds button {
+  justify-content: flex-start;
+  background: #f0f6f3;
+  color: #10352c;
+  text-align: left;
+}
+.cup-seeds button[aria-pressed="true"] {
+  background: #def9ae;
+}
+.cup-seeds b {
+  border-radius: 50%;
+  background: white;
+  width: 30px;
+  line-height: 30px;
+  text-align: center;
+  flex: none;
+}
+.cup-links,
+.cup-side {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.cup-side {
+  margin-top: 10px;
+  font-size: 17px;
+  font-weight: 800;
+}
+.cup-side span {
+  flex: 1;
+}
+.cup-side svg,
+.cup-stage {
+  color: #14634c;
+}
+.cup-rounds > div {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  min-width: 0;
+}
+.cup-rounds article:last-child:first-child {
+  border-top: 4px solid #a8da44;
+}
+.cup-review {
+  background: #eff8e9;
+  padding: 18px;
+  border-radius: 14px;
+}
+@media (max-width: 620px) {
+  .cup header svg {
+    display: none;
+  }
+  .cup-rounds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -170,3 +170,8 @@ body {
 @media(max-width:960px){.league-nav nav a{padding-inline:9px}}
 @media(max-width:420px){.league-nav nav{gap:0}.league-nav nav a{padding-inline:4px;font-size:12px}}
 @media(max-width:345px){.league-nav nav a{padding-inline:2px;font-size:11px;min-width:40px;justify-content:center}}
+@media(max-width:1050px){.league-nav nav a{padding-inline:7px}}
+@media(max-width:470px){
+ .league-nav nav{display:grid;grid-template-columns:repeat(3,1fr)}
+ .league-nav nav a{justify-content:center;font-size:13px}
+}

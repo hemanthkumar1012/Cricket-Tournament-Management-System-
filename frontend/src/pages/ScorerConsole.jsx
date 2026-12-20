@@ -149,11 +149,12 @@ export default function ScorerConsole() {
 
   return (
     <div className="page-stack scorer-console">
+      {match.cupName && <Link className="cup-back" to={"/cup?name="+encodeURIComponent(match.cupName)}>← {match.cupName} · View draw</Link>}
       <div className="page-intro"><div><span className="section-kicker">SCORER / MATCH #{match.id}</span><h2>Scorer console</h2><p>{team1Name} vs {team2Name} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"} per innings</p></div><Link to={"/matches/" + match.id} className="button button-soft">Public match centre ↗</Link></div>
       {error && !wicketOpen && <div role="alert" className="notice notice-error">{error}</div>}
       {notice && <div role="status" className="notice notice-success">{notice}</div>}
 
-      {["COMPLETED", "INNINGS_BREAK"].includes(match.status) && (
+      {!match.advancedTo && ["COMPLETED", "INNINGS_BREAK"].includes(match.status) && (
         <div className="scoring-footer">
           <button className="button button-soft" disabled={saving} onClick={undo}>Undo last ball</button>
           <span>Correct the final delivery and recalculate the score.</span>

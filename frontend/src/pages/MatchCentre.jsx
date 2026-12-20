@@ -103,6 +103,7 @@ export default function MatchCentre() {
   const demoReplay = (match.venue || "").includes("Demo Replay");
   return (
     <div className="page-stack match-centre">
+      {match.cupName && <Link className="cup-back" to={"/cup?name="+encodeURIComponent(match.cupName)}>← {match.cupName} · View draw</Link>}
       <div className="page-intro"><div><span className="section-kicker">MATCH CENTRE / MATCH #{match.id}</span><h2>{teamName(match.team1)} <span className="versus-inline">vs</span> {teamName(match.team2)}</h2><p>{match.venue || "Venue to be confirmed"}{match.scheduledAt ? " · " + new Date(match.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : ""}</p></div>
         <div className="match-status-stack"><span className={"status-badge " + (isLive ? "is-live" : "")}>{isLive ? <i /> : null}{match.status?.replaceAll("_", " ")}</span><span className={"connection-pill " + (connection.startsWith("Offline") ? "is-offline" : "")}><i /> {connection}</span></div>
       </div>

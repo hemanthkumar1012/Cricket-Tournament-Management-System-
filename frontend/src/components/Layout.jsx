@@ -13,6 +13,7 @@ const pages = [
   ["/teams", "Teams"],
   ["/standings", "Standings"],
   ["/stats", "Stats"],
+  ["/cup", "Cup"],
 ];
 
 export default function Layout() {
@@ -82,7 +83,7 @@ export default function Layout() {
                 {source.temporary
                   ? "Changes last until you close this page."
                   : source.personal
-                    ? "Saved in this browser only. Add teams, then schedule a fixture."
+                    ? "Saved in this browser only. Add teams, then open Cup to create a draw."
                     : "Sample data and edits stay in this browser."}
               </span>
             </div>

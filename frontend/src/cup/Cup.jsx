@@ -1,0 +1,288 @@
+import React, { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Trophy, Check } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { api } from "../lib/api";
+import useTournament from "../matchday/useTournament";
+import { bracket, openingDraw, roundName } from "./draw";
+import "./cup.css";
+
+const feeds = ["teams", "matches"];
+const dateLabel = (value) =>
+  new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
+function Setup({ teams, matches, onSave, busy }) {
+  const [ids, setIds] = useState([]);
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState("");
+  function review(event) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    const body = {
+      ...fields,
+      name: fields.name.trim(),
+      teamIds: ids,
+      overs: Number(fields.overs),
+      interval: Number(fields.interval),
+    };
+    try {
+      setPreview({ body, games: openingDraw(body, teams, matches) });
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+  const ready = teams.filter((t) => t.players.length >= 2);
+  return (
+    <form className="cup-panel" onSubmit={review} onChange={() => setPreview(null)}>
+      <h2>Register the teams</h2>
+      <p>
+        {ready.length} teams are ready. Each team needs at least two players. Add the captain to the
+        playing squad if they will play.
+      </p>
+      <Link to="/teams">Manage teams and players →</Link>
+      {ready.length >= 4 && (
+        <>
+          <h2>Set the draw</h2>
+          <div className="cup-fields">
+            <label>
+              Cup name
+              <input name="name" maxLength={80} required placeholder="Inter-department Cup" />
+            </label>
+            <label>
+              Ground
+              <input name="venue" maxLength={180} required />
+            </label>
+            <label>
+              First match
+              <input name="start" type="datetime-local" required />
+            </label>
+            <label>
+              Overs per innings
+              <input name="overs" type="number" required min="1" max="50" defaultValue="5" />
+            </label>
+            <label>
+              Minutes between starts
+              <input name="interval" type="number" min="1" max="1440" required defaultValue="90" />
+            </label>
+          </div>
+          <p>
+            Select 4, 8 or 16 teams in draw order. The first two play each other, followed by the
+            next pair. Allow enough time between matches.
+          </p>
+          <div className="cup-seeds">
+            {ready.map((t) => {
+              const index = ids.indexOf(t.id);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={index !== -1}
+                  onClick={() => {
+                    setPreview(null);
+                    setIds(index < 0 ? [...ids, t.id] : ids.filter((id) => id !== t.id));
+                  }}
+                  disabled={busy || (ids.length === 16 && index < 0)}
+                >
+                  <b>{index < 0 ? "+" : index + 1}</b>
+                  {t.name}
+                </button>
+              );
+            })}
+          </div>
+          <p role="status">{ids.length} teams selected</p>
+          {error && <p role="alert">{error}</p>}
+          {!preview ? (
+            <button>Preview draw</button>
+          ) : (
+            <div className="cup-review">
+              <h3>Opening fixtures · {preview.body.name}</h3>
+              {preview.games.map((g) => (
+                <p key={g.cupSlot}>
+                  <b>
+                    {g.team1.name} vs {g.team2.name}
+                  </b>
+                  <br />
+                  {dateLabel(g.scheduledAt)} · {g.venue}
+                </p>
+              ))}
+              <button type="button" disabled={busy} onClick={() => onSave(preview.body)}>
+                Create cup
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </form>
+  );
+}
+
+function Fixture({ item, isAdmin, onAdvance, busy }) {
+  const { game, slot, parents, sources, history } = item;
+  const teams = game ? [game.team1, game.team2] : parents.map((p) => p?.winner);
+  const title = roundName(slot);
+  return (
+    <article className="cup-panel">
+      <div className="cup-stage">
+        {title} {game && " · #" + game.id}
+        {game?.cupAttempt > 1 && " · Replay " + (game.cupAttempt - 1)}
+      </div>
+      {history.map((g) => (
+        <Link key={g.id} to={"/matches/" + g.id}>
+          Tied match #{g.id}
+        </Link>
+      ))}
+      {teams.map((team, i) => {
+        const card = game?.innings.find((c) => c.battingTeam.id === team?.id);
+        return (
+          <div className="cup-side" key={i}>
+            <span>{team?.name || "Winner of " + roundName(slot * 2 + i)}</span>
+            {card && (
+              <strong>
+                {card.runs}/{card.wickets}
+              </strong>
+            )}
+            {game?.winner?.id === team?.id && team && <Check aria-label="Winner" size={19} />}
+          </div>
+        );
+      })}
+      {game && (
+        <>
+          <p>
+            {dateLabel(game.scheduledAt)} · {game.venue}
+          </p>
+          <strong>{game.result || game.status.replaceAll("_", " ")}</strong>
+          <div className="cup-links">
+            {isAdmin && game.status !== "COMPLETED" && (
+              <Link to={"/scorer/" + game.id}>Score match</Link>
+            )}
+            <Link to={"/matches/" + game.id}>Scorecard</Link>
+          </div>
+        </>
+      )}
+      {isAdmin && sources.length > 0 && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fields = Object.fromEntries(new FormData(e.currentTarget));
+            onAdvance({ ...fields, matchIds: sources.map((m) => m.id) });
+          }}
+        >
+          <p>
+            {game ? "The match was tied. Schedule a replay." : "Both teams have qualified."}{" "}
+            Scheduling locks the earlier results.
+          </p>
+          <label>
+            Ground
+            <input required name="venue" maxLength={180} defaultValue={sources[0].venue} />
+          </label>
+          <label>
+            Match start
+            <input required name="start" type="datetime-local" />
+          </label>
+          <button disabled={busy}>
+            {game ? "Schedule replay" : "Schedule " + title.toLowerCase()}
+          </button>
+        </form>
+      )}
+    </article>
+  );
+}
+
+export default function Cup() {
+  const { isAdmin } = useAuth();
+  const { teams, matches, refresh, failed, refreshing } = useTournament(feeds);
+  const [params, setParams] = useSearchParams();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const names = [...new Set(matches?.map((m) => m.cupName).filter(Boolean))];
+  const selected = params.get("name") ?? names.at(-1) ?? "";
+  const games = matches?.filter((m) => m.cupName === selected) || [];
+  const rounds = bracket(games);
+  const final = rounds.at(-1)?.[0].game;
+  async function save(body) {
+    setSaving(true);
+    setError("");
+    try {
+      if (body.teamIds) {
+        await api.createCup(body);
+        setParams({ name: body.name });
+      } else await api.advanceCup(body);
+      refresh();
+    } catch (e) {
+      setError(e.message);
+      window.scrollTo(0, 0);
+    } finally {
+      setSaving(false);
+    }
+  }
+  const busy = saving || refreshing;
+  return (
+    <section className="cup">
+      <header>
+        <Trophy size={44} />
+        <div>
+          <span>Knockout tournament</span>
+          <h1>{selected || "College Cup"}</h1>
+          {final?.winner ? (
+            <p role="status">Champions · {final.winner.name}</p>
+          ) : (
+            <p>
+              {games.length
+                ? games.filter((m) => m.status === "COMPLETED").length +
+                  " matches completed · " +
+                  games[0].oversPerInnings +
+                  " overs per innings"
+                : "Register squads, set the draw and score every round."}
+            </p>
+          )}
+        </div>
+      </header>
+      {names.length > 0 && (
+        <select
+          aria-label="Choose cup"
+          value={selected}
+          onChange={(e) => {
+            setParams({ name: e.target.value });
+            setError("");
+          }}
+        >
+          {names.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+          {isAdmin && <option value="">+ New cup</option>}
+        </select>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {failed.length ? (
+        <div role="alert">
+          Could not refresh the draw. <button onClick={refresh}>Retry</button>
+        </div>
+      ) : !teams || !matches || (selected && !games.length && busy) ? (
+        <p role="status">Loading the draw…</p>
+      ) : selected && !games.length ? (
+        <Link to="/cup">View available cups</Link>
+      ) : !selected ? (
+        isAdmin ? (
+          <Setup {...{ teams, matches, busy }} onSave={save} />
+        ) : (
+          <p>The organiser has not published a draw yet.</p>
+        )
+      ) : (
+        <div className="cup-rounds">
+          {rounds.map((round) => (
+            <div key={round.length}>
+              {round.map((item) => (
+                <Fixture
+                  key={item.game?.id ?? "slot" + item.slot}
+                  {...{ item, isAdmin, busy }}
+                  onAdvance={save}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
