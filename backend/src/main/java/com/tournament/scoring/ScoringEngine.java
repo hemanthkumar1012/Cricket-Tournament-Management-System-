@@ -128,7 +128,7 @@ public class ScoringEngine {
         List<BowlingLine> bowlingCard = bowlers.values().stream()
                 .map(b -> new BowlingLine(b.player.getId(), b.player.getName(), overs(b.legalBalls),
                         b.maidens, b.conceded, b.wickets,
-                        b.legalBalls == 0 ? 0 : round(b.conceded * 6.0 / b.legalBalls)))
+                        b.legalBalls == 0 ? 0 : round(b.conceded * 6.0 / b.legalBalls), b.legalBalls))
                 .toList();
 
         return new Score(runs, wickets, extras, legalBalls, completed, crr, rrr, runsNeeded, ballsLeft,

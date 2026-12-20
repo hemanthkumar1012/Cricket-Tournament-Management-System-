@@ -31,6 +31,7 @@ class ScoringEngineTest {
         assertEquals(4, score.battingCard().get(0).runs());
         assertEquals(0, score.battingCard().get(0).balls());
         assertEquals(6, score.bowlingCard().get(0).runs());
+        assertEquals(0, score.bowlingCard().get(0).legalBalls());
     }
 
     @Test
@@ -47,6 +48,7 @@ class ScoringEngineTest {
         assertEquals(2, score.legalBalls());
         assertEquals(0, score.battingCard().get(0).runs());
         assertEquals("0.2", score.bowlingCard().get(0).overs());
+        assertEquals(2, score.bowlingCard().get(0).legalBalls());
         assertEquals(0, score.bowlingCard().get(0).runs());
     }
 

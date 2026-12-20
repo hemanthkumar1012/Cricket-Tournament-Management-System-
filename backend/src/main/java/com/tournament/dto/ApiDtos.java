@@ -34,7 +34,7 @@ public final class ApiDtos {
     public record BattingLine(Long playerId, String player, int runs, int balls, int fours, int sixes,
                               double strikeRate, String howOut, boolean onStrike) {}
     public record BowlingLine(Long playerId, String player, String overs, int maidens, int runs,
-                              int wickets, double economy) {}
+                              int wickets, double economy, int legalBalls) {}
     public record FallOfWicket(int wicket, int score, String overs, String batter) {}
     public record InningsView(Long id, int number, TeamView battingTeam, TeamView bowlingTeam,
                               int runs, int wickets, String overs, int legalBalls, int extras,
