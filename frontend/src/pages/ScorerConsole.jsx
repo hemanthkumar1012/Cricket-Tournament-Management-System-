@@ -74,7 +74,11 @@ export default function ScorerConsole() {
       const data = await promise;
       applyMatch(data);
       if (message) setNotice(message);
-    } catch (err) { setError(err.message || "The scoring action failed"); }
+      return true;
+    } catch (err) {
+      setError(err.message || "Could not save this delivery. Check the score before trying again.");
+      return false;
+    }
     finally { setSaving(false); }
   };
 
@@ -100,7 +104,10 @@ export default function ScorerConsole() {
       playerOutId: wicket ? Number(playerOutId || strikerId) : null,
       commentary: commentary.trim() || null
     };
-    await updateMatch(api.recordBall(id, payload), wicket ? "Wicket recorded." : "Delivery recorded.");
+    const saved = await updateMatch(api.recordBall(id, payload), wicket ? "Wicket recorded." : "Delivery recorded.");
+    if (!saved) return;
+    setExtraRuns("1");
+    setNoBallRuns("0");
     setCommentary("");
     setWicketOpen(false);
   };
@@ -128,8 +135,8 @@ export default function ScorerConsole() {
   return (
     <div className="page-stack scorer-console">
       <div className="page-intro"><div><span className="section-kicker">ADMIN SCORER / MATCH #{match.id}</span><h2>Scorer console</h2><p>{team1Name} vs {team2Name} · {match.oversPerInnings} overs per innings</p></div><Link to={"/matches/" + match.id} className="button button-soft">Public match centre ↗</Link></div>
-      {error && <div className="notice notice-error">{error}</div>}
-      {notice && <div className="notice notice-success">{notice}</div>}
+      {error && !wicketOpen && <div role="alert" className="notice notice-error">{error}</div>}
+      {notice && <div role="status" className="notice notice-success">{notice}</div>}
 
       {needsSetup ? <section className="surface-panel setup-panel">
         <div className="panel-heading"><div><span className="section-kicker">{secondInnings ? "SECOND INNINGS" : "MATCH SETUP"}</span><h3>{secondInnings ? "Set the chase" : "Toss & opening players"}</h3></div><span className="panel-step">SCORER SETUP</span></div>
@@ -169,7 +176,7 @@ export default function ScorerConsole() {
           <div className="scoring-extras">
             <label>Extra runs (including penalty)<input type="number" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
             <label>No-ball bat runs<select value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
-            <label>Commentary (optional)<input maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" /></label>
+            <label>Commentary (optional)<input disabled={saving} maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" /></label>
           </div>
           <div className="scoring-footer"><button className="button button-soft" disabled={saving} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
         </div>
@@ -177,6 +184,7 @@ export default function ScorerConsole() {
 
       {wicketOpen && <div className="modal-backdrop"><form className="wicket-modal" onSubmit={submitWicket}>
         <div className="panel-heading"><div><span className="section-kicker">WICKET CONFIRMATION</span><h3>Record a dismissal</h3></div><button type="button" className="modal-close" onClick={() => setWicketOpen(false)}>×</button></div>
+        {error && <p role="alert">{error}</p>}
         <label>Dismissal type<select value={dismissalType} onChange={(e) => setDismissalType(e.target.value)}>{dismissals.map((type) => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}</select></label>
         <label>Batter who is out<select value={playerOutId} onChange={(e) => setPlayerOutId(e.target.value)}><option value={strikerId}>{battingPlayers.find((p) => String(p.id) === strikerId)?.name || "Striker"}</option>{nonStrikerId && <option value={nonStrikerId}>{battingPlayers.find((p) => String(p.id) === nonStrikerId)?.name || "Non-striker"}</option>}</select></label>
         <p className="table-note">After this ball, choose the incoming batter in the striker or non-striker field before continuing.</p>
