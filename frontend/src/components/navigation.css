@@ -12,14 +12,17 @@ body {
 }
 .skip-content {
   position: fixed;
-  top: -100px;
+  clip-path: inset(50%);
+  top: 10px;
+  pointer-events: none;
   left: 12px;
   padding: 10px;
   background: white;
   z-index: 10;
 }
 .skip-content:focus {
-  top: 10px;
+  clip-path: none;
+  pointer-events: auto;
 }
 .league-bar {
   background: white;
