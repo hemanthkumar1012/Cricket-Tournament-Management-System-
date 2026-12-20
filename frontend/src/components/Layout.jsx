@@ -12,6 +12,7 @@ const pages = [
   ["/fixtures", "Fixtures"],
   ["/teams", "Teams"],
   ["/standings", "Standings"],
+  ["/stats", "Stats"],
 ];
 
 export default function Layout() {

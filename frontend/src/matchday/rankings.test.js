@@ -1,0 +1,39 @@
+import { expect, it } from "vitest";
+import { rankings } from "./rankings";
+import { sampleTournament } from "../practice/tournament";
+
+it("counts a partial over as deliveries and combines figures before rounding", () => {
+  const game = (id, figures) => ({
+    id,
+    status: "LIVE",
+    innings: [
+      {
+        bowlingTeam: { id: 1 },
+        bowlingCard: [{ playerId: 1, player: "Ram", runs: 5, wickets: 1, ...figures }],
+      },
+    ],
+  });
+  const [row] = rankings([game(1, { overs: "1.5" }), game(2, { legalBalls: 1 })], "wickets");
+  expect(row).toMatchObject({ value: 2, balls: 12, rate: "5.00" });
+  expect(rankings([game(1, { overs: "0.0" })], "wickets")[0].rate).toBe("—");
+});
+
+it("keeps namesakes separate and shares ranks for equal scores", () => {
+  const card = [10, 10, 4, 0].map((runs, playerId) => ({
+    playerId,
+    player: "Kiran",
+    runs,
+    balls: 5,
+  }));
+  const match = { status: "COMPLETED", innings: [{ battingTeam: { id: 1 }, battingCard: card }] };
+  const rows = rankings([match, { ...match, status: "ABANDONED" }], "runs");
+  expect(rows.map((r) => r.rank)).toEqual([1, 1, 3]);
+  expect(rows[0].rate).toBe("200.00");
+});
+
+it("links a batter's sixes to the correct team's matches", () => {
+  const rows = rankings(sampleTournament().matches, "sixes", "1");
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows[0].appearances.map((a) => a.matchId)).toEqual([1, 4]);
+  expect(rows.every((r) => r.team.id === 1)).toBe(true);
+});

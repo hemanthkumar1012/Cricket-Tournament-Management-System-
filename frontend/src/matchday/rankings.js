@@ -1,0 +1,49 @@
+function deliveries(line) {
+  if (line.legalBalls != null) return line.legalBalls;
+  // Older scorecards express seven deliveries as 1.1 overs.
+  const [overs, balls = 0] = String(line.overs).split(".").map(Number);
+  return overs * 6 + balls;
+}
+
+export function rankings(matches, metric, teamId = "") {
+  const bowling = metric === "wickets";
+  const totals = new Map();
+  for (const match of matches) {
+    if (!["LIVE", "INNINGS_BREAK", "COMPLETED"].includes(match.status)) continue;
+    for (const innings of match.innings || []) {
+      const team = bowling ? innings.bowlingTeam : innings.battingTeam;
+      if (!team || (teamId && String(team.id) !== teamId)) continue;
+      const card = bowling ? innings.bowlingCard : innings.battingCard;
+      for (const line of card || []) {
+        const id = team.id + "-" + line.playerId;
+        const row = totals.get(id) || {
+          id,
+          team,
+          name: line.player,
+          value: 0,
+          runs: 0,
+          balls: 0,
+          appearances: [],
+        };
+        row.value += line[metric];
+        row.runs += line.runs;
+        row.balls += bowling ? deliveries(line) : line.balls;
+        row.appearances.push({
+          matchId: match.id,
+          opponent: bowling ? innings.battingTeam : innings.bowlingTeam,
+          value: line[metric],
+        });
+        totals.set(id, row);
+      }
+    }
+  }
+  const rows = [...totals.values()]
+    .filter((row) => row.value > 0)
+    .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+  rows.forEach((row, index) => {
+    const previous = rows[index - 1];
+    row.rank = previous?.value === row.value ? previous.rank : index + 1;
+    row.rate = row.balls ? ((row.runs * (bowling ? 6 : 100)) / row.balls).toFixed(2) : "—";
+  });
+  return rows;
+}

@@ -5,6 +5,7 @@ import { AuthProvider } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
+import Stats from "./pages/Stats";
 import Teams from "./pages/Teams";
 import Fixtures from "./pages/Fixtures";
 import MatchCentre from "./pages/MatchCentre";
@@ -20,6 +21,7 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
+            <Route path="stats" element={<Stats />} />
             <Route path="teams" element={<Teams />} />
             <Route path="fixtures" element={<Fixtures />} />
             <Route path="matches/:id" element={<MatchCentre />} />

@@ -1,0 +1,158 @@
+.player-stats {
+  max-width: 960px;
+  margin: auto;
+}
+.player-stats header,
+.rank-controls,
+.rank-controls div,
+.player-stats details a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.player-stats header {
+  padding: clamp(20px, 4vw, 46px);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at right top, #167862, transparent 66%), #062d26;
+  color: white;
+}
+.player-stats header svg {
+  color: var(--pulse);
+  flex: none;
+}
+.player-stats h1 {
+  font:
+    italic 800 clamp(38px, 6vw, 70px)/1 "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+}
+.player-stats p {
+  font-size: 14px;
+  margin: 0;
+}
+.rank-controls {
+  justify-content: space-between;
+  margin: 22px 0;
+  flex-wrap: wrap;
+}
+.rank-controls div {
+  gap: 4px;
+}
+.rank-controls button,
+.rank-controls select {
+  border: 1px solid var(--cp-line);
+  background: white;
+  color: var(--cp-ink);
+  font-weight: 800;
+  border-radius: 24px;
+  padding: 0 clamp(10px, 2vw, 22px);
+  min-height: 44px;
+  font-size: 14px;
+  max-width: 100%;
+}
+.rank-controls button[aria-pressed="true"] {
+  background: #093b31;
+  color: var(--pulse);
+}
+.player-stats p[role="status"] {
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+.player-stats details {
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--cp-line);
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.player-stats summary {
+  cursor: pointer;
+  list-style: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  padding: 18px 24px;
+  gap: 22px;
+  border-radius: 16px;
+}
+.player-stats summary::-webkit-details-marker {
+  display: none;
+}
+.player-stats summary:hover {
+  background: #f6ffef;
+}
+.player-stats details[open] svg {
+  transform: rotate(180deg);
+}
+.place {
+  background: #eff5f2;
+  border-radius: 50%;
+  width: 38px;
+  line-height: 38px;
+  text-align: center;
+}
+.player-stats details:first-child .place {
+  background: var(--pulse);
+}
+.player-stats small {
+  display: block;
+  color: var(--cp-muted);
+  font-size: 13px;
+}
+.rank-figures {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 23px;
+}
+.rank-track,
+.rank-track span {
+  display: block;
+  height: 5px;
+  background: #edf2ee;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+.rank-track span {
+  background: linear-gradient(90deg, #087463, #80bf34);
+}
+.player-stats details a {
+  min-height: 48px;
+  justify-content: space-between;
+  color: #08553e;
+  font-size: 14px;
+  font-weight: 700;
+  border-top: 1px solid var(--cp-line);
+  padding: 10px 24px;
+  text-decoration: underline;
+}
+.player-stats details a b {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .player-stats header svg {
+    display: none;
+  }
+  .player-stats summary {
+    gap: 8px;
+    padding: 14px 10px;
+  }
+  .place {
+    width: 28px;
+    line-height: 28px;
+    font-size: 13px;
+  }
+  .rank-controls select,
+  .rank-controls div {
+    width: 100%;
+    font-size: 16px;
+  }
+  .rank-controls button {
+    flex: 1;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  .player-stats details a {
+    padding-inline: 12px;
+  }
+}

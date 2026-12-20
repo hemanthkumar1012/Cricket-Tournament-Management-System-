@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 
-const feeds = ["matches", "teams", "standings"];
+const defaultFeeds = ["matches", "teams", "standings"];
 
-export default function useTournament() {
+export default function useTournament(feeds = defaultFeeds) {
   const [data, setData] = useState({});
   const [failed, setFailed] = useState([]);
   const [refreshing, setRefreshing] = useState(true);
@@ -47,7 +47,7 @@ export default function useTournament() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [revision]);
+  }, [revision, feeds]);
 
   return { ...data, failed, refreshing, refresh: () => setRevision((n) => n + 1) };
 }
