@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import "./scorer.css";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -19,6 +20,7 @@ export default function ScorerConsole() {
   const [extraRuns, setExtraRuns] = useState("1");
   const [noBallRuns, setNoBallRuns] = useState("0");
   const [commentary, setCommentary] = useState("");
+  const wicketDialog = useRef(null);
   const [wicketOpen, setWicketOpen] = useState(false);
   const [dismissalType, setDismissalType] = useState("BOWLED");
   const [playerOutId, setPlayerOutId] = useState("");
@@ -43,6 +45,11 @@ export default function ScorerConsole() {
       .catch(err => { if (active) setError(err.message || "Unable to load match"); });
     return () => { active = false; };
   }, [id, applyMatch]);
+
+  useEffect(() => {
+    if (wicketOpen) wicketDialog.current.showModal();
+    else wicketDialog.current?.close();
+  }, [wicketOpen]);
 
   const secondInnings = match?.status === "INNINGS_BREAK";
   const current = useMemo(() => match?.innings?.find((item) => item.number === match.currentInnings) || null, [match]);
@@ -177,7 +184,7 @@ export default function ScorerConsole() {
             <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(Number(noBallRuns), "NO_BALL")}>Nb</button>
             <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "BYE")}>Bye</button>
             <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "LEG_BYE")}>LB</button>
-            <button className="wicket-action" disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => { setPlayerOutId(strikerId); setWicketOpen(true); }}>Wicket</button>
+            <button className="wicket-action" disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => { setError(""); setDismissalType("BOWLED"); setPlayerOutId(strikerId); setWicketOpen(true); }}>Wicket</button>
           </div>
           <div className="scoring-extras">
             <label>Extra runs (including penalty)<input disabled={saving} type="number" inputMode="numeric" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
@@ -188,14 +195,19 @@ export default function ScorerConsole() {
         </div>
       </section>}
 
-      {wicketOpen && <div className="modal-backdrop"><form className="wicket-modal" onSubmit={submitWicket}>
-        <div className="panel-heading"><div><span className="section-kicker">WICKET CONFIRMATION</span><h3>Record a dismissal</h3></div><button type="button" className="modal-close" onClick={() => setWicketOpen(false)}>×</button></div>
+      <dialog ref={wicketDialog} className="wicket-modal" aria-label="Record a dismissal"
+        onCancel={event => { event.preventDefault(); if (!saving) setWicketOpen(false); }}>
+        <form onSubmit={submitWicket}>
+        <div className="panel-heading"><div><span className="section-kicker">WICKET CONFIRMATION</span><h3>Record a dismissal</h3></div><button type="button" aria-label="Close dismissal" disabled={saving} className="modal-close" onClick={() => setWicketOpen(false)}>×</button></div>
         {error && <p role="alert">{error}</p>}
-        <label>Dismissal type<select value={dismissalType} onChange={(e) => setDismissalType(e.target.value)}>{dismissals.map((type) => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}</select></label>
-        <label>Batter who is out<select value={playerOutId} onChange={(e) => setPlayerOutId(e.target.value)}><option value={strikerId}>{battingPlayers.find((p) => String(p.id) === strikerId)?.name || "Striker"}</option>{nonStrikerId && <option value={nonStrikerId}>{battingPlayers.find((p) => String(p.id) === nonStrikerId)?.name || "Non-striker"}</option>}</select></label>
+        <label>Dismissal type<select disabled={saving} value={dismissalType} onChange={(e) => {
+          setDismissalType(e.target.value);
+          if (e.target.value !== "RUN_OUT") setPlayerOutId(strikerId);
+        }}>{dismissals.map((type) => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}</select></label>
+        <label>Batter who is out<select disabled={saving || dismissalType !== "RUN_OUT"} value={playerOutId} onChange={(e) => setPlayerOutId(e.target.value)}><option value={strikerId}>{battingPlayers.find((p) => String(p.id) === strikerId)?.name || "Striker"}</option>{dismissalType === "RUN_OUT" && nonStrikerId && <option value={nonStrikerId}>{battingPlayers.find((p) => String(p.id) === nonStrikerId)?.name || "Non-striker"}</option>}</select></label>
         <p className="table-note">After this ball, choose the incoming batter in the striker or non-striker field before continuing.</p>
-        <div className="modal-actions"><button type="button" className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving}>Confirm wicket</button></div>
-      </form></div>}
+        <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving}>Confirm wicket</button></div>
+      </form></dialog>
     </div>
   );
 }
