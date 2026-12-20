@@ -55,7 +55,7 @@ public class MatchService {
 
     @Transactional
     public MatchView saveToss(Long matchId, TossRequest request) {
-        Match match = requireMatch(matchId);
+        Match match = matchForUpdate(matchId);
         if (match.getStatus() != MatchStatus.SCHEDULED) throw new IllegalStateException("The toss can only be recorded before a match starts");
         Team winner = requireTeam(request.winnerTeamId());
         if (!sameTeam(match.getTeam1(), winner) && !sameTeam(match.getTeam2(), winner)) {
@@ -68,7 +68,7 @@ public class MatchService {
 
     @Transactional
     public MatchView start(Long matchId, StartMatchRequest request) {
-        Match match = requireMatch(matchId);
+        Match match = matchForUpdate(matchId);
         Innings current;
         if (match.getStatus() == MatchStatus.SCHEDULED) {
             if (match.getTossWinner() == null || match.getTossDecision() == null) {
@@ -105,7 +105,7 @@ public class MatchService {
 
     @Transactional
     public MatchView recordBall(Long matchId, BallRequest request) {
-        Match match = requireMatch(matchId);
+        Match match = matchForUpdate(matchId);
         if (match.getStatus() != MatchStatus.LIVE) throw new IllegalStateException("Ball entry is only allowed during a live innings");
         Innings current = innings.findByMatch_IdAndNumber(matchId, match.getCurrentInnings())
                 .orElseThrow(() -> new EntityNotFoundException("Current innings was not found"));
@@ -214,7 +214,7 @@ public class MatchService {
 
     @Transactional
     public MatchView undoLastBall(Long matchId) {
-        Match match = requireMatch(matchId);
+        Match match = matchForUpdate(matchId);
         if (match.getStatus() == MatchStatus.SCHEDULED || match.getStatus() == MatchStatus.ABANDONED) {
             throw new IllegalStateException("There are no balls to undo in this match");
         }
@@ -295,6 +295,11 @@ public class MatchService {
     public List<BallEvent> eventsAfter(Long matchId, long lastSequence) {
         requireMatch(matchId);
         return balls.findByMatchIdAndSequenceGreaterThanOrderBySequenceAsc(matchId, lastSequence);
+    }
+
+    private Match matchForUpdate(Long id) {
+        return matches.findForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Match " + id + " was not found"));
     }
 
     private Match requireMatch(Long id) {
