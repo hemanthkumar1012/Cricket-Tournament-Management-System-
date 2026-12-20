@@ -343,6 +343,15 @@ public class MatchService {
             if (!request.playerOutId().equals(striker.getId()) && !request.playerOutId().equals(nonStriker.getId())) {
                 throw new IllegalArgumentException("The dismissed player must be one of the two batters at the crease");
             }
+            if (request.dismissalType() != DismissalType.RUN_OUT) {
+                if (!request.playerOutId().equals(striker.getId())) {
+                    throw new IllegalArgumentException("Only a run-out can dismiss the non-striker");
+                }
+                if (request.runsOffBat() != 0 || type == ExtraType.BYE || type == ExtraType.LEG_BYE
+                        || (type == ExtraType.WIDE && request.extraRuns() > 1)) {
+                    throw new IllegalArgumentException("Only a run-out can include completed runs");
+                }
+            }
             if (type == ExtraType.NO_BALL && request.dismissalType() != DismissalType.RUN_OUT) {
                 throw new IllegalArgumentException("A no-ball can only result in a run-out dismissal");
             }
