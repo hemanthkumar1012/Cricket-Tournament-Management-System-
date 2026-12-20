@@ -22,6 +22,12 @@ public final class ApiDtos {
     public record MatchRequest(@NotNull Long team1Id, @NotNull Long team2Id,
                                @Size(max = 180) String venue, LocalDateTime scheduledAt,
                                @NotNull @Min(1) @Max(50) Integer oversPerInnings) {}
+    public record CupRequest(@NotBlank @Size(max = 80) String name,
+                             @NotNull @Size(min = 4, max = 16) List<@NotNull Long> teamIds,
+                             @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start,
+                             @Min(1) @Max(50) int overs, @Min(1) @Max(1440) int interval) {}
+    public record AdvanceRequest(@NotNull @Size(min = 1, max = 2) List<@NotNull Long> matchIds,
+                                 @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start) {}
     public record TossRequest(@NotNull Long winnerTeamId, @NotNull TossDecision decision) {}
     public record StartMatchRequest(@NotNull Long strikerId, @NotNull Long nonStrikerId, @NotNull Long bowlerId) {}
 
