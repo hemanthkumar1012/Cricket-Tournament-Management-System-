@@ -1,3 +1,4 @@
+import { source } from "../lib/source";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 
@@ -40,12 +41,19 @@ export default function useTournament(feeds = defaultFeeds) {
       timer = setTimeout(load, 30000);
     }
 
+    function onStorage(event) {
+      const key = source.personal ? "cricpulse.personal.v1" : "cricpulse.practice.v1";
+      if (source.practice && event.key === key) load();
+    }
+
     load();
     document.addEventListener("visibilitychange", load);
+    window.addEventListener("storage", onStorage);
     return () => {
       disposed = true;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", load);
+      window.removeEventListener("storage", onStorage);
     };
   }, [revision, feeds]);
 

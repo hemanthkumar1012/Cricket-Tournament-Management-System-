@@ -13,7 +13,6 @@ export default function PointsTable() {
     let revision = 0;
     let timer;
     const load = async () => {
-      if (document.hidden) return;
       const request = ++revision;
       try {
         const data = await api.standings();
