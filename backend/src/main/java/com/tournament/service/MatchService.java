@@ -63,7 +63,7 @@ public class MatchService {
         }
         match.setTossWinner(winner);
         match.setTossDecision(request.decision());
-        return view(match);
+        return publishSetup(match);
     }
 
     @Transactional
@@ -104,7 +104,13 @@ public class MatchService {
         current.setCurrentStriker(striker);
         current.setCurrentNonStriker(nonStriker);
         current.setCurrentBowler(bowler);
-        return view(match);
+        return publishSetup(match);
+    }
+
+    private MatchView publishSetup(Match match) {
+        MatchView snapshot = view(match);
+        afterCommit(() -> realtime.publishMatch(match.getId(), "snapshot", 0, snapshot));
+        return snapshot;
     }
 
     @Transactional

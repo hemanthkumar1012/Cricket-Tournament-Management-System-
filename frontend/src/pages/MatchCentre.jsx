@@ -127,6 +127,7 @@ export default function MatchCentre() {
       {demoReplay && <div className="demo-label"><span>DEMO REPLAY</span> This match is being scored automatically for the live product demo.</div>}
       {error && <div className="notice notice-error">{error}</div>}
 
+      {match.tossWinner && <p className="toss-summary">{teamName(match.tossWinner)} won the toss and chose to {match.tossDecision === "BAT" ? "bat" : "bowl"} first.</p>}
       <section className="score-hero" aria-live="polite" aria-atomic="true">
         <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{match.status === "COMPLETED" ? "RESULT" : isLive ? "BALL-BY-BALL" : "FIXTURE"}</span></div>
         {current ? <div className="score-main">
