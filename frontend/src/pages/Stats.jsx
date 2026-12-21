@@ -27,7 +27,9 @@ export default function Stats() {
   for (const match of games) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
   }
-  const rows = rankings(games, metric, team);
+  const [query, setQuery] = useState("");
+  const leaders = rankings(games, metric, team);
+  const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = rows.length > 0;
   useEffect(() => {
     if (!ready || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -82,6 +84,8 @@ export default function Stats() {
           ))}
         </select>
       </div>
+      <input className="directory-search" type="search" aria-label="Search players"
+        placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
       {failed.length > 0 && (
         <div role="alert" className="board-warning">
           Could not refresh the rankings.{" "}
@@ -94,6 +98,7 @@ export default function Stats() {
         {matches
           ? ready
             ? (metric === "highest" ? "Highest individual score" : "Most " + metric) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
+            : leaders.length ? "No player matches your search."
             : metric === "highest" ? "No runs recorded yet." : "No " + metric + " recorded yet."
           : refreshing
             ? "Loading scorecards…"
@@ -108,7 +113,7 @@ export default function Stats() {
                 <strong>{row.name}</strong>
                 <small>{teamName(row.team)}</small>
                 <span className="rank-track">
-                  <span style={{ width: (100 * row.value) / rows[0].value + "%" }} />
+                  <span style={{ width: (100 * row.value) / leaders[0].value + "%" }} />
                 </span>
               </span>
               <span className="rank-figures">
