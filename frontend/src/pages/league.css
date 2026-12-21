@@ -1,0 +1,47 @@
+.league-points .standings-table :is(td, th),
+.league-points .table-note,
+.league-points .connection-pill {
+  color: #39584c;
+  font-size: 14px;
+}
+.league-points .standings-table td:nth-child(2) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.league-points .mobile-points {
+  display: none;
+}
+.league-points .standings-panel {
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .league-points .table-scroll {
+    display: none;
+  }
+  .league-points .mobile-points {
+    display: block;
+    padding: 0;
+    margin: 0;
+  }
+  .mobile-points li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 10px;
+    border-top: 1px solid var(--cp-line);
+    padding: 16px;
+    overflow-wrap: anywhere;
+  }
+  .mobile-points b {
+    background: #e3f8c8;
+    padding: 5px 10px;
+    border-radius: 18px;
+  }
+  .mobile-points span {
+    font-size: 13px;
+    color: #39584c;
+  }
+  .mobile-points span:last-child {
+    text-align: right;
+  }
+}
