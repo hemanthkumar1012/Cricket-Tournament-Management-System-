@@ -34,6 +34,7 @@ export default function ScorerConsole() {
   const [delivery, setDelivery] = useState("NONE");
   const [completed, setCompleted] = useState("0");
   const [playerOutId, setPlayerOutId] = useState("");
+  const [shortcuts, setShortcuts] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -152,6 +153,17 @@ export default function ScorerConsole() {
     await updateMatch(api.undoLastBall(id, match.nextSequence), "Last delivery undone.");
   };
 
+  useEffect(() => {
+    if (!shortcuts || saving || wicketOpen || match?.status !== "LIVE" || !isAdmin) return;
+    function onKey(event) {
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+          event.target.closest?.("input, select, textarea, [contenteditable]")) return;
+      if (/^[0-46]$/.test(event.key)) submitBall(Number(event.key));
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   if (!isAdmin) return <div className="empty-panel">Administrator access is required.</div>;
   if (!match && !error) return <div className="empty-panel">Opening scorer console…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error">{error}</div><Link className="text-link" to="/fixtures">← Back to fixtures</Link></div>;
@@ -210,6 +222,10 @@ export default function ScorerConsole() {
         </div>
         <div className="scoring-controls">
           <div className="control-heading"><span>RUNS OFF THE BAT</span><small>Tap once per delivery</small></div>
+          <button type="button" className="button button-soft" aria-pressed={shortcuts}
+            onClick={() => setShortcuts(value => !value)}>
+            Run keys 0–4 and 6 · {shortcuts ? "On" : "Off"}
+          </button>
           <div className="run-buttons">{[0, 1, 2, 3, 4, 6].map((runs) => <button key={runs} disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(runs)} className={runs === 4 || runs === 6 ? "boundary" : ""}>{runs}</button>)}</div>
           <div className="control-heading"><span>EXTRAS & WICKETS</span><small>One scoring action per ball</small></div>
           <div className="extras-buttons">
