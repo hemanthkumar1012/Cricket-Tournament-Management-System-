@@ -19,6 +19,7 @@ export default function MatchCentre() {
   const { id } = useParams();
   const { isAdmin } = useAuth();
   const [match, setMatch] = useState(null);
+  const [filter, setFilter] = useState("All");
   const [commentary, setCommentary] = useState([]);
   const [feedError, setFeedError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -28,6 +29,7 @@ export default function MatchCentre() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    setFilter("All");
     setPinnedInnings(null);
     setMatch(null);
     setCommentary([]);
@@ -126,6 +128,12 @@ export default function MatchCentre() {
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error">{error}</div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
+  const highlights = commentary.filter(event => {
+    if (filter === "Wickets") return event.wicket;
+    if (filter === "Boundaries") return [4, 6].includes(event.runsOffBat);
+    if (filter === "Extras") return event.extraRuns > 0;
+    return true;
+  });
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
   return (
@@ -185,8 +193,13 @@ export default function MatchCentre() {
         <section className="surface-panel">
           <div className="panel-heading"><div><span className="section-kicker">BALL-BY-BALL</span><h3>Commentary {current && "· Innings " + current.number}</h3></div><span className="panel-step">LATEST FIRST</span></div>
           {feedError && <p role="alert">Could not refresh commentary. <button className="button button-soft" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
+          {!!commentary.length && <div className="highlight-filter" role="group" aria-label="Filter recent deliveries">
+            {["All", "Boundaries", "Wickets", "Extras"].map(label =>
+              <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
+            <small role="status">Showing {highlights.length} of the last {commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
+          </div>}
           <div className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
-            {commentary.map((event, index) => <article key={event.sequence} className={"commentary-row " + (index === 0 ? "commentary-new" : "")}>
+            {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (index === 0 ? "commentary-new" : "")}>
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
               <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} · {event.bowler}{event.playerOut ? " · " + event.playerOut + " out" : ""}</small></div>
             </article>)}
