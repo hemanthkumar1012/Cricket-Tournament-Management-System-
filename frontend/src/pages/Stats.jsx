@@ -16,11 +16,18 @@ export default function Stats() {
   const [metric, setMetric] = useState("runs");
   const [team, setTeam] = useState("");
   const list = useRef(null);
+  const [competition, setCompetition] = useState("");
+  const cups = [...new Set(matches?.map((match) => match.cupName).filter(Boolean))];
+  const games = (matches || []).filter(
+    (match) =>
+      !competition ||
+      (competition === "league" ? !match.cupName : match.cupName === competition.slice(4)),
+  );
   const teams = new Map();
-  for (const match of matches || []) {
+  for (const match of games) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
   }
-  const rows = rankings(matches || [], metric, team);
+  const rows = rankings(games, metric, team);
   const ready = rows.length > 0;
   useEffect(() => {
     if (!ready || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -30,7 +37,7 @@ export default function Stats() {
       { duration: 0.24 },
     );
     return () => animation.cancel();
-  }, [metric, team, ready]);
+  }, [metric, team, competition, ready]);
   return (
     <section className="player-stats">
       <header>
@@ -48,6 +55,24 @@ export default function Stats() {
             </button>
           ))}
         </div>
+        {cups.length > 0 && (
+          <select
+            aria-label="Competition"
+            value={competition}
+            onChange={(event) => {
+              setCompetition(event.target.value);
+              setTeam("");
+            }}
+          >
+            <option value="">All competitions</option>
+            <option value="league">League only</option>
+            {cups.map((name) => (
+              <option key={name} value={"cup:" + name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
         <select aria-label="Filter by team" value={team} onChange={(e) => setTeam(e.target.value)}>
           <option value="">All teams</option>
           {[...teams.values()].map((side) => (
@@ -74,7 +99,7 @@ export default function Stats() {
             ? "Loading scorecards…"
             : ""}
       </p>
-      <div ref={list} key={metric + team}>
+      <div ref={list} key={metric + team + competition}>
         {rows.map((row) => (
           <details key={row.id}>
             <summary>
