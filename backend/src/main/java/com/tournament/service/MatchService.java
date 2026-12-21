@@ -299,9 +299,10 @@ public class MatchService {
     }
 
     @Transactional(readOnly = true)
-    public CommentaryView commentary(Long matchId) {
+    public CommentaryView commentary(Long matchId, Integer number) {
         requireMatch(matchId);
-        List<BallEvent> all = balls.findTop100ByMatchIdOrderBySequenceDesc(matchId);
+        List<BallEvent> all = number == null ? balls.findTop100ByMatchIdOrderBySequenceDesc(matchId)
+                : balls.findTop100ByMatchIdAndInnings_NumberOrderBySequenceDesc(matchId, number);
         return new CommentaryView(all.stream().map(this::ballView).toList());
     }
 

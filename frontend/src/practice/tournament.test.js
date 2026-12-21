@@ -136,3 +136,10 @@ it("keeps the chase openers and original timestamps after undoing the first chas
   expect(result.innings[1]).toMatchObject({ strikerId: opening.strikerId, bowlerId: opening.bowlerId, runs: 0 });
   expect(result.events[0].createdAt).toBe(before.events[0].createdAt);
 });
+
+it("keeps commentary separate for the two innings", async () => {
+  const api = practiceApi();
+  expect((await api.commentary(4, 1)).events).toHaveLength(12);
+  expect((await api.commentary(4, 2)).events).toHaveLength(7);
+  expect((await api.commentary(4)).events).toHaveLength(19);
+});

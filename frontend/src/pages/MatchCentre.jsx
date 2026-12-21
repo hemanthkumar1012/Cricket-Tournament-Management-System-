@@ -19,6 +19,8 @@ export default function MatchCentre() {
   const { isAdmin } = useAuth();
   const [match, setMatch] = useState(null);
   const [commentary, setCommentary] = useState([]);
+  const [feedError, setFeedError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [pinnedInnings, setPinnedInnings] = useState(null);
   const selectedInnings = pinnedInnings ?? match?.currentInnings;
   const [connection, setConnection] = useState("Connecting");
@@ -37,9 +39,9 @@ export default function MatchCentre() {
     const load = async () => {
       const request = ++revision;
       try {
-        const [matchData, commentaryData] = await Promise.all([api.match(id), api.commentary(id)]);
+        const matchData = await api.match(id);
         if (!active || request !== revision) return;
-        setMatch(matchData); setCommentary(commentaryData?.events || []);
+        setMatch(matchData);
         setPinnedInnings(value => matchData.innings?.some(item => item.number === value) ? value : null);
         setError("");
       } catch (err) { if (active && request === revision) setError(err.message || "Unable to load this match"); }
@@ -69,8 +71,7 @@ export default function MatchCentre() {
           setConnection("Connected");
           setError("");
         }
-        const feed = await api.commentary(id);
-        if (active && request === revision) setCommentary(feed?.events || []);
+
       } catch (err) {
         if (active && request === revision) setError(err.message || "A live update could not be read");
       }
@@ -95,6 +96,18 @@ export default function MatchCentre() {
       || match.innings.find((item) => item.number === match.currentInnings)
       || match.innings[match.innings.length - 1];
   }, [match, selectedInnings]);
+
+  useEffect(() => {
+    if (!current || String(match.id) !== id) return;
+    let active = true;
+    setFeedError(false);
+    api.commentary(id, current.number)
+      .then(feed => { if (active) setCommentary(feed.events); })
+      .catch(() => { if (active) setFeedError(true); });
+    return () => { active = false; };
+  }, [id, current, retry]);
+
+  useEffect(() => { setCommentary([]); }, [id, current?.number]);
 
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error">{error}</div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
@@ -152,13 +165,14 @@ export default function MatchCentre() {
 
       <div className="match-data-grid secondary">
         <section className="surface-panel">
-          <div className="panel-heading"><div><span className="section-kicker">BALL-BY-BALL</span><h3>Live commentary</h3></div><span className="panel-step">LATEST FIRST</span></div>
-          <div className="commentary-feed">
+          <div className="panel-heading"><div><span className="section-kicker">BALL-BY-BALL</span><h3>Commentary {current && "· Innings " + current.number}</h3></div><span className="panel-step">LATEST FIRST</span></div>
+          {feedError && <p role="alert">Could not refresh commentary. <button className="button button-soft" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
+          <div className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
             {commentary.map((event, index) => <article key={event.sequence} className={"commentary-row " + (index === 0 ? "commentary-new" : "")}>
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
               <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} · {event.bowler}{event.playerOut ? " · " + event.playerOut + " out" : ""}</small></div>
             </article>)}
-            {!commentary.length && <div className="empty-inline">Commentary will appear as the scorer enters deliveries.</div>}
+            {!feedError && !commentary.length && <div className="empty-inline">Commentary will appear as the scorer enters deliveries.</div>}
           </div>
         </section>
         <section className="surface-panel">

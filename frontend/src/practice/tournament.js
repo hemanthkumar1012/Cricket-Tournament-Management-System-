@@ -197,8 +197,11 @@ export function practiceApi(storage, personal = false) {
       const { teams, matches } = read();
       return standings(teams, matches);
     },
-    async commentary(id) {
-      return { events: find(read().matches, id).events.slice(-100).reverse() };
+    async commentary(id, innings) {
+      const {events,openers} = find(read().matches, id);
+      const split = openers[1]?.offset ?? events.length;
+      const selected = innings === 1 ? events.slice(0, split) : innings === 2 ? events.slice(split) : events;
+      return { events: selected.slice(-100).reverse() };
     },
     async createTeam(body) {
       return change(({ teams }) => {

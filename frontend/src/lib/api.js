@@ -65,7 +65,7 @@ const online = {
     request("/api/matches/" + id + "/balls" + revision(expected), json("POST", body)),
   undoLastBall: (id, expected) =>
     request("/api/matches/" + id + "/balls/last" + revision(expected), { method: "DELETE" }),
-  commentary: (id) => request("/api/matches/" + id + "/commentary"),
+  commentary: (id, innings) => request("/api/matches/" + id + "/commentary" + (innings ? "?innings=" + innings : "")),
   standings: () => request("/api/standings"),
   matchStreamUrl: (id) => BASE_URL + "/api/matches/" + id + "/stream",
   standingsStreamUrl: () => BASE_URL + "/api/standings/stream",
