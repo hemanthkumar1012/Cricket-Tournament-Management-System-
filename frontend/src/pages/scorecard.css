@@ -46,3 +46,16 @@
  .match-centre .scorecard-foot{padding-inline:12px}
  .match-centre .panel-heading{flex-wrap:wrap}
 }
+.print-innings button.button {min-height:44px;font-size:14px}
+@media print {
+  .league-bar,.skip-content,.practice-actions,.cup-back,.match-status-stack,.match-centre :is(.button,.innings-tabs,.print-innings,.commentary-feed,.demo-label) {display:none!important}
+  .match-centre .secondary > section:first-child {display:none}
+  .league-content {width:100%;padding:0}
+  .practice-bar {background:white;padding:0;border:0}
+  .match-centre .score-hero,.match-centre .score-hero * {background:white!important;color:black!important;box-shadow:none}
+  .match-centre .score-hero::after {display:none}
+  .match-centre .match-data-grid {display:block}
+  .match-centre .surface-panel {break-inside:avoid;overflow:visible;box-shadow:none}
+  .match-centre .table-scroll {overflow:visible}
+  .match-centre tr {break-inside:avoid}
+}

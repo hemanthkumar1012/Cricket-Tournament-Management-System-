@@ -144,6 +144,9 @@ export default function MatchCentre() {
 
       {match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} aria-pressed={selectedInnings === inning.number} onClick={() => setPinnedInnings(inning.number === match.currentInnings ? null : inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
 
+      {current && <div className="print-innings">
+        <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>
+      </div>}
       {current && <RunBreakdown innings={current} />}
 
       {current && <div className="match-data-grid">
