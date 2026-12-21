@@ -38,13 +38,13 @@ export default function Fixtures() {
     if (form.team1Id === form.team2Id) { setError("Choose two different teams."); return; }
     setSaving(true); setError(""); setNotice("");
     try {
-      await api.createMatch({
+      const created = await api.createMatch({
         team1Id: Number(form.team1Id), team2Id: Number(form.team2Id),
         venue: form.venue, scheduledAt: form.scheduledAt ? (form.scheduledAt.length === 16 ? form.scheduledAt + ":00" : form.scheduledAt) : null,
         oversPerInnings: Number(form.oversPerInnings)
       });
       setForm({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
-      setNotice("Fixture scheduled successfully."); refresh();
+      setNotice(created.id); refresh();
     } catch (err) { setError(err.message || "Unable to schedule fixture"); }
     finally { setSaving(false); }
   };
@@ -61,12 +61,17 @@ export default function Fixtures() {
         Could not refresh {failed.join(" and ")}. <button className="button button-soft" disabled={refreshing} onClick={refresh}>Retry</button>
       </div>}
       {error && <div className="notice notice-error">{error}</div>}
-      {notice && <div className="notice notice-success">{notice}</div>}
+      {notice && <div className="notice notice-success" role="status">
+        Fixture #{notice} scheduled. <Link className="button button-soft" to={"/scorer/" + notice}>Record the toss</Link>
+      </div>}
       {isAdmin && <section className="surface-panel">
         <div className="panel-heading"><div><span className="section-kicker">ADMINISTRATION</span><h3>Create a fixture</h3></div><span className="panel-step">02 / SCHEDULE</span></div>
         <form className="fixture-form" onSubmit={schedule}>
-          <label>Team one<select required value={form.team1Id} onChange={(e) => setForm({ ...form, team1Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
-          <label>Team two<select required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          {teams.length < 2 && !refreshing && !failed.includes("teams") && <p>
+            Add at least two teams to schedule a match. <Link className="button button-soft" to="/teams">Manage teams</Link>
+          </p>}
+          <label>Team one<select required value={form.team1Id} onChange={(e) => setForm({ ...form, team1Id: e.target.value, team2Id: form.team2Id === e.target.value ? "" : form.team2Id })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          <label>Team two<select required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option disabled={String(team.id) === form.team1Id} key={team.id} value={team.id}>{team.name}</option>)}</select></label>
           <label>Venue<input value={form.venue} maxLength="180" onChange={(e) => setForm({ ...form, venue: e.target.value })} placeholder="Ground / venue" /></label>
           <label>Scheduled at<input type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
           <label>Overs per innings<input type="number" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
