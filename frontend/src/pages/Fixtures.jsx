@@ -26,6 +26,7 @@ export default function Fixtures() {
   const { isAdmin } = useAuth();
   const { teams = [], matches, failed, refreshing, refresh } = useTournament(feeds);
   const [form, setForm] = useState({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
+  const [day, setDay] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [saving, setSaving] = useState(false);
@@ -50,7 +51,9 @@ export default function Fixtures() {
 
   const { live, upcoming, results } = matchGroups(matches || []);
   const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED"].includes(m.status));
-  const visible = [...live, ...upcoming, ...results, ...other].filter(match=>matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : match.status === filter));
+  const visible = [...live, ...upcoming, ...results, ...other]
+    .filter(match => !day || match.scheduledAt?.slice(0, 10) === day)
+    .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : match.status === filter));
   return (
     <div className="page-stack">
       <div className="page-intro"><div><span className="section-kicker">MATCH DAY PLANNING</span><h2>Fixtures & results</h2><p>Browse the schedule, follow live games and open a match’s scorecard.</p></div><span className="count-pill">{matches?.length ?? "…"} {matches?.length === 1 ? "match" : "matches"}</span></div>
@@ -76,6 +79,12 @@ export default function Fixtures() {
           <div className="filter-pills">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
         </div>
         <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or match number" value={search} onChange={e=>setSearch(e.target.value)} />
+        <div className="fixture-date">
+          <label>Match date <input type="date" value={day} onChange={e => setDay(e.target.value)} /></label>
+          {(day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
+            setDay(""); setSearch(""); setFilter("ALL");
+          }}>Clear filters</button>}
+        </div>
         {!matches && refreshing && <p role="status">Loading fixtures…</p>}
         {matches && <><p className="fixture-count" role="status">{visible.length} {visible.length === 1 ? "match" : "matches"} shown</p>
         {visible.length ? <div className="fixture-grid">{visible.map((match) => (
