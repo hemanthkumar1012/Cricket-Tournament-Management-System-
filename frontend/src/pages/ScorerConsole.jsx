@@ -1,3 +1,4 @@
+import OverProgress from "./OverProgress";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { chaseSummary } from "../matchday/chase";
@@ -186,6 +187,7 @@ export default function ScorerConsole() {
       {match.status === "LIVE" && current && <section className="surface-panel scoring-panel">
         <div className="scoring-topline"><div><span className="section-kicker">INNINGS {current.number} · LIVE SCORING</span><h3>{teamName(current.battingTeam)} <strong>{current.runs}/{current.wickets}</strong></h3><p>{current.overs} overs · CRR {Number(current.currentRunRate).toFixed(2)}{current.target ? " · Target " + current.target : ""}</p></div><span className="status-badge is-live"><i /> LIVE</span></div>
         <div className="delivery-summary" aria-live="polite">
+          <OverProgress innings={current} overs={match.oversPerInnings} />
           {chaseSummary(match) && <strong>{chaseSummary(match)}</strong>}
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>

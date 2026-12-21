@@ -30,3 +30,15 @@ dialog.wicket-modal:not([open]) { display: none; }
 .scorer-console .wicket-modal form > p {font-size:14px;line-height:1.5;margin:12px 0}
 .scorer-console .wicket-modal :is(input,select){width:100%;padding:9px;border:1px solid #b3c8bd;border-radius:10px}
 .scorer-console .wicket-modal label {font-size:14px;color:var(--cp-ink)}
+.over-progress{width:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-weight:700}
+.over-progress div{display:flex;gap:4px}
+.over-progress i{height:12px;width:12px;border-radius:50%;border:1px solid #54766a}
+.over-progress i[data-bowled=true]{background:#1b7256}
+.scorer-console .scoring-topline p,.scorer-console .scoring-footer span{font-size:14px;color:#3a594b}
+.scorer-console .scoring-players label,.scorer-console .scoring-extras label{font-size:13px}
+@media(max-width:420px){
+ .over-progress div{order:3;width:100%}
+ .over-progress i{flex:1;height:7px;border-radius:6px}
+ .scorer-console .extras-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .scorer-console .wicket-action{grid-column:span 2}
+}
