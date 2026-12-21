@@ -56,6 +56,33 @@ class SecurityIntegrationTest {
         assertEquals(0, reopened.innings().get(1).runs());
     }
 
+    @Test
+    @Transactional
+    void undoUnlocksTheBowlerOnlyWhenTheWholeOverHasBeenRemoved() {
+        Long home = teams.create(new TeamRequest("City XI", "CXI", "Anu")).id();
+        Long away = teams.create(new TeamRequest("River XI", "RXI", "Ram")).id();
+        Long anu = teams.addPlayer(home, new PlayerRequest("Anu", PlayerRole.BATTER)).id();
+        Long dev = teams.addPlayer(home, new PlayerRequest("Dev", PlayerRole.BATTER)).id();
+        Long ram = teams.addPlayer(away, new PlayerRequest("Ram", PlayerRole.BOWLER)).id();
+        Long raj = teams.addPlayer(away, new PlayerRequest("Raj", PlayerRole.BOWLER)).id();
+        Long id = matches.create(new MatchRequest(home, away, "Park", null, 2)).id();
+        matches.saveToss(id, new TossRequest(home, TossDecision.BAT));
+        matches.start(id, new StartMatchRequest(anu, dev, ram));
+        for (int i = 0; i < 6; i++) {
+            matches.recordBall(id, new BallRequest(anu, dev, ram, 0, ExtraType.NONE, 0,
+                    false, null, null, null));
+        }
+        matches.recordBall(id, new BallRequest(dev, anu, raj, 0, ExtraType.WIDE, 1,
+                false, null, null, null));
+        MatchView dot = matches.recordBall(id, new BallRequest(dev, anu, raj, 0, ExtraType.NONE, 0,
+                false, null, null, null));
+        MatchView wide = matches.undoLastBall(id, dot.nextSequence());
+        assertEquals(raj, wide.innings().get(0).bowlerId());
+        InningsView over = matches.undoLastBall(id, wide.nextSequence()).innings().get(0);
+        assertNull(over.bowlerId());
+        assertEquals(ram, over.previousBowler());
+    }
+
     @Autowired ObjectMapper objectMapper;
 
     @DynamicPropertySource
