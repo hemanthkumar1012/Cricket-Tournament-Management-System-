@@ -191,3 +191,7 @@ The database itself is external to Render. Configure a MySQL-compatible managed 
 ## Screenshots
 
 The repository has not yet captured browser screenshots of the running Match Centre or Scorer Console. Capture them after the first successful local or hosted run and add them as `docs/screenshots/match-centre.png` and `docs/screenshots/scorer-console.png`; do not use mockups as production screenshots.
+
+### Demo data
+
+New installations start without sample teams. Use the browser practice tournament to try scoring. To initialise an empty, isolated local database with examples, set `SEED_DATA=true` before the first start. Leave both `SEED_DATA` and `DEMO_MODE` disabled for a real tournament.

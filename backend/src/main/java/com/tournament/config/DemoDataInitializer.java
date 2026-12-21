@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 
 @Component
-@ConditionalOnProperty(name = "app.seed-data", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.seed-data", havingValue = "true")
 public class DemoDataInitializer implements ApplicationRunner {
     private final TeamRepository teams;
     private final PlayerRepository players;
