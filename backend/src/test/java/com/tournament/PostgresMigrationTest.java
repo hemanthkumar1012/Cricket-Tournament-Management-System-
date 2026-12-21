@@ -1,6 +1,7 @@
 package com.tournament;
 
 import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,14 @@ class PostgresMigrationTest {
                 assertEquals("SCHEDULED", rows.getString(2));
                 assertNull(rows.getString("cup_name"));
             }
+            String draw = "INSERT INTO matches (team1_id, team2_id, cup_name, cup_slot, cup_attempt) "
+                    + "VALUES (1, 2, 'College Cup', 2, 1)";
+            sql.execute(draw);
+            assertEquals("23505", assertThrows(SQLException.class, () -> sql.execute(draw)).getSQLState());
+            assertEquals("23503", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE matches SET advanced_to = -1 WHERE cup_slot = 2")).getSQLState());
+            sql.execute("INSERT INTO matches (team1_id, team2_id, cup_name, cup_slot, cup_attempt) "
+                    + "VALUES (1, 2, 'College Cup', 2, 2)");
         }
     }
 }
