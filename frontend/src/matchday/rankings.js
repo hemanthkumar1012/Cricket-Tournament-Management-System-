@@ -25,13 +25,14 @@ export function rankings(matches, metric, teamId = "") {
           balls: 0,
           appearances: [],
         };
-        row.value += line[metric];
+        const value = metric === "highest" ? line.runs : line[metric];
+        row.value = metric === "highest" ? Math.max(row.value, value) : row.value + value;
         row.runs += line.runs;
         row.balls += bowling ? deliveries(line) : line.balls;
         row.appearances.push({
           matchId: match.id,
           opponent: bowling ? innings.battingTeam : innings.bowlingTeam,
-          value: line[metric],
+          value,
         });
         totals.set(id, row);
       }

@@ -8,7 +8,7 @@ import { teamName } from "../matchday/fixtures";
 import "./stats.css";
 
 const feeds = ["matches"];
-const singular = { runs: "run", wickets: "wicket", sixes: "six", fours: "four" };
+const singular = { runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run" };
 const metrics = Object.keys(singular);
 
 export default function Stats() {
@@ -51,7 +51,7 @@ export default function Stats() {
         <div role="group" aria-label="Rank players by">
           {metrics.map((key) => (
             <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
-              {key[0].toUpperCase() + key.slice(1)}
+              {key === "highest" ? "Highest score" : key[0].toUpperCase() + key.slice(1)}
             </button>
           ))}
         </div>
@@ -93,8 +93,8 @@ export default function Stats() {
       <p role="status">
         {matches
           ? ready
-            ? "Most " + metric + " · " + rows.length + (rows.length === 1 ? " player" : " players")
-            : "No " + metric + " recorded yet."
+            ? (metric === "highest" ? "Highest individual score" : "Most " + metric) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
+            : metric === "highest" ? "No runs recorded yet." : "No " + metric + " recorded yet."
           : refreshing
             ? "Loading scorecards…"
             : ""}
@@ -114,7 +114,7 @@ export default function Stats() {
               <span className="rank-figures">
                 <strong>{row.value}</strong>
                 <small>
-                  {metric === "wickets" ? "Econ" : "SR"} {row.rate}
+                  {metric === "wickets" ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
                 </small>
               </span>
               <ChevronDown size={18} aria-hidden="true" />
@@ -123,7 +123,7 @@ export default function Stats() {
               <Link key={a.matchId} to={"/matches/" + a.matchId}>
                 #{a.matchId} vs {teamName(a.opponent)}{" "}
                 <b>
-                  {a.value} {a.value === 1 ? singular[metric] : metric}
+                  {a.value} {a.value === 1 ? singular[metric] : metric === "highest" ? "runs" : metric}
                 </b>
               </Link>
             ))}

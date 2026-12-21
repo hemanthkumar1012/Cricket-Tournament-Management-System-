@@ -37,3 +37,13 @@ it("links a batter's sixes to the correct team's matches", () => {
   expect(rows[0].appearances.map((a) => a.matchId)).toEqual([1, 4]);
   expect(rows.every((r) => r.team.id === 1)).toBe(true);
 });
+
+it("ranks individual innings separately from aggregate runs", () => {
+  const games = [27, 43].map((runs, id) => ({
+    id, status: "COMPLETED", innings: [{
+      battingTeam: { id: 1 }, battingCard: [{ playerId: 8, player: "Uma", runs, balls: 22 }],
+    }],
+  }));
+  expect(rankings(games, "highest")[0].value).toBe(43);
+  expect(rankings(games, "runs")[0].value).toBe(70);
+});

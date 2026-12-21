@@ -37,6 +37,7 @@
   flex-wrap: wrap;
 }
 .rank-controls div {
+  flex-wrap: wrap;
   gap: 4px;
 }
 .rank-controls button,
@@ -148,7 +149,7 @@
     font-size: 16px;
   }
   .rank-controls button {
-    flex: 1;
+    flex: 1 0 auto;
     padding: 0 6px;
     font-size: 13px;
   }
