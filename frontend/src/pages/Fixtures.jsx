@@ -81,9 +81,9 @@ export default function Fixtures() {
 
       <section className="content-section">
         <div className="section-heading"><div><span className="section-kicker">THE MATCH LIST</span><h2>{({ ALL: "All matches", LIVE: "In progress", SCHEDULED: "Upcoming matches", COMPLETED: "Results" })[filter]}</h2></div>
-          <div className="filter-pills">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
+          <div className="filter-pills fixture-status" role="group" aria-label="Match status">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
         </div>
-        <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or match number" value={search} onChange={e=>setSearch(e.target.value)} />
+        <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>setSearch(e.target.value)} />
         <div className="fixture-date">
           <label>Match date <input type="date" value={day} onChange={e => setDay(e.target.value)} /></label>
           {(day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
