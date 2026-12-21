@@ -38,3 +38,7 @@ WHERE m.status <> 'COMPLETED'
        OR n.team1_id <> m.team1_id OR n.team2_id <> m.team2_id))
    OR (m.winner_id IS NOT NULL AND (m.winner_id NOT IN (m.team1_id, m.team2_id)
        OR m.winner_id NOT IN (n.team1_id, n.team2_id) OR n.cup_attempt IS DISTINCT FROM 1));
+
+-- Older innings may have no saved limit. Never infer historic squad sizes during import.
+SELECT id FROM cricpulse.innings WHERE wicket_limit IS NOT NULL
+AND (wicket_limit NOT BETWEEN 1 AND 10 OR wickets > wicket_limit);

@@ -101,6 +101,7 @@ public class MatchService {
         Player nonStriker = requirePlayerForTeam(request.nonStrikerId(), current.getBattingTeam());
         Player bowler = requirePlayerForTeam(request.bowlerId(), current.getBowlingTeam());
         if (striker.getId().equals(nonStriker.getId())) throw new IllegalArgumentException("Striker and non-striker must be different players");
+        current.setWicketLimit(wicketLimit(current.getBattingTeam()));
         current.setCurrentStriker(striker);
         current.setCurrentNonStriker(nonStriker);
         current.setCurrentBowler(bowler);
@@ -408,9 +409,13 @@ public class MatchService {
         return ScoringEngine.wicketLimit(count);
     }
 
+    private int inningsLimit(Innings innings) {
+        return innings.getWicketLimit() == null ? wicketLimit(innings.getBattingTeam()) : innings.getWicketLimit();
+    }
+
     private Score calculate(Innings inn) {
         return engine.calculate(inn, balls.findByInnings_IdOrderBySequenceAsc(inn.getId()),
-                inn.getMatch().getOversPerInnings(), wicketLimit(inn.getBattingTeam()));
+                inn.getMatch().getOversPerInnings(), inningsLimit(inn));
     }
 
     private void applyScore(Innings inn, Score score) {
@@ -435,7 +440,7 @@ public class MatchService {
         Innings first = innings.findByMatch_IdAndNumber(match.getId(), 1)
                 .orElseThrow(() -> new IllegalStateException("First innings was not found"));
         match.setStatus(MatchStatus.COMPLETED);
-        int wicketsLeft = Math.max(0, wicketLimit(second.getBattingTeam()) - second.getWickets());
+        int wicketsLeft = Math.max(0, inningsLimit(second) - second.getWickets());
         ScoringEngine.MatchResult outcome = engine.calculateMatchResult(
                 first.getBattingTeam(), first.getRuns(), second.getBattingTeam(), second.getRuns(), wicketsLeft);
         match.setWinner(outcome.winner());

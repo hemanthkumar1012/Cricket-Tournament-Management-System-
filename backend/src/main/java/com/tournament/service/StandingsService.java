@@ -56,8 +56,8 @@ public class StandingsService {
 
             for (Innings inn : innings.findByMatch_IdOrderByNumberAsc(match.getId())) {
                 long legalBalls = inn.getLegalBalls();
-                int squadSize = (int) players.countByTeam_Id(inn.getBattingTeam().getId());
-                int wicketsLimit = ScoringEngine.wicketLimit(squadSize);
+                int wicketsLimit = inn.getWicketLimit() != null ? inn.getWicketLimit()
+                        : ScoringEngine.wicketLimit(players.countByTeam_Id(inn.getBattingTeam().getId()));
                 if (inn.getWickets() >= wicketsLimit) legalBalls = (long) match.getOversPerInnings() * 6L;
 
                 Totals batting = totals.get(inn.getBattingTeam().getId());

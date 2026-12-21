@@ -29,3 +29,7 @@ The test creates a fresh schema each time. Use a disposable instance and retire 
 PostgreSQL V2 and MySQL V4 add four nullable columns to matches. Existing fixtures stay outside the draw. Run the migration on an isolated development copy and verify that existing fixtures still have a null cup name. Check the links between rounds with the validation query after scoring a test cup.
 
 Before enabling cup writes, take a development snapshot. If validation fails, stop writes and revert the application and development database to that snapshot. After cup scoring begins, preserve the new records and use a forward fix. Older builds do not enforce result locks or exclude cup matches from league points.
+
+### Wicket limits
+
+MySQL V5 and PostgreSQL V3 save the wicket limit at the start of each innings. Existing innings retain the roster-based calculation. On the isolated copy, check the validation query and compare standings before enabling scoring. For rollback, stop writes and restore the pre-rehearsal snapshot. Preserve any new scorecards for reconciliation first.
