@@ -113,6 +113,8 @@ export function deliver(match, ball) {
     !(dismissalType === "RUN_OUT" && playerOutId === nonStrikerId)
   )
     throw new Error("Only a run-out can dismiss the non-striker.");
+  if (wicket && inn.target != null && inn.runs + runsOffBat + extraRuns >= inn.target)
+    throw new Error("The winning run ends the match. Record the runs without a wicket.");
   const bowler = requirePlayer(inn.bowlingTeam, bowlerId);
   const striker = batter(inn, strikerId);
   const partner = batter(inn, nonStrikerId);

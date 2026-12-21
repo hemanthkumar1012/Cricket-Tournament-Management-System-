@@ -112,3 +112,16 @@ it("rejects stale delivery and undo requests even after the score returns to its
   await api.undoLastBall(4, saved.nextSequence);
   await expect(api.recordBall(4, dot, nextSequence)).rejects.toThrow(/changed/);
 });
+
+it("does not allow a run-out after the chase has been won", async () => {
+  const api = practiceApi();
+  const { strikerId, nonStrikerId, bowlerId } = (await api.match(4)).innings[1];
+  const players = { strikerId, nonStrikerId, bowlerId };
+  for (const runsOffBat of [6, 2])
+    await api.recordBall(4, { ...players, runsOffBat, extraType: "NONE", extraRuns: 0, wicket: false });
+  await expect(api.recordBall(4, {
+    ...players, runsOffBat: 2, extraType: "NONE", extraRuns: 0,
+    wicket: true, dismissalType: "RUN_OUT", playerOutId: strikerId,
+  })).rejects.toThrow(/winning run/);
+  expect((await api.match(4)).innings[1].runsNeeded).toBe(2);
+});

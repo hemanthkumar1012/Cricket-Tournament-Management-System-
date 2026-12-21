@@ -134,6 +134,10 @@ public class MatchService {
             throw new IllegalArgumentException("Use the bowler selected for this over.");
         }
         validateBall(request, striker, nonStriker);
+        if (request.wicket() && current.getTarget() != null
+                && current.getRuns() + request.runsOffBat() + request.extraRuns() >= current.getTarget()) {
+            throw new IllegalArgumentException("The winning run ends the match. Record the runs without a wicket.");
+        }
         List<BallEvent> previous = balls.findByInnings_IdOrderBySequenceAsc(current.getId());
         Set<Long> dismissedPlayers = previous.stream()
                 .filter(BallEvent::isWicket)
