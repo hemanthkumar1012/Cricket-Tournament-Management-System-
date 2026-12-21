@@ -1,3 +1,4 @@
+import { acceptUpdate } from "../matchday/updates";
 import RunBreakdown from "./RunBreakdown";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
@@ -33,6 +34,13 @@ export default function MatchCentre() {
     setError("");
     let active = true;
     let revision = 0;
+    let latest;
+    const apply = data => {
+      latest = acceptUpdate(latest, data);
+      setMatch(latest);
+      setPinnedInnings(value => latest.innings?.some(item => item.number === value) ? value : null);
+      setError("");
+    };
     let failures = 0;
     let poller = null;
     let pending = false;
@@ -44,9 +52,7 @@ export default function MatchCentre() {
       try {
         const matchData = await api.match(id);
         if (!active || request !== revision) return;
-        setMatch(matchData);
-        setPinnedInnings(value => matchData.innings?.some(item => item.number === value) ? value : null);
-        setError("");
+        apply(matchData);
       } catch (err) { if (active && request === revision) setError(err.message || "Unable to load this match"); }
       finally { pending = false; }
     };
@@ -75,10 +81,8 @@ export default function MatchCentre() {
       try {
         const updated = JSON.parse(event.data);
         if (active) {
-          setMatch(updated);
-          setPinnedInnings(value => updated.innings?.some(item => item.number === value) ? value : null);
+          apply(updated);
           setConnection("Connected");
-          setError("");
         }
 
       } catch (err) {
