@@ -145,6 +145,7 @@ export default function ScorerConsole() {
   const team1Name = teamName(match.team1);
   const team2Name = teamName(match.team2);
   const needsSetup = match.status === "SCHEDULED" || match.status === "INNINGS_BREAK";
+  const shortSquads = [match.team1, match.team2].filter(team => selectPlayers(team).length < 2);
   const activeBowler = current?.bowler || bowlingPlayers.find((player) => String(player.id) === bowlerId)?.name;
 
   return (
@@ -173,9 +174,9 @@ export default function ScorerConsole() {
           <label>Striker<select disabled={saving} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{player.name} · {player.role.replaceAll("_", " ")}</option>)}</select></label>
           <label>Non-striker<select disabled={saving} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
           <label>Opening bowler<select disabled={saving} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Choose bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
-          <button className="button button-lime" disabled={saving || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
+          <button className="button button-lime" disabled={saving || shortSquads.length > 0 || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
         </div>
-        {!battingPlayers.length || !bowlingPlayers.length ? <p className="table-note">Add players to both teams before starting the match. The scorer selects two batters and one bowler from the registered squads.</p> : null}
+        {shortSquads.length > 0 && <p className="delivery-summary">Add at least two players to each of these teams before starting the match. {shortSquads.map(teamName).join(", ")} <Link className="button button-soft" to="/teams">Manage squads</Link></p>}
       </section> : match.status === "COMPLETED" ? <section className="score-hero"><span className="section-kicker">MATCH COMPLETED</span><h2>{match.result || "Final result"}</h2><Link className="button button-lime" to={"/matches/" + id}>View full scorecard →</Link></section> : null}
 
       {match.status === "LIVE" && current && <section className="surface-panel scoring-panel">

@@ -71,6 +71,10 @@ public class MatchService {
         Match match = matchForUpdate(matchId);
         Innings current;
         if (match.getStatus() == MatchStatus.SCHEDULED) {
+            if (players.countByTeam_Id(match.getTeam1().getId()) < 2
+                    || players.countByTeam_Id(match.getTeam2().getId()) < 2) {
+                throw new IllegalArgumentException("Add at least two players to each squad before starting.");
+            }
             if (match.getTossWinner() == null || match.getTossDecision() == null) {
                 throw new IllegalStateException("Record the toss before starting the match");
             }
