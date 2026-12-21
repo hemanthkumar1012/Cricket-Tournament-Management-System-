@@ -186,3 +186,20 @@ body {
 .league-content .squad-list :is(span,small){font-size:13px;color:#355549;overflow-wrap:anywhere}
 .league-content .squad-list > div{gap:8px;flex-wrap:wrap}
 .league-content .player-form button{min-width:44px;min-height:44px}
+.league-content :is(.team-form,.fixture-form,.setup-fields) label,
+.league-content .control-heading :is(span,small),
+.league-content .page-intro p,
+.league-content .section-heading p {
+  font-size: 13px;
+  color: #425b50;
+  letter-spacing: normal;
+}
+.league-content .fixture-teams strong {white-space:normal;overflow-wrap:anywhere;font-size:14px}
+.league-content .player-form {grid-template-columns:minmax(0,1fr) minmax(0,140px) 44px}
+.league-content .team-panel {container-type:inline-size}
+@container (max-width:360px) {
+  .league-content .player-form {grid-template-columns:minmax(0,1fr) 44px}
+  .league-content .player-form input {grid-column:1/-1}
+}
+.league-content .control-heading {flex-wrap:wrap}
+.league-content .match-centre .score-hero .button{min-height:44px;font-size:14px}

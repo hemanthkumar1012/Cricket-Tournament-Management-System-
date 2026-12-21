@@ -50,7 +50,7 @@ export default function Teams() {
   };
 
   const term = search.trim().toLowerCase();
-  const visible = teams.filter(team => [team.name, team.shortName, team.captain, ...team.players.map(player => player.name)]
+  const visible = teams.filter(team => [team.name, team.shortName, team.captain, ...(team.players || []).map(player => player.name)]
     .some(value => value?.toLowerCase().includes(term)));
 
   return (
@@ -72,9 +72,9 @@ export default function Teams() {
         <div className="section-heading"><div><span className="section-kicker">REGISTERED SIDES</span><h2>Tournament roster</h2><p>Squads are used for opening batters, bowling changes and wicket replacements.</p></div></div>
         <input className="directory-search" type="search" aria-label="Search squads" placeholder="Team, captain or player" value={search} onChange={e=>setSearch(e.target.value)} />
         {teams.length > 0 && !visible.length && <p role="status">No squad matches your search.</p>}
-        {teams.length ? <div className="team-grid">{visible.map((team, index) => (
+        {teams.length ? <div className="team-grid">{visible.map((team) => (
           <article className="team-panel" key={team.id}>
-            <div className="team-panel-top"><span className="team-number">{String(index + 1).padStart(2, "0")}</span><span className="count-pill">{team.players?.length || 0} players</span></div>
+            <div className="team-panel-top"><span className="team-number">{String(teams.indexOf(team) + 1).padStart(2, "0")}</span><span className="count-pill">{team.players?.length || 0} players</span></div>
             <h3>{team.name}</h3><p>Captain · {team.captain}</p>
             <div className="squad-list">{(team.players || []).map((player) => <div key={player.id}><span>{player.name}</span><small>{player.role.replaceAll("_", " ")}</small></div>)}
               {!team.players?.length && <small>No players added to this squad yet.</small>}
