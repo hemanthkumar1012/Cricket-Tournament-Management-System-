@@ -80,6 +80,12 @@ class StandingsServiceTest {
         verify(matches, times(2)).findAll();
     }
 
+    @Test
+    void reservePlayersDoNotReduceTheAllOutOverQuota() {
+        when(players.countByTeam_Id(1L)).thenReturn(15L);
+        assertEquals(-1.767, service.calculate().getFirst().netRunRate());
+    }
+
     private Team team(long id, String name) {
         Team team = new Team(name, name.substring(0, 2).toUpperCase(), "Captain");
         team.setId(id);

@@ -371,7 +371,7 @@ public class MatchService {
 
     private int wicketLimit(Team battingTeam) {
         long count = players.countByTeam_Id(battingTeam.getId());
-        return count > 1 ? (int) count - 1 : 10;
+        return ScoringEngine.wicketLimit(count);
     }
 
     private Score calculate(Innings inn) {

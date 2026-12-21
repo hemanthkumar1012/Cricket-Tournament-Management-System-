@@ -3,6 +3,7 @@ package com.tournament.service;
 import com.tournament.dto.ApiDtos.StandingsRow;
 import com.tournament.entity.*;
 import com.tournament.repository.*;
+import com.tournament.scoring.ScoringEngine;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
@@ -56,7 +57,7 @@ public class StandingsService {
             for (Innings inn : innings.findByMatch_IdOrderByNumberAsc(match.getId())) {
                 long legalBalls = inn.getLegalBalls();
                 int squadSize = (int) players.countByTeam_Id(inn.getBattingTeam().getId());
-                int wicketsLimit = squadSize > 1 ? squadSize - 1 : 10;
+                int wicketsLimit = ScoringEngine.wicketLimit(squadSize);
                 if (inn.getWickets() >= wicketsLimit) legalBalls = (long) match.getOversPerInnings() * 6L;
 
                 Totals batting = totals.get(inn.getBattingTeam().getId());

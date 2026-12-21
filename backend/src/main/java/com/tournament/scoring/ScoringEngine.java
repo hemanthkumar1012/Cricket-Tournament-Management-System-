@@ -7,6 +7,9 @@ import com.tournament.entity.*;
 import java.util.*;
 
 public class ScoringEngine {
+    public static int wicketLimit(long squadSize) {
+        return squadSize > 1 ? (int) Math.min(10, squadSize - 1) : 10;
+    }
 
     public record MatchResult(Team winner, String result) {}
 
