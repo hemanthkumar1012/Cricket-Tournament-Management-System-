@@ -116,6 +116,10 @@ export default function ScorerConsole() {
       setError("Enter a whole number between 1 and 100 for extra runs.");
       return;
     }
+    if (extraType === "NO_BALL" && runsOffBat && extras > 1) {
+      setError("Enter only the no-ball penalty when recording runs off the bat.");
+      return;
+    }
     const payload = {
       strikerId: Number(strikerId), nonStrikerId: Number(nonStrikerId), bowlerId: Number(bowlerId),
       runsOffBat, extraType, extraRuns: extras, wicket,

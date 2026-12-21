@@ -150,6 +150,7 @@ it("uses the displayed three-decimal net run rate for league ranking", async () 
 });
 
 it.each([
+  ["NO_BALL", 3, 2, null],
   ["WIDE", 1, 2, null],
   ["NO_BALL", 1, 0, "CAUGHT"],
   ["WIDE", 2, 0, "STUMPED"],

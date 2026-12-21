@@ -364,6 +364,9 @@ public class MatchService {
         if ((type == ExtraType.WIDE || type == ExtraType.NO_BALL) && request.extraRuns() < 1) {
             throw new IllegalArgumentException("A wide or no-ball must include at least one extra run");
         }
+        if (type == ExtraType.NO_BALL && request.runsOffBat() > 0 && request.extraRuns() > 1) {
+            throw new IllegalArgumentException("Enter only the no-ball penalty when recording runs off the bat.");
+        }
         if (type == ExtraType.WIDE && request.runsOffBat() != 0) {
             throw new IllegalArgumentException("Runs off the bat cannot be recorded on a wide");
         }

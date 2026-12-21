@@ -102,6 +102,7 @@ export function deliver(match, ball) {
     throw new Error("Check the runs and extras before scoring.");
   if (!["NONE", "WIDE", "NO_BALL", "BYE", "LEG_BYE"].includes(extraType) ||
       (extraType === "NONE") !== (extraRuns === 0) ||
+      (extraType === "NO_BALL" && runsOffBat && extraRuns > 1) ||
       (runsOffBat && !["NONE", "NO_BALL"].includes(extraType)))
     throw new Error("The runs and extras do not match the delivery.");
   if (wicket && dismissalType !== "RUN_OUT" &&
