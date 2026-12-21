@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom";
 import { chaseSummary } from "../matchday/chase";
 import "./scorer.css";
+import DismissalRuns, { dismissalScore } from "./DismissalRuns";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -24,6 +25,8 @@ export default function ScorerConsole() {
   const wicketDialog = useRef(null);
   const [wicketOpen, setWicketOpen] = useState(false);
   const [dismissalType, setDismissalType] = useState("BOWLED");
+  const [delivery, setDelivery] = useState("NONE");
+  const [completed, setCompleted] = useState("0");
   const [playerOutId, setPlayerOutId] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -105,9 +108,9 @@ export default function ScorerConsole() {
     await updateMatch(api.startMatch(id, { strikerId: Number(strikerId), nonStrikerId: Number(nonStrikerId), bowlerId: Number(bowlerId) }), "Innings started.");
   };
 
-  const submitBall = async (runsOffBat, extraType = "NONE", wicket = false) => {
+  const submitBall = async (runsOffBat, extraType = "NONE", wicket = false, extrasInput = extraRuns) => {
     if (!strikerId || !nonStrikerId || !bowlerId) { setError("Choose the current batters and bowler before entering a ball."); return; }
-    const extras = extraType === "NONE" ? 0 : Number(extraRuns);
+    const extras = extraType === "NONE" ? 0 : Number(extrasInput);
     if (extraType !== "NONE" && (!Number.isInteger(extras) || extras < 1 || extras > 100)) {
       setError("Enter a whole number between 1 and 100 for extra runs.");
       return;
@@ -130,7 +133,8 @@ export default function ScorerConsole() {
   const submitWicket = async (event) => {
     event.preventDefault();
     if (!playerOutId) { setError("Choose the batter who is out."); return; }
-    await submitBall(0, "NONE", true);
+    const score = dismissalScore(dismissalType, delivery, completed);
+    await submitBall(score.runsOffBat, score.extraType, true, score.extraRuns);
   };
 
   const undo = async () => {
@@ -201,7 +205,7 @@ export default function ScorerConsole() {
             <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(Number(noBallRuns), "NO_BALL")}>Nb</button>
             <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "BYE")}>Bye</button>
             <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "LEG_BYE")}>LB</button>
-            <button className="wicket-action" disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => { setError(""); setDismissalType("BOWLED"); setPlayerOutId(strikerId); setWicketOpen(true); }}>Wicket</button>
+            <button className="wicket-action" disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => { setError(""); setDelivery("NONE"); setCompleted("0"); setDismissalType("BOWLED"); setPlayerOutId(strikerId); setWicketOpen(true); }}>Wicket</button>
           </div>
           <div className="scoring-extras">
             <label>Extra runs (including penalty)<input disabled={saving} type="number" inputMode="numeric" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
@@ -218,11 +222,14 @@ export default function ScorerConsole() {
         <div className="panel-heading"><div><span className="section-kicker">WICKET CONFIRMATION</span><h3>Record a dismissal</h3></div><button type="button" aria-label="Close dismissal" disabled={saving} className="modal-close" onClick={() => setWicketOpen(false)}>×</button></div>
         {wicketOpen && error && <p role="alert">{error}</p>}
         <label>Dismissal type<select disabled={saving} value={dismissalType} onChange={(e) => {
+          setDelivery("NONE");
+          setCompleted("0");
           setDismissalType(e.target.value);
           if (e.target.value !== "RUN_OUT") setPlayerOutId(strikerId);
         }}>{dismissals.map((type) => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}</select></label>
         <label>Batter who is out<select disabled={saving || dismissalType !== "RUN_OUT"} value={playerOutId} onChange={(e) => setPlayerOutId(e.target.value)}><option value={strikerId}>{battingPlayers.find((p) => String(p.id) === strikerId)?.name || "Striker"}</option>{dismissalType === "RUN_OUT" && nonStrikerId && <option value={nonStrikerId}>{battingPlayers.find((p) => String(p.id) === nonStrikerId)?.name || "Non-striker"}</option>}</select></label>
-        <p className="table-note">After this ball, choose the incoming batter in the striker or non-striker field before continuing.</p>
+        <DismissalRuns type={dismissalType} delivery={delivery} runs={completed}
+          onDelivery={setDelivery} onRuns={setCompleted} />
         <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving}>Confirm wicket</button></div>
       </form></dialog>
     </div>

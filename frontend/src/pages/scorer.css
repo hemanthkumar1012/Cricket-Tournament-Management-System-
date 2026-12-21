@@ -27,3 +27,6 @@ dialog.wicket-modal:not([open]) { display: none; }
   .scorer-console :is(select, input) { font-size: 16px; max-width: 100%; }
   .scorer-console .modal-actions .button { flex: 1 0 auto; }
 }
+.scorer-console .wicket-modal form > p {font-size:14px;line-height:1.5;margin:12px 0}
+.scorer-console .wicket-modal :is(input,select){width:100%;padding:9px;border:1px solid #b3c8bd;border-radius:10px}
+.scorer-console .wicket-modal label {font-size:14px;color:var(--cp-ink)}
