@@ -17,4 +17,10 @@ connect().then(() =>
       <App />
     </React.StrictMode>,
   ),
-);
+).catch(() => root.render(
+  <div className="connecting" role="alert">
+    Could not reach the live tournament.
+    <button className="button button-soft" onClick={() => location.reload()}>Retry</button>
+    <a href="/?practice=1">Open a separate practice tournament</a>
+  </div>,
+));

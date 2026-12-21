@@ -17,3 +17,14 @@ it("ignores a late authentication failure from an earlier session", async () => 
     vi.unstubAllGlobals();
   }
 });
+
+it("does not replace a shared match with a sample when the server is unavailable", async () => {
+  vi.stubGlobal("location", { protocol: "https:", pathname: "/matches/4", search: "" });
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Offline")));
+  try {
+    const { connect } = await import("./api");
+    await expect(connect()).rejects.toThrow("live tournament");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

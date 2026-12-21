@@ -97,6 +97,8 @@ export async function connect() {
     )
       api = openPractice("The live tournament has no teams yet.");
   } catch {
+    if (location.pathname !== "/" || new URLSearchParams(location.search).get("live") === "1")
+      throw new ApiError("Could not reach the live tournament.");
     api = openPractice("The live service is unavailable.");
   } finally {
     clearTimeout(timer);
