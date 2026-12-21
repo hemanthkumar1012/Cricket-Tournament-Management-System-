@@ -43,6 +43,7 @@ export function matchesSearch(match, query) {
     teamName(match.team1),
     teamName(match.team2),
     match.venue,
+    match.cupName,
     "#" + match.id,
   ].some((value) => value?.toLowerCase().includes(term));
 }

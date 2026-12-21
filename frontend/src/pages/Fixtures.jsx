@@ -1,5 +1,5 @@
 import { roundName } from "../cup/draw";
-import { scoreFor } from "../matchday/fixtures";
+import { scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
@@ -13,6 +13,7 @@ export default function Fixtures() {
   const [teams, setTeams] = useState([]);
   const [matches, setMatches] = useState([]);
   const [form, setForm] = useState({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
+  const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +43,7 @@ export default function Fixtures() {
     finally { setSaving(false); }
   };
 
-  const visible = matches.filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : match.status === filter));
+  const visible = matches.filter(match=>matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : match.status === filter));
   return (
     <div className="page-stack">
       <div className="page-intro"><div><span className="section-kicker">MATCH DAY PLANNING</span><h2>Fixtures & results</h2><p>Browse the schedule, follow live games and open a match’s scorecard.</p></div><span className="count-pill">{matches.length} matches</span></div>
@@ -62,12 +63,16 @@ export default function Fixtures() {
 
       <section className="content-section">
         <div className="section-heading"><div><span className="section-kicker">THE MATCH LIST</span><h2>All matches</h2></div>
-          <div className="filter-pills">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
+          <div className="filter-pills">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
         </div>
+        <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or match number" value={search} onChange={e=>setSearch(e.target.value)} />
+        <p className="fixture-count" role="status">{visible.length} {visible.length === 1 ? "match" : "matches"} shown</p>
         {visible.length ? <div className="fixture-grid">{visible.map((match) => (
           <article className="fixture-card fixture-card-static" key={match.id}>
             {match.cupName && <Link className="cup-back" to={"/cup?name=" + encodeURIComponent(match.cupName)}>{match.cupName} · {roundName(match.cupSlot)}{match.cupAttempt > 1 ? " · Replay " + (match.cupAttempt - 1) : ""}</Link>}
             <div className="fixture-card-top"><span className={"status-badge " + (match.status === "LIVE" ? "is-live" : "")}>{match.status === "LIVE" ? <i /> : null}{label(match.status)}</span><span>Match #{match.id}</span></div>
+            <p className="fixture-time">{startTime(match) == null ? "Time to be confirmed" :
+              new Date(match.scheduledAt).toLocaleString("en-IN", {dateStyle:"medium",timeStyle:"short"})} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"}</p>
             <div className="fixture-teams"><div><strong>{teamName(match.team1)}</strong><b>{scoreFor(match, match.team1)?.runs ?? "—"}</b></div><span>VS</span><div><strong>{teamName(match.team2)}</strong><b>{scoreFor(match, match.team2)?.runs ?? "—"}</b></div></div>
             <div className="fixture-card-foot">{match.result || match.venue || "Venue to be confirmed"} <span /></div>
             <div className="fixture-actions"><Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : "Open scorer →"}</Link>}</div>

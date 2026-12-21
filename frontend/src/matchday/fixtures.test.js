@@ -37,3 +37,8 @@ it.each(["  WesT ", "ws", "kings", "oval", "#12"])("finds fixtures by %s", (quer
   expect(matchesSearch(match, query)).toBe(true);
   expect(matchesSearch({}, query)).toBe(false);
 });
+
+it("matches a tournament name even when the two sides also play league games", () => {
+  expect(matchesSearch({cupName:"Campus Cup"}, " campus ")).toBe(true);
+  expect(matchesSearch({venue:"Oval"}, "campus")).toBe(false);
+});

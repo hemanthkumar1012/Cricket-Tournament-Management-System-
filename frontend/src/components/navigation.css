@@ -175,3 +175,11 @@ body {
  .league-nav nav{display:grid;grid-template-columns:repeat(3,1fr)}
  .league-nav nav a{justify-content:center;font-size:13px}
 }
+.league-content .directory-search{
+ width:100%;max-width:540px;min-height:46px;border:1px solid #adbfb6;background:white;
+ padding:10px 14px;font-size:16px;border-radius:12px;color:var(--cp-ink);margin:10px 0;
+}
+.league-content :is(.fixture-time,.fixture-count,.fixture-card-foot,.fixture-card-top){font-size:14px;color:#40574c}
+.fixture-time{margin-top:14px;font-weight:700}
+.league-content .fixture-actions a{font-size:13px;min-height:44px;white-space:normal;text-align:center}
+.league-content .fixture-actions{flex-wrap:wrap}
