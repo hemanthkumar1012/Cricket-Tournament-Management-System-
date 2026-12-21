@@ -9,7 +9,10 @@ export function formatRate(value) {
 }
 
 export function formatBallLabel(ball) {
-  if (ball.wicket) return "W";
+  if (ball.wicket) {
+    const runs = (ball.runsOffBat ?? 0) + (ball.extraRuns ?? 0);
+    return runs ? "W+" + runs : "W";
+  }
   switch (ball.extraType) {
     case "WIDE": return ball.extraRuns > 1 ? "Wd+" + (ball.extraRuns - 1) : "Wd";
     case "NO_BALL": {
@@ -23,7 +26,7 @@ export function formatBallLabel(ball) {
 }
 
 export function ballTone(label) {
-  if (label === "W") return "wicket";
+  if (label === "W" || label.startsWith("W+")) return "wicket";
   if (label === "4") return "four";
   if (label === "6") return "six";
   if (label.startsWith("Wd") || label.startsWith("Nb") || label.startsWith("B") || label.startsWith("Lb")) return "extra";
@@ -32,7 +35,14 @@ export function ballTone(label) {
 
 export function describeBall(event) {
   if (event.commentary) return event.commentary;
-  if (event.wicket) return event.playerOut ? event.playerOut + " is out" : "Wicket";
+  if (event.wicket) {
+    const dismissal = event.dismissalType?.toLowerCase().replaceAll("_", " ") || "out";
+    const batter = event.playerOut || "Batter";
+    const total = (event.runsOffBat ?? 0) + (event.extraRuns ?? 0);
+    const type = event.extraType === "WIDE" ? "wide" : event.extraType === "NO_BALL" ? "no-ball" : "";
+    const detail = total ? " · " + total + (total === 1 ? " run" : " runs") : "";
+    return batter + " " + dismissal + (type ? " on a " + type : "") + detail;
+  }
   const runs = (event.runsOffBat ?? 0) + (event.extraRuns ?? 0);
   if (runs === 0) return "Dot ball";
   const extras = { WIDE: "Wide", NO_BALL: "No-ball", BYE: "Byes", LEG_BYE: "Leg byes" };

@@ -34,3 +34,10 @@ it("describes deliveries without repeating abbreviated chip labels", () => {
   expect(describeBall({ extraType: "NO_BALL", runsOffBat: 4, extraRuns: 1 })).toBe("No-ball · 5 runs");
   expect(describeBall({ commentary: "Quick single" })).toBe("Quick single");
 });
+
+it("shows the scoreboard change alongside a dismissal", () => {
+  const event = { wicket:true, extraType:"WIDE", extraRuns:1, dismissalType:"STUMPED", playerOut:"Ravi" };
+  expect(formatBallLabel(event)).toBe("W+1");
+  expect(ballTone("W+1")).toBe("wicket");
+  expect(describeBall(event)).toBe("Ravi stumped on a wide · 1 run");
+});

@@ -170,7 +170,10 @@ public class ScoringEngine {
     }
 
     public static String label(BallEvent event) {
-        if (event.isWicket()) return "W";
+        if (event.isWicket()) {
+            int total = event.getRunsOffBat() + event.getExtraRuns();
+            return total == 0 ? "W" : "W+" + total;
+        }
         return switch (event.getExtraType()) {
             case WIDE -> event.getExtraRuns() > 1 ? "Wd+" + (event.getExtraRuns() - 1) : "Wd";
             case NO_BALL -> {
