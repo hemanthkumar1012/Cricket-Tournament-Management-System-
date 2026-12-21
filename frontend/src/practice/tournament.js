@@ -49,6 +49,8 @@ function undo(match) {
     if (index === openers[1]?.offset) begin(match, openers[1]);
     deliver(match, ball);
   });
+  // Undoing the first ball of the chase must keep the confirmed openers.
+  if (openers[1]?.offset === deliveries.length) begin(match, openers[1]);
 }
 
 const squads = [

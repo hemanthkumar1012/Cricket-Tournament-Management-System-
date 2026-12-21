@@ -271,9 +271,7 @@ public class MatchService {
             match.setStatus(first.isCompleted() ? MatchStatus.INNINGS_BREAK : MatchStatus.LIVE);
         } else {
             match.setCurrentInnings(2);
-            match.setStatus(second.isCompleted() ? MatchStatus.COMPLETED
-                    : (balls.findByInnings_IdOrderBySequenceAsc(second.getId()).isEmpty()
-                        ? MatchStatus.INNINGS_BREAK : MatchStatus.LIVE));
+            match.setStatus(second.isCompleted() ? MatchStatus.COMPLETED : MatchStatus.LIVE);
             if (second.isCompleted()) finishMatch(match, second);
         }
 

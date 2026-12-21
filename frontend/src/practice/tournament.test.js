@@ -125,3 +125,14 @@ it("does not allow a run-out after the chase has been won", async () => {
   })).rejects.toThrow(/winning run/);
   expect((await api.match(4)).innings[1].runsNeeded).toBe(2);
 });
+
+it("keeps the chase openers and original timestamps after undoing the first chase ball", async () => {
+  const api = practiceApi();
+  const before = await api.match(4);
+  const opening = before.openers[1];
+  let result;
+  for (let i = 0; i < 7; i++) result = await api.undoLastBall(4);
+  expect(result.status).toBe("LIVE");
+  expect(result.innings[1]).toMatchObject({ strikerId: opening.strikerId, bowlerId: opening.bowlerId, runs: 0 });
+  expect(result.events[0].createdAt).toBe(before.events[0].createdAt);
+});

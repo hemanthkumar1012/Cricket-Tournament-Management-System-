@@ -142,7 +142,7 @@ export function deliver(match, ball) {
     nonStriker: partner.player,
     bowler: bowler.name,
     label: formatBallLabel(ball),
-    createdAt: new Date().toISOString(),
+    createdAt: ball.createdAt ?? new Date().toISOString(),
   };
   match.events.push(event);
   inn.lastBalls = [...inn.lastBalls, event.label].slice(-12);
