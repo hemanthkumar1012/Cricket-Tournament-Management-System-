@@ -14,8 +14,11 @@ public class RealtimeEventService {
 
     public SseEmitter openMatchStream(Long matchId) {
         SseEmitter emitter = new SseEmitter(0L);
-        CopyOnWriteArraySet<SseEmitter> subscribers = matchEmitters.computeIfAbsent(matchId, ignored -> new CopyOnWriteArraySet<>());
-        subscribers.add(emitter);
+        matchEmitters.compute(matchId, (id, current) -> {
+            var subscribers = current == null ? new CopyOnWriteArraySet<SseEmitter>() : current;
+            subscribers.add(emitter);
+            return subscribers;
+        });
         Runnable remove = () -> removeMatch(matchId, emitter);
         emitter.onCompletion(remove);
         emitter.onTimeout(remove);
@@ -87,10 +90,9 @@ public class RealtimeEventService {
     }
 
     private void removeMatch(Long matchId, SseEmitter emitter) {
-        Set<SseEmitter> subscribers = matchEmitters.get(matchId);
-        if (subscribers != null) {
+        matchEmitters.computeIfPresent(matchId, (id, subscribers) -> {
             subscribers.remove(emitter);
-            if (subscribers.isEmpty()) matchEmitters.remove(matchId, subscribers);
-        }
+            return subscribers.isEmpty() ? null : subscribers;
+        });
     }
 }
