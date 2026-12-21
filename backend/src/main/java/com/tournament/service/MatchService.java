@@ -249,10 +249,15 @@ public class MatchService {
         Innings affected = removed.getInnings();
         affected.setCurrentStriker(removed.getStriker());
         affected.setCurrentNonStriker(removed.getNonStriker());
+        boolean startsOver = removed.getOverNumber() > 1 && removed.getBallInOver() == 1;
         affected.setCurrentBowler(removed.getBowler());
         boolean wasCompleted = match.getStatus() == MatchStatus.COMPLETED;
         balls.delete(removed);
         balls.flush();
+        if (startsOver && balls.findTopByInnings_IdOrderBySequenceDesc(affected.getId())
+                .map(previous -> previous.getOverNumber() < removed.getOverNumber()).orElse(false)) {
+            affected.setCurrentBowler(null);
+        }
 
         List<Innings> matchInnings = innings.findByMatch_IdOrderByNumberAsc(matchId);
         for (Innings item : matchInnings) {
