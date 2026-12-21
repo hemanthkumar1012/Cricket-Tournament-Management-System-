@@ -125,6 +125,9 @@ public class MatchService {
         if (current.getCurrentNonStriker() != null && !current.getCurrentNonStriker().getId().equals(nonStriker.getId())) {
             throw new IllegalArgumentException("Non-striker does not match the current batting position");
         }
+        if (current.getCurrentBowler() != null && !current.getCurrentBowler().getId().equals(bowler.getId())) {
+            throw new IllegalArgumentException("Use the bowler selected for this over.");
+        }
         validateBall(request, striker, nonStriker);
         List<BallEvent> previous = balls.findByInnings_IdOrderBySequenceAsc(current.getId());
         Set<Long> dismissedPlayers = previous.stream()
@@ -425,6 +428,9 @@ public class MatchService {
     }
 
     private InningsView inningsView(Innings inn) {
+        Long previousBowler = inn.getCurrentBowler() == null && inn.getLegalBalls() > 0
+                ? balls.findTopByInnings_IdOrderBySequenceDesc(inn.getId()).map(ball -> ball.getBowler().getId()).orElse(null)
+                : null;
         Score score = calculate(inn);
         return new InningsView(inn.getId(), inn.getNumber(), teamService.findById(inn.getBattingTeam().getId()),
                 teamService.findById(inn.getBowlingTeam().getId()), score.runs(), score.wickets(),
@@ -438,7 +444,7 @@ public class MatchService {
                 inn.getCurrentNonStriker() == null ? null : inn.getCurrentNonStriker().getName(),
                 inn.getCurrentBowler() == null ? null : inn.getCurrentBowler().getId(),
                 inn.getCurrentBowler() == null ? null : inn.getCurrentBowler().getName(),
-                score.completed(), inn.getTarget());
+                score.completed(), inn.getTarget(), previousBowler);
     }
 
     private BallView ballView(BallEvent event) {
