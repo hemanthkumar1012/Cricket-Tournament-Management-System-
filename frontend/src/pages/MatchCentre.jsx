@@ -35,8 +35,11 @@ export default function MatchCentre() {
     let revision = 0;
     let failures = 0;
     let poller = null;
+    let pending = false;
     let stream;
     const load = async () => {
+      if (pending || (poller && document.hidden)) return;
+      pending = true;
       const request = ++revision;
       try {
         const matchData = await api.match(id);
@@ -45,12 +48,14 @@ export default function MatchCentre() {
         setPinnedInnings(value => matchData.innings?.some(item => item.number === value) ? value : null);
         setError("");
       } catch (err) { if (active && request === revision) setError(err.message || "Unable to load this match"); }
+      finally { pending = false; }
     };
     const poll = () => {
       if (poller) return;
       stream?.close();
       setConnection("Checking every 5 seconds");
       poller = window.setInterval(load, 5000);
+      document.addEventListener("visibilitychange", load);
     };
     load();
     if(source.practice){
@@ -60,7 +65,7 @@ export default function MatchCentre() {
     }
     if (!window.EventSource) {
       poll();
-      return () => { active = false; clearInterval(poller); };
+      return () => { active = false; clearInterval(poller); document.removeEventListener("visibilitychange", load); };
     }
     stream = new EventSource(api.matchStreamUrl(id));
     stream.onopen = () => { if (active) { failures = 0; setConnection("Connected"); } };
@@ -91,6 +96,7 @@ export default function MatchCentre() {
       active = false;
       stream?.close();
       if (poller) window.clearInterval(poller);
+      document.removeEventListener("visibilitychange", load);
     };
   }, [id]);
 
