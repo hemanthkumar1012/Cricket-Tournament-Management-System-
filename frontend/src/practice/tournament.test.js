@@ -165,3 +165,9 @@ it.each([
   })).rejects.toThrow();
   expect(await api.match(4)).toEqual(before);
 });
+
+it("keeps the last saved squad when storage is full", async () => {
+  const api = practiceApi({ getItem: () => null, setItem() { throw new Error("Quota"); } }, true);
+  await expect(api.createTeam({ name: "Hill XI", captain: "Uma" })).rejects.toThrow("storage");
+  expect(await api.teams()).toEqual([]);
+});

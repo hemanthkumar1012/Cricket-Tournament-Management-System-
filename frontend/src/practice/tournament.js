@@ -140,7 +140,11 @@ export function practiceApi(storage, personal = false) {
   function change(action) {
     const next = structuredClone(read());
     const result = action(next);
-    storage?.setItem(storageKey, JSON.stringify(next));
+    try {
+      storage?.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      throw new Error("Could not save the change. Check the available browser storage and try again.");
+    }
     state = next;
     return result;
   }
