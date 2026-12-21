@@ -9,21 +9,46 @@ export default function PointsTable() {
 
   useEffect(() => {
     let active = true;
-    const load = () => api.standings().then((data) => active && setRows(data)).catch((err) => active && setError(err.message || "Unable to load standings"));
+    let revision = 0;
+    let timer;
+    const load = async () => {
+      if (document.hidden) return;
+      const request = ++revision;
+      try {
+        const data = await api.standings();
+        if (active && request === revision) { setRows(data); setError(""); }
+      } catch (err) {
+        if (active && request === revision) setError(err.message || "Unable to load standings");
+      }
+    };
     load();
     if(source.practice){
       setConnection("Local scores");
       window.addEventListener("storage",load);
       return ()=>{active=false;window.removeEventListener("storage",load)};
     }
+    const poll = () => {
+      if (!active || timer) return;
+      setConnection("Checking every 15 seconds");
+      timer = window.setInterval(load, 15000);
+    };
+    if (!window.EventSource) {
+      poll();
+      return () => { active = false; clearInterval(timer); };
+    }
     const stream = new EventSource(api.standingsStreamUrl());
-    stream.onopen = () => active && setConnection("Live");
+    stream.onopen = () => {
+      if (!active) return;
+      clearInterval(timer);
+      timer = null;
+      setConnection("Live");
+    };
     stream.addEventListener("standings", (event) => {
-      try { if (active) { setRows(JSON.parse(event.data)); setConnection("Live"); setError(""); } }
+      try { if (active) { setRows(JSON.parse(event.data)); revision++; setConnection("Live"); setError(""); } }
       catch { if (active) setError("Received an unreadable standings update"); }
     });
-    stream.onerror = () => active && setConnection("Reconnecting");
-    return () => { active = false; stream.close(); };
+    stream.onerror = poll;
+    return () => { active = false; clearInterval(timer); stream.close(); };
   }, []);
 
   return (

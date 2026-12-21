@@ -49,7 +49,7 @@ export default function MatchCentre() {
     const poll = () => {
       if (poller) return;
       stream?.close();
-      setConnection("Offline · polling");
+      setConnection("Checking every 5 seconds");
       poller = window.setInterval(load, 5000);
     };
     load();
@@ -58,10 +58,14 @@ export default function MatchCentre() {
       window.addEventListener("storage",load);
       return ()=>{active=false;window.removeEventListener("storage",load)};
     }
+    if (!window.EventSource) {
+      poll();
+      return () => { active = false; clearInterval(poller); };
+    }
     stream = new EventSource(api.matchStreamUrl(id));
     stream.onopen = () => { if (active) { failures = 0; setConnection("Connected"); } };
     const eventNames = ["snapshot", "ball", "wicket", "over_complete", "innings_complete", "match_complete", "undo"];
-    const onUpdate = async (event) => {
+    const onUpdate = (event) => {
       const request = ++revision;
       try {
         const updated = JSON.parse(event.data);
@@ -80,7 +84,7 @@ export default function MatchCentre() {
     stream.onerror = () => {
       if (!active) return;
       failures += 1;
-      setConnection(failures >= 3 ? "Offline · polling" : "Reconnecting");
+      setConnection(failures >= 3 ? "Checking every 5 seconds" : "Reconnecting");
       if (failures >= 3) poll();
     };
     return () => {
@@ -118,7 +122,7 @@ export default function MatchCentre() {
     <div className="page-stack match-centre">
       {match.cupName && <Link className="cup-back" to={"/cup?name="+encodeURIComponent(match.cupName)}>← {match.cupName} · View draw</Link>}
       <div className="page-intro"><div><span className="section-kicker">MATCH CENTRE / MATCH #{match.id}</span><h2>{teamName(match.team1)} <span className="versus-inline">vs</span> {teamName(match.team2)}</h2><p>{match.venue || "Venue to be confirmed"}{match.scheduledAt ? " · " + new Date(match.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : ""}</p></div>
-        <div className="match-status-stack"><span className={"status-badge " + (isLive ? "is-live" : "")}>{isLive ? <i /> : null}{match.status?.replaceAll("_", " ")}</span><span className={"connection-pill " + (connection.startsWith("Offline") ? "is-offline" : "")}><i /> {connection}</span></div>
+        <div className="match-status-stack"><span className={"status-badge " + (isLive ? "is-live" : "")}>{isLive ? <i /> : null}{match.status?.replaceAll("_", " ")}</span><span className={"connection-pill " + (connection.startsWith("Checking") ? "is-offline" : "")}><i /> {connection}</span></div>
       </div>
       {demoReplay && <div className="demo-label"><span>DEMO REPLAY</span> This match is being scored automatically for the live product demo.</div>}
       {error && <div className="notice notice-error">{error}</div>}
