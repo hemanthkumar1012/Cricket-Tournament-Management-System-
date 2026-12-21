@@ -74,5 +74,51 @@ class SecurityIntegrationTest {
                 .andExpect(jsonPath("$.name").value("Integration XI"));
     }
 
+    private JsonNode create(String path, Object body) throws Exception {
+        var result = mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(body)))
+                .andExpect(status().isOk()).andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsByteArray());
+    }
+
+    private long register(long team, String name) throws Exception {
+        return create("/api/teams/" + team + "/players", java.util.Map.of(
+                "name", name, "role", "ALL_ROUNDER")).get("id").asLong();
+    }
+
+    @Test
+    @org.springframework.security.test.context.support.WithMockUser(roles = "ADMIN")
+    void oldScorerCannotRepeatOrUndoAnotherScorersDelivery() throws Exception {
+        long a = create("/api/teams", java.util.Map.of("name", "College A", "captain", "Gita")).get("id").asLong();
+        long b = create("/api/teams", java.util.Map.of("name", "College B", "captain", "Uma")).get("id").asLong();
+        long opener = register(a, "Gita");
+        long partner = register(a, "Priya");
+        long bowler = register(b, "Uma");
+        long reserve = register(b, "Nisha");
+        long match = create("/api/matches", java.util.Map.of(
+                "team1Id", a, "team2Id", b, "oversPerInnings", 2)).get("id").asLong();
+        String path = "/api/matches/" + match;
+        create(path + "/toss", java.util.Map.of("winnerTeamId", a, "decision", "BAT"));
+        create(path + "/start", java.util.Map.of("strikerId", opener, "nonStrikerId", partner, "bowlerId", bowler));
+        var ball = new java.util.HashMap<String, Object>();
+        ball.put("strikerId", opener);
+        ball.put("nonStrikerId", partner);
+        ball.put("bowlerId", reserve);
+        ball.put("extraType", "NONE");
+        ball.put("runsOffBat", 2);
+        String first = path + "/balls?expected=1";
+        mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isBadRequest());
+        ball.put("bowlerId", bowler);
+        create(first, ball);
+        mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isConflict());
+        mockMvc.perform(delete(path + "/balls/last?expected=1")).andExpect(status().isConflict());
+        mockMvc.perform(get(path + "/commentary?innings=1")).andExpect(jsonPath("$.events.length()").value(1));
+        mockMvc.perform(get(path + "/commentary?innings=2")).andExpect(jsonPath("$.events.length()").value(0));
+        mockMvc.perform(delete(path + "/balls/last?expected=2")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.innings[0].runs").value(0)).andExpect(jsonPath("$.nextSequence").value(3));
+    }
+
     private record LoginPayload(String username, String password) {}
 }
