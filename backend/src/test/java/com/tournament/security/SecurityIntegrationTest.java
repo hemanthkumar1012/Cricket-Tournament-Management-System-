@@ -1,6 +1,12 @@
 package com.tournament.security;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.tournament.dto.ApiDtos.*;
+import com.tournament.entity.*;
+import com.tournament.service.MatchService;
+import com.tournament.service.TeamService;
+import org.springframework.transaction.annotation.Transactional;
+import static org.junit.jupiter.api.Assertions.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +27,35 @@ class SecurityIntegrationTest {
     private static final String PASSWORD_HASH = new BCryptPasswordEncoder().encode(PASSWORD);
 
     @Autowired MockMvc mockMvc;
+    @Autowired MatchService matches;
+    @Autowired TeamService teams;
+
+    @Test
+    @Transactional
+    void chaseCanBeReopenedAfterAWinningWide() {
+        Long home = teams.create(new TeamRequest("Lake XI", "LXI", "Ravi")).id();
+        Long away = teams.create(new TeamRequest("Hill XI", "HXI", "Manu")).id();
+        Long ravi = teams.addPlayer(home, new PlayerRequest("Ravi", PlayerRole.BATTER)).id();
+        Long ajay = teams.addPlayer(home, new PlayerRequest("Ajay", PlayerRole.BOWLER)).id();
+        Long manu = teams.addPlayer(away, new PlayerRequest("Manu", PlayerRole.BATTER)).id();
+        Long uma = teams.addPlayer(away, new PlayerRequest("Uma", PlayerRole.BOWLER)).id();
+        Long id = matches.create(new MatchRequest(home, away, "Oval", null, 2)).id();
+        matches.saveToss(id, new TossRequest(home, TossDecision.BAT));
+        matches.start(id, new StartMatchRequest(ravi, ajay, uma));
+        matches.recordBall(id, new BallRequest(ravi, ajay, uma, 0, ExtraType.NONE, 0,
+                true, DismissalType.BOWLED, ravi, null));
+        teams.addPlayer(home, new PlayerRequest("Vijay", PlayerRole.BATTER));
+        assertTrue(matches.findById(id).innings().get(0).completed());
+        matches.start(id, new StartMatchRequest(manu, uma, ajay));
+        MatchView result = matches.recordBall(id, new BallRequest(manu, uma, ajay, 0,
+                ExtraType.WIDE, 1, false, null, null, null));
+        assertEquals(away, result.winner().id());
+        MatchView reopened = matches.undoLastBall(id, result.nextSequence());
+        assertEquals(MatchStatus.LIVE, reopened.status());
+        assertNull(reopened.winner());
+        assertEquals(0, reopened.innings().get(1).runs());
+    }
+
     @Autowired ObjectMapper objectMapper;
 
     @DynamicPropertySource
