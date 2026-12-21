@@ -662,3 +662,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.fixture-chase {
+  background: #e4f7e9;
+  color: #104735;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.fixture-card-static .fixture-card-foot { font-size: 13px; overflow-wrap: anywhere; }
+.fixture-card-static .fixture-teams strong { white-space: normal; overflow-wrap: anywhere; font-size: 13px; }

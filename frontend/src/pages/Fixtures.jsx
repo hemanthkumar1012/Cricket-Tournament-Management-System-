@@ -1,3 +1,4 @@
+import { chaseSummary } from "../matchday/chase";
 import { roundName } from "../cup/draw";
 import { matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
 import useTournament from "../matchday/useTournament";
@@ -8,6 +9,16 @@ import { useAuth } from "../context/AuthContext";
 
 const label = (status) => status === "INNINGS_BREAK" ? "Innings break" : status?.replaceAll("_", " ") || "Scheduled";
 const teamName = (team) => team?.name || "TBC";
+
+function TeamScore({ match, team }) {
+  const innings = scoreFor(match, team);
+  return <div>
+    <strong>{teamName(team)}</strong>
+    {innings && (match.status !== "INNINGS_BREAK" || innings.number === 1)
+      ? <><b>{innings.runs}/{innings.wickets}</b><small>{innings.overs} overs</small></>
+      : <b>—</b>}
+  </div>;
+}
 
 const feeds = ["teams", "matches"];
 
@@ -73,7 +84,11 @@ export default function Fixtures() {
             <div className="fixture-card-top"><span className={"status-badge " + (match.status === "LIVE" ? "is-live" : "")}>{match.status === "LIVE" ? <i /> : null}{label(match.status)}</span><span>Match #{match.id}</span></div>
             <p className="fixture-time">{startTime(match) == null ? "Time to be confirmed" :
               new Date(match.scheduledAt).toLocaleString("en-IN", {dateStyle:"medium",timeStyle:"short"})} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"}</p>
-            <div className="fixture-teams"><div><strong>{teamName(match.team1)}</strong><b>{scoreFor(match, match.team1)?.runs ?? "—"}</b></div><span>VS</span><div><strong>{teamName(match.team2)}</strong><b>{scoreFor(match, match.team2)?.runs ?? "—"}</b></div></div>
+            <div className="fixture-teams">
+              <TeamScore match={match} team={match.team1} /><span>VS</span>
+              <TeamScore match={match} team={match.team2} />
+            </div>
+            {chaseSummary(match) && <p className="fixture-chase">{chaseSummary(match)}</p>}
             <div className="fixture-card-foot">{match.result || match.venue || "Venue to be confirmed"} <span /></div>
             <div className="fixture-actions"><Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : "Open scorer →"}</Link>}</div>
           </article>
