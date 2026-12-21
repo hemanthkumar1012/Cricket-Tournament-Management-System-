@@ -448,24 +448,27 @@ public class MatchService {
     }
 
     private MatchView view(Match match) {
+        Map<Long, TeamView> sides = Map.of(
+                match.getTeam1().getId(), teamService.findById(match.getTeam1().getId()),
+                match.getTeam2().getId(), teamService.findById(match.getTeam2().getId()));
         List<InningsView> inningViews = innings.findByMatch_IdOrderByNumberAsc(match.getId()).stream()
-                .map(this::inningsView).toList();
-        return new MatchView(match.getId(), teamService.findById(match.getTeam1().getId()),
-                teamService.findById(match.getTeam2().getId()), match.getVenue(), match.getScheduledAt(),
+                .map(inn -> inningsView(inn, sides)).toList();
+        return new MatchView(match.getId(), sides.get(match.getTeam1().getId()),
+                sides.get(match.getTeam2().getId()), match.getVenue(), match.getScheduledAt(),
                 match.getOversPerInnings(),
-                match.getTossWinner() == null ? null : teamService.findById(match.getTossWinner().getId()),
+                match.getTossWinner() == null ? null : sides.get(match.getTossWinner().getId()),
                 match.getTossDecision(), match.getStatus(), match.getCurrentInnings(),
-                match.getResult(), match.getWinner() == null ? null : teamService.findById(match.getWinner().getId()),
+                match.getResult(), match.getWinner() == null ? null : sides.get(match.getWinner().getId()),
                 inningViews, match.getCupName(), match.getCupSlot(), match.getCupAttempt(), match.getAdvancedTo(), match.getNextSequence());
     }
 
-    private InningsView inningsView(Innings inn) {
+    private InningsView inningsView(Innings inn, Map<Long, TeamView> sides) {
         Long previousBowler = inn.getCurrentBowler() == null && inn.getLegalBalls() > 0
                 ? balls.findTopByInnings_IdOrderBySequenceDesc(inn.getId()).map(ball -> ball.getBowler().getId()).orElse(null)
                 : null;
         Score score = calculate(inn);
-        return new InningsView(inn.getId(), inn.getNumber(), teamService.findById(inn.getBattingTeam().getId()),
-                teamService.findById(inn.getBowlingTeam().getId()), score.runs(), score.wickets(),
+        return new InningsView(inn.getId(), inn.getNumber(), sides.get(inn.getBattingTeam().getId()),
+                sides.get(inn.getBowlingTeam().getId()), score.runs(), score.wickets(),
                 ScoringEngine.overs(score.legalBalls()), score.legalBalls(), score.extras(),
                 score.currentRunRate(), score.requiredRunRate(), score.runsNeeded(), score.ballsLeft(),
                 score.partnershipRuns(), score.partnershipBalls(), score.battingCard(), score.bowlingCard(),
