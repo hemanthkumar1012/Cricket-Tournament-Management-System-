@@ -7,6 +7,9 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Sort;
 
 @Service
 public class TeamService {
@@ -29,7 +32,10 @@ public class TeamService {
 
     @Transactional(readOnly = true)
     public List<TeamView> findAll() {
-        return teams.findAll().stream().map(this::view).toList();
+        Map<Long, List<Player>> squads = players.findAll(Sort.by("id")).stream()
+                .collect(Collectors.groupingBy(player -> player.getTeam().getId()));
+        return teams.findAll(Sort.by("id")).stream()
+                .map(team -> view(team, squads.getOrDefault(team.getId(), List.of()))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +66,11 @@ public class TeamService {
     }
 
     private TeamView view(Team team) {
-        List<PlayerView> roster = players.findByTeam_IdOrderByIdAsc(team.getId()).stream()
+        return view(team, players.findByTeam_IdOrderByIdAsc(team.getId()));
+    }
+
+    private TeamView view(Team team, List<Player> members) {
+        List<PlayerView> roster = members.stream()
                 .map(p -> new PlayerView(p.getId(), p.getName(), p.getRole()))
                 .toList();
         return new TeamView(team.getId(), team.getName(), team.getShortName(), team.getCaptain(), roster);
