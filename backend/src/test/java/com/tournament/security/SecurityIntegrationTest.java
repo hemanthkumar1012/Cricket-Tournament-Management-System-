@@ -40,6 +40,7 @@ class SecurityIntegrationTest {
 
     @Test
     void publicReadsAreAvailableWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/api/ready")).andExpect(status().isNoContent());
         mockMvc.perform(get("/api/teams")).andExpect(status().isOk());
     }
 
