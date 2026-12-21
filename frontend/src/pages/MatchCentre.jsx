@@ -1,4 +1,5 @@
 import { acceptUpdate } from "../matchday/updates";
+import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
@@ -164,6 +165,7 @@ export default function MatchCentre() {
       {match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} aria-pressed={selectedInnings === inning.number} onClick={() => setPinnedInnings(inning.number === match.currentInnings ? null : inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
 
       {current && <div className="print-innings">
+        <CopyScore key={match.id + "-" + match.nextSequence} match={match} />
         <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>
       </div>}
       {current && <RunBreakdown innings={current} />}
