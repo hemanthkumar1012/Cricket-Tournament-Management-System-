@@ -183,3 +183,6 @@ body {
 .fixture-time{margin-top:14px;font-weight:700}
 .league-content .fixture-actions a{font-size:13px;min-height:44px;white-space:normal;text-align:center}
 .league-content .fixture-actions{flex-wrap:wrap}
+.league-content .squad-list :is(span,small){font-size:13px;color:#355549;overflow-wrap:anywhere}
+.league-content .squad-list > div{gap:8px;flex-wrap:wrap}
+.league-content .player-form button{min-width:44px;min-height:44px}

@@ -6,6 +6,7 @@ const roles = ["BATTER", "BOWLER", "ALL_ROUNDER", "WICKET_KEEPER"];
 
 export default function Teams() {
   const { isAdmin } = useAuth();
+  const [search, setSearch] = useState("");
   const [teams, setTeams] = useState([]);
   const [form, setForm] = useState({ name: "", shortName: "", captain: "" });
   const [playerForms, setPlayerForms] = useState({});
@@ -25,6 +26,7 @@ export default function Teams() {
     try {
       await api.createTeam(form);
       setForm({ name: "", shortName: "", captain: "" });
+      setSearch("");
       setNotice("Team registered."); await load();
     } catch (err) { setError(err.message || "Unable to register team"); }
     finally { setSaving(false); }
@@ -47,6 +49,10 @@ export default function Teams() {
     finally { setSaving(false); }
   };
 
+  const term = search.trim().toLowerCase();
+  const visible = teams.filter(team => [team.name, team.shortName, team.captain, ...team.players.map(player => player.name)]
+    .some(value => value?.toLowerCase().includes(term)));
+
   return (
     <div className="page-stack">
       <div className="page-intro"><div><span className="section-kicker">COMPETITION ROSTERS</span><h2>Teams & squads</h2><p>Manage the sides competing in this tournament and their registered players.</p></div><span className="count-pill">{teams.length} teams</span></div>
@@ -64,7 +70,9 @@ export default function Teams() {
 
       <section className="content-section">
         <div className="section-heading"><div><span className="section-kicker">REGISTERED SIDES</span><h2>Tournament roster</h2><p>Squads are used for opening batters, bowling changes and wicket replacements.</p></div></div>
-        {teams.length ? <div className="team-grid">{teams.map((team, index) => (
+        <input className="directory-search" type="search" aria-label="Search squads" placeholder="Team, captain or player" value={search} onChange={e=>setSearch(e.target.value)} />
+        {teams.length > 0 && !visible.length && <p role="status">No squad matches your search.</p>}
+        {teams.length ? <div className="team-grid">{visible.map((team, index) => (
           <article className="team-panel" key={team.id}>
             <div className="team-panel-top"><span className="team-number">{String(index + 1).padStart(2, "0")}</span><span className="count-pill">{team.players?.length || 0} players</span></div>
             <h3>{team.name}</h3><p>Captain · {team.captain}</p>
@@ -73,7 +81,7 @@ export default function Teams() {
             </div>
             {isAdmin && <form className="player-form" onSubmit={(event) => addPlayer(event, team.id)}>
               <label className="sr-only" htmlFor={"player-" + team.id}>Player name</label>
-              <input id={"player-" + team.id} required placeholder="New player name" value={(playerForms[team.id]?.name) || ""} onChange={(e) => changePlayer(team.id, "name", e.target.value)} />
+              <input id={"player-" + team.id} required maxLength="120" placeholder="New player name" value={(playerForms[team.id]?.name) || ""} onChange={(e) => changePlayer(team.id, "name", e.target.value)} />
               <label className="sr-only" htmlFor={"role-" + team.id}>Player role</label>
               <select id={"role-" + team.id} value={(playerForms[team.id]?.role) || "BATTER"} onChange={(e) => changePlayer(team.id, "role", e.target.value)}>{roles.map((role) => <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}</select>
               <button disabled={saving} aria-label={"Add player to " + team.name}>＋</button>
