@@ -42,12 +42,15 @@ public class MatchController {
     }
 
     @PostMapping("/{id}/balls")
-    public MatchView recordBall(@PathVariable Long id, @Valid @RequestBody BallRequest request) {
-        return matches.recordBall(id, request);
+    public MatchView recordBall(@PathVariable Long id, @Valid @RequestBody BallRequest request,
+                                @RequestParam(required = false) Long expected) {
+        return matches.recordBall(id, request, expected);
     }
 
     @DeleteMapping("/{id}/balls/last")
-    public MatchView undoLastBall(@PathVariable Long id) { return matches.undoLastBall(id); }
+    public MatchView undoLastBall(@PathVariable Long id, @RequestParam(required = false) Long expected) {
+        return matches.undoLastBall(id, expected);
+    }
 
     @GetMapping("/{id}/commentary")
     public CommentaryView commentary(@PathVariable Long id) { return matches.commentary(id); }

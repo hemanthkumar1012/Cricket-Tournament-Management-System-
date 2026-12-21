@@ -92,3 +92,23 @@ it("keeps a personal league separate from the example results", async () => {
   expect((await practiceApi(store, true).teams())[0].name).toBe("Campus XI");
   expect(await practiceApi(store).teams()).toHaveLength(6);
 });
+
+it("rejects stale delivery and undo requests even after the score returns to its original value", async () => {
+  const api = practiceApi();
+  const { nextSequence, innings } = await api.match(4);
+  const { strikerId, nonStrikerId, bowlerId } = innings[1];
+  const dot = {
+    strikerId,
+    nonStrikerId,
+    bowlerId,
+    runsOffBat: 0,
+    extraType: "NONE",
+    extraRuns: 0,
+    wicket: false,
+  };
+  const saved = await api.recordBall(4, dot, nextSequence);
+  await expect(api.recordBall(4, dot, nextSequence)).rejects.toThrow(/changed/);
+  await expect(api.undoLastBall(4, nextSequence)).rejects.toThrow(/changed/);
+  await api.undoLastBall(4, saved.nextSequence);
+  await expect(api.recordBall(4, dot, nextSequence)).rejects.toThrow(/changed/);
+});

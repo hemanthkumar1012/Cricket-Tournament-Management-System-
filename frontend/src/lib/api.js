@@ -46,6 +46,8 @@ async function request(path, options = {}) {
 
 const json = (method, body) => ({ method, body: JSON.stringify(body) });
 
+const revision = (expected) => (expected == null ? "" : "?expected=" + expected);
+
 const online = {
   login: (body) => request("/api/auth/login", json("POST", body)),
   teams: () => request("/api/teams"),
@@ -54,13 +56,15 @@ const online = {
   addPlayer: (teamId, body) => request("/api/teams/" + teamId + "/players", json("POST", body)),
   matches: () => request("/api/matches"),
   match: (id) => request("/api/matches/" + id),
-  createCup: (body) => request("/api/cups", json("POST",body)),
-  advanceCup: (body) => request("/api/cups/advance", json("POST",body)),
+  createCup: (body) => request("/api/cups", json("POST", body)),
+  advanceCup: (body) => request("/api/cups/advance", json("POST", body)),
   createMatch: (body) => request("/api/matches", json("POST", body)),
   saveToss: (id, body) => request("/api/matches/" + id + "/toss", json("POST", body)),
   startMatch: (id, body) => request("/api/matches/" + id + "/start", json("POST", body)),
-  recordBall: (id, body) => request("/api/matches/" + id + "/balls", json("POST", body)),
-  undoLastBall: (id) => request("/api/matches/" + id + "/balls/last", { method: "DELETE" }),
+  recordBall: (id, body, expected) =>
+    request("/api/matches/" + id + "/balls" + revision(expected), json("POST", body)),
+  undoLastBall: (id, expected) =>
+    request("/api/matches/" + id + "/balls/last" + revision(expected), { method: "DELETE" }),
   commentary: (id) => request("/api/matches/" + id + "/commentary"),
   standings: () => request("/api/standings"),
   matchStreamUrl: (id) => BASE_URL + "/api/matches/" + id + "/stream",

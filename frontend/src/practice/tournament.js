@@ -147,10 +147,20 @@ export function practiceApi(storage, personal = false) {
     if (!item) throw new Error("This entry is not in your practice tournament.");
     return item;
   }
+  function score(id, expected, apply) {
+    return update(id, (match) => {
+      const sequence = match.nextSequence ?? match.events.length + 1;
+      if (expected != null && sequence !== expected)
+        throw new Error("The score has changed. Refresh the score before continuing.");
+      apply(match);
+      match.nextSequence = sequence + 1;
+    });
+  }
   function update(id, fn) {
     return change((data) => {
       const match = find(data.matches, id);
       fn(match);
+      match.nextSequence ??= match.events.length + 1;
       return match;
     });
   }
@@ -178,7 +188,8 @@ export function practiceApi(storage, personal = false) {
       return read().matches;
     },
     async match(id) {
-      return find(read().matches, id);
+      const match = find(read().matches, id);
+      return { ...match, nextSequence: match.nextSequence ?? match.events.length + 1 };
     },
     async standings() {
       const { teams, matches } = read();
@@ -245,11 +256,11 @@ export function practiceApi(storage, personal = false) {
     async startMatch(id, body) {
       return update(id, (m) => begin(m, body));
     },
-    async recordBall(id, body) {
-      return update(id, (m) => deliver(m, body));
+    async recordBall(id, body, expected) {
+      return score(id, expected, (m) => deliver(m, body));
     },
-    async undoLastBall(id) {
-      return update(id, undo);
+    async undoLastBall(id, expected) {
+      return score(id, expected, undo);
     },
   };
 }

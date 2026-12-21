@@ -119,7 +119,7 @@ export default function ScorerConsole() {
       playerOutId: wicket ? Number(playerOutId || strikerId) : null,
       commentary: commentary.trim() || null
     };
-    const saved = await updateMatch(api.recordBall(id, payload), wicket ? "Wicket recorded." : "Delivery recorded.");
+    const saved = await updateMatch(api.recordBall(id, payload, match.nextSequence), wicket ? "Wicket recorded." : "Delivery recorded.");
     if (!saved) return;
     setExtraRuns("1");
     setNoBallRuns("0");
@@ -135,7 +135,7 @@ export default function ScorerConsole() {
 
   const undo = async () => {
     if (!window.confirm("Undo the most recent delivery? The scorecard will be recalculated.")) return;
-    await updateMatch(api.undoLastBall(id), "Last delivery undone.");
+    await updateMatch(api.undoLastBall(id, match.nextSequence), "Last delivery undone.");
   };
 
   if (!isAdmin) return <div className="empty-panel">Administrator access is required.</div>;
@@ -152,7 +152,7 @@ export default function ScorerConsole() {
     <div className="page-stack scorer-console">
       {match.cupName && <Link className="cup-back" to={"/cup?name="+encodeURIComponent(match.cupName)}>← {match.cupName} · View draw</Link>}
       <div className="page-intro"><div><span className="section-kicker">SCORER / MATCH #{match.id}</span><h2>Scorer console</h2><p>{team1Name} vs {team2Name} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"} per innings</p></div><Link to={"/matches/" + match.id} className="button button-soft">Public match centre ↗</Link></div>
-      {error && !wicketOpen && <div role="alert" className="notice notice-error">{error}</div>}
+      {error && !wicketOpen && <div role="alert" className="notice notice-error">{error} <button type="button" className="button button-soft" disabled={saving} onClick={() => updateMatch(api.match(id), "Score refreshed.")}>Refresh score</button></div>}
       {notice && <div role="status" className="notice notice-success">{notice}</div>}
 
       {!match.advancedTo && ["COMPLETED", "INNINGS_BREAK"].includes(match.status) && (

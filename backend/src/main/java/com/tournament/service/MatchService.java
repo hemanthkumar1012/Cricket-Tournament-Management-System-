@@ -109,7 +109,12 @@ public class MatchService {
 
     @Transactional
     public MatchView recordBall(Long matchId, BallRequest request) {
-        Match match = matchForUpdate(matchId);
+        return recordBall(matchId, request, null);
+    }
+
+    @Transactional
+    public MatchView recordBall(Long matchId, BallRequest request, Long expected) {
+        Match match = checkScore(matchId, expected);
         if (match.getStatus() != MatchStatus.LIVE) throw new IllegalStateException("Ball entry is only allowed during a live innings");
         Innings current = innings.findByMatch_IdAndNumber(matchId, match.getCurrentInnings())
                 .orElseThrow(() -> new EntityNotFoundException("Current innings was not found"));
@@ -220,8 +225,8 @@ public class MatchService {
     }
 
     @Transactional
-    public MatchView undoLastBall(Long matchId) {
-        Match match = matchForUpdate(matchId);
+    public MatchView undoLastBall(Long matchId, Long expected) {
+        Match match = checkScore(matchId, expected);
         if (match.getAdvancedTo() != null) {
             throw new IllegalStateException("This result is locked for fixture #" + match.getAdvancedTo() + ".");
         }
@@ -268,9 +273,9 @@ public class MatchService {
             if (second.isCompleted()) finishMatch(match, second);
         }
 
-        MatchView response = view(match);
         long undoSequence = match.getNextSequence();
         match.setNextSequence(undoSequence + 1);
+        MatchView response = view(match);
         boolean standingsChanged = wasCompleted || match.getStatus() == MatchStatus.COMPLETED;
         afterCommit(() -> {
             realtime.publishMatch(matchId, "undo", undoSequence, response);
@@ -302,6 +307,14 @@ public class MatchService {
     public List<BallEvent> eventsAfter(Long matchId, long lastSequence) {
         requireMatch(matchId);
         return balls.findByMatchIdAndSequenceGreaterThanOrderBySequenceAsc(matchId, lastSequence);
+    }
+
+    private Match checkScore(Long id, Long expected) {
+        Match match = matchForUpdate(id);
+        if (expected != null && match.getNextSequence() != expected) {
+            throw new IllegalStateException("The score has changed. Refresh the score before continuing.");
+        }
+        return match;
     }
 
     private Match matchForUpdate(Long id) {
@@ -424,7 +437,7 @@ public class MatchService {
                 match.getTossWinner() == null ? null : teamService.findById(match.getTossWinner().getId()),
                 match.getTossDecision(), match.getStatus(), match.getCurrentInnings(),
                 match.getResult(), match.getWinner() == null ? null : teamService.findById(match.getWinner().getId()),
-                inningViews, match.getCupName(), match.getCupSlot(), match.getCupAttempt(), match.getAdvancedTo());
+                inningViews, match.getCupName(), match.getCupSlot(), match.getCupAttempt(), match.getAdvancedTo(), match.getNextSequence());
     }
 
     private InningsView inningsView(Innings inn) {
