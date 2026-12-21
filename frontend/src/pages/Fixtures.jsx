@@ -1,5 +1,5 @@
 import { roundName } from "../cup/draw";
-import { scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
+import { matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
 import useTournament from "../matchday/useTournament";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
@@ -37,7 +37,9 @@ export default function Fixtures() {
     finally { setSaving(false); }
   };
 
-  const visible = (matches || []).filter(match=>matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : match.status === filter));
+  const { live, upcoming, results } = matchGroups(matches || []);
+  const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED"].includes(m.status));
+  const visible = [...live, ...upcoming, ...results, ...other].filter(match=>matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : match.status === filter));
   return (
     <div className="page-stack">
       <div className="page-intro"><div><span className="section-kicker">MATCH DAY PLANNING</span><h2>Fixtures & results</h2><p>Browse the schedule, follow live games and open a match’s scorecard.</p></div><span className="count-pill">{matches?.length ?? "…"} {matches?.length === 1 ? "match" : "matches"}</span></div>
@@ -59,7 +61,7 @@ export default function Fixtures() {
       </section>}
 
       <section className="content-section">
-        <div className="section-heading"><div><span className="section-kicker">THE MATCH LIST</span><h2>All matches</h2></div>
+        <div className="section-heading"><div><span className="section-kicker">THE MATCH LIST</span><h2>{({ ALL: "All matches", LIVE: "In progress", SCHEDULED: "Upcoming matches", COMPLETED: "Results" })[filter]}</h2></div>
           <div className="filter-pills">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
         </div>
         <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or match number" value={search} onChange={e=>setSearch(e.target.value)} />
