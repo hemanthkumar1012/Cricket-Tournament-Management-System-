@@ -15,6 +15,7 @@ export function setAccessToken(token) {
 }
 
 async function request(path, options = {}) {
+  const session = accessToken;
   const headers = {
     Accept: "application/json",
     ...(options.body ? { "Content-Type": "application/json" } : {}),
@@ -32,7 +33,7 @@ async function request(path, options = {}) {
   }
 
   if (!response.ok) {
-    if (response.status === 401 && accessToken) {
+    if (response.status === 401 && session && session === accessToken) {
       accessToken = null;
       window.dispatchEvent(new Event("cricpulse:auth-expired"));
     }
