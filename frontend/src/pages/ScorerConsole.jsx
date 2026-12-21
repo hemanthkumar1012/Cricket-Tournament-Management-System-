@@ -11,6 +11,11 @@ const dismissals = ["BOWLED", "CAUGHT", "LBW", "RUN_OUT", "STUMPED", "HIT_WICKET
 const teamName = (team) => team?.name || "Team";
 const selectPlayers = (team) => (team?.players || []).filter((player) => player && player.id);
 
+function batterLabel(player, innings) {
+  const line = innings.battingCard?.find(item => item.playerId === player.id);
+  return line ? player.name + " · " + line.runs + " (" + line.balls + ")" : player.name;
+}
+
 export default function ScorerConsole() {
   const { id } = useParams();
   const { isAdmin } = useAuth();
@@ -193,13 +198,14 @@ export default function ScorerConsole() {
         <div className="delivery-summary" aria-live="polite">
           <OverProgress innings={current} overs={match.oversPerInnings} />
           {chaseSummary(match) && <strong>{chaseSummary(match)}</strong>}
+          <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}</span>
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
         </div>
         <div className="scoring-players">
-          <label>Striker<select disabled={saving || Boolean(current?.strikerId)} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
-          <label>Non-striker<select disabled={saving || Boolean(current?.nonStrikerId)} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+          <label>Striker<select disabled={saving || Boolean(current?.strikerId)} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{batterLabel(player, current)}</option>)}</select></label>
+          <label>Non-striker<select disabled={saving || Boolean(current?.nonStrikerId)} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{batterLabel(player, current)}</option>)}</select></label>
           <label>Bowler<select disabled={saving || Boolean(current?.bowlerId)} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Select bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
         </div>
         <div className="scoring-controls">
