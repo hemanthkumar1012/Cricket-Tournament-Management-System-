@@ -40,8 +40,8 @@ export function standings(teams, matches) {
   const rate = (runs, balls) => (balls ? (runs * 6) / balls : 0);
   return Array.from(rows.values(), (row) => ({
     ...row,
-    netRunRate: rate(row.scored, row.faced) - rate(row.conceded, row.bowled),
+    netRunRate: Math.round((rate(row.scored, row.faced) - rate(row.conceded, row.bowled)) * 1000) / 1000,
   })).sort(
-    (a, b) => b.points - a.points || b.netRunRate - a.netRunRate || a.team.localeCompare(b.team),
+    (a, b) => b.points - a.points || b.netRunRate - a.netRunRate || b.won - a.won || a.team.toLowerCase().localeCompare(b.team.toLowerCase()) || a.teamId - b.teamId,
   );
 }

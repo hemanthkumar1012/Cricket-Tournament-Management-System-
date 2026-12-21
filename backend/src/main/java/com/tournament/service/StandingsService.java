@@ -83,7 +83,9 @@ public class StandingsService {
                 })
                 .sorted(Comparator.comparingInt(StandingsRow::points).reversed()
                         .thenComparing(StandingsRow::netRunRate, Comparator.reverseOrder())
-                        .thenComparing(StandingsRow::won, Comparator.reverseOrder()))
+                        .thenComparing(StandingsRow::won, Comparator.reverseOrder())
+                        .thenComparing(StandingsRow::team, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(StandingsRow::teamId))
                 .toList();
     }
 }

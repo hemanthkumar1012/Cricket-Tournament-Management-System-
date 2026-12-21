@@ -143,3 +143,8 @@ it("keeps commentary separate for the two innings", async () => {
   expect((await api.commentary(4, 2)).events).toHaveLength(7);
   expect((await api.commentary(4)).events).toHaveLength(19);
 });
+
+it("uses the displayed three-decimal net run rate for league ranking", async () => {
+  const rows = await practiceApi().standings();
+  for (const row of rows) expect(row.netRunRate).toBe(Number(row.netRunRate.toFixed(3)));
+});
