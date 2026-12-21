@@ -97,6 +97,19 @@ export function deliver(match, ball) {
     playerOutId,
     dismissalType,
   } = ball;
+  if (!Number.isInteger(runsOffBat) || runsOffBat < 0 || runsOffBat > 6 ||
+      !Number.isInteger(extraRuns) || extraRuns < 0 || extraRuns > 100)
+    throw new Error("Check the runs and extras before scoring.");
+  if (!["NONE", "WIDE", "NO_BALL", "BYE", "LEG_BYE"].includes(extraType) ||
+      (extraType === "NONE") !== (extraRuns === 0) ||
+      (runsOffBat && !["NONE", "NO_BALL"].includes(extraType)))
+    throw new Error("The runs and extras do not match the delivery.");
+  if (wicket && dismissalType !== "RUN_OUT" &&
+      (runsOffBat || (extraType !== "NONE" &&
+       !(extraType === "WIDE" && extraRuns === 1 && dismissalType === "STUMPED"))))
+    throw new Error("Check the dismissal and completed runs.");
+  if (wicket ? !dismissalType : dismissalType != null || playerOutId != null)
+    throw new Error("Check the dismissal details.");
   if (
     strikerId === nonStrikerId ||
     (inn.strikerId && strikerId !== inn.strikerId) ||

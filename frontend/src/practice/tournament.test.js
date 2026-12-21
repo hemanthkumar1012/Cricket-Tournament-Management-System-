@@ -148,3 +148,19 @@ it("uses the displayed three-decimal net run rate for league ranking", async () 
   const rows = await practiceApi().standings();
   for (const row of rows) expect(row.netRunRate).toBe(Number(row.netRunRate.toFixed(3)));
 });
+
+it.each([
+  ["WIDE", 1, 2, null],
+  ["NO_BALL", 1, 0, "CAUGHT"],
+  ["WIDE", 2, 0, "STUMPED"],
+  ["NONE", 0, -1, null],
+])("leaves the score intact for invalid %s deliveries", async (extraType, extraRuns, runsOffBat, dismissalType) => {
+  const api = practiceApi();
+  const before = await api.match(4);
+  const { strikerId, nonStrikerId, bowlerId } = before.innings[1];
+  await expect(api.recordBall(4, {
+    strikerId, nonStrikerId, bowlerId, extraType, extraRuns, runsOffBat,
+    wicket: !!dismissalType, dismissalType, playerOutId: dismissalType ? strikerId : null,
+  })).rejects.toThrow();
+  expect(await api.match(4)).toEqual(before);
+});
