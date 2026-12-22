@@ -19,6 +19,10 @@ function batterLabel(player, innings) {
 export default function ScorerConsole() {
   const { id } = useParams();
   const { isAdmin } = useAuth();
+  return <ScoringSession key={id} id={id} isAdmin={isAdmin} />;
+}
+
+function ScoringSession({ id, isAdmin }) {
   const [match, setMatch] = useState(null);
   const [tossWinnerId, setTossWinnerId] = useState("");
   const [tossDecision, setTossDecision] = useState("BAT");
@@ -156,7 +160,7 @@ export default function ScorerConsole() {
   };
 
   useEffect(() => {
-    if (!shortcuts || saving || wicketOpen || match?.status !== "LIVE" || !isAdmin) return;
+    if (!shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
     function onKey(event) {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
           event.target.closest?.("input, select, textarea, [contenteditable]")) return;
