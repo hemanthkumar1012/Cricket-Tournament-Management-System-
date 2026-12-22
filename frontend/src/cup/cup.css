@@ -177,3 +177,15 @@
   max-width: 100%;
   text-align: left;
 }
+
+.cup-fields { align-items: end; }
+@media (min-width: 720px) {
+  .cup-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cup-fields label { grid-column: span 2; }
+  .cup-fields label:nth-child(-n+2) { grid-column: span 3; }
+  .cup-seeds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1220px) {
+  .cup-fields { grid-template-columns: 1fr 1fr 255px .75fr 1fr; }
+  .cup-fields label:nth-child(n) { grid-column: auto; }
+}
