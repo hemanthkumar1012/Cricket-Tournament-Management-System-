@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { source } from "../lib/source";
 import React, { useEffect, useState } from "react";
 import "./league.css";
@@ -83,7 +84,7 @@ export default function PointsTable() {
           <h2>Points table</h2>
           <p>
             Only league matches count towards points. Cup results appear in the draw. Teams level on
-            points are sorted by net run rate.
+            points are sorted by net run rate, then wins. Select a team for its fixtures.
           </p>
         </div>
         <span className="connection-pill">
@@ -106,7 +107,7 @@ export default function PointsTable() {
           {visible.map(row => (
             <li key={row.teamId}>
               <strong>
-                {row.position}. {row.team}
+                {row.position}. <Link to={"/fixtures?team=" + row.teamId}>{row.team}</Link>
               </strong>
               <b>{row.points} pts</b>
               <span>
@@ -140,7 +141,7 @@ export default function PointsTable() {
                       </span>
                     </td>
                     <td>
-                      <strong>{row.team}</strong>
+                      <Link to={"/fixtures?team=" + row.teamId}>{row.team}</Link>
                     </td>
                     <td>{row.played}</td>
                     <td>{row.won}</td>
