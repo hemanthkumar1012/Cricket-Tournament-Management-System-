@@ -24,6 +24,7 @@ export default function PointsTable() {
       try {
         const data = await api.standings();
         if (active && request === revision) {
+          if (!Array.isArray(data)) throw new Error("Could not read the points table.");
           setLoaded(true);
           setRows(data);
           setError("");
@@ -54,7 +55,7 @@ export default function PointsTable() {
       return () => {
         active = false;
         clearInterval(timer);
-      document.removeEventListener("visibilitychange", load);
+        document.removeEventListener("visibilitychange", load);
       };
     }
     const stream = new EventSource(api.standingsStreamUrl());
@@ -126,7 +127,7 @@ export default function PointsTable() {
               <strong>
                 {row.position}. <Link to={"/fixtures?team=" + row.teamId}>{row.team}</Link>
               </strong>
-              <b>{row.points} pts</b>
+              <b>{row.points} {row.points === 1 ? "pt" : "pts"}</b>
               <span>
                 P {row.played} · W {row.won} · L {row.lost} · T/NR {row.tiedNoResult}
               </span>
@@ -179,6 +180,13 @@ export default function PointsTable() {
           </div>
         )}
       </section>
+      <details className="league-guide">
+        <summary>How is net run rate calculated?</summary>
+        <p>Subtract the runs conceded per over from the runs scored per over across all qualifying innings.
+          An all-out side uses its full quota. A washout contributes no runs or balls.</p>
+        <p>For example, 90 in 10 overs against 76 in 9.3 overs gives 9.000 − 8.000 = +1.000.
+          Here 9.3 overs means 57 balls.</p>
+      </details>
       <p className="table-note">
         P = played · W = won · L = lost · T/NR = tied or no result. A win earns two points and a tie
         or no result earns one. Net run rate uses the full over quota for an all-out innings.
