@@ -42,7 +42,10 @@ public class RealtimeEventService {
     }
 
     public void sendReplay(SseEmitter emitter, String eventType, long sequence, Object payload) {
-        if (!send(emitter, eventType, sequence, payload)) discard(emitter);
+        if (!send(emitter, eventType, sequence, payload)) {
+            standingsEmitters.remove(emitter);
+            discard(emitter);
+        }
     }
 
     public void publishMatch(Long matchId, String eventType, long sequence, Object payload) {
@@ -51,6 +54,11 @@ public class RealtimeEventService {
         subscribers.forEach(emitter -> {
             if (!send(emitter, eventType, sequence, payload)) removeMatch(matchId, emitter);
         });
+    }
+
+    public void closeStandingsStream(SseEmitter emitter) {
+        standingsEmitters.remove(emitter);
+        emitter.complete();
     }
 
     public void publishStandings(Object payload) {
