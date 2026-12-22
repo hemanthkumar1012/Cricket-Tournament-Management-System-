@@ -15,6 +15,27 @@ class ScoringEngineTest {
     private final Player bowler = player(3, "Opening bowler", bowling);
 
     @Test
+    void partnershipsIncludeRunOutRunsAndReopenOnUndo() {
+        Innings innings = innings(1, null);
+        var wide = ball(innings, 1, 0, ExtraType.WIDE, 1, false);
+        var runOut = ball(innings, 2, 1, ExtraType.NONE, 0, true);
+        runOut.setDismissalType(DismissalType.RUN_OUT);
+        runOut.setPlayerOut(nonStriker);
+        var next = ball(innings, 3, 0, ExtraType.NONE, 0, false);
+        next.setStriker(player(4, "New batter", batting));
+        next.setNonStriker(striker);
+
+        var closed = new ScoringEngine.Partnership("Opening batter", "Partner", 2, 1, true);
+        assertEquals(List.of(closed), engine.calculate(innings, List.of(wide, runOut), 20, 10).partnerships());
+        var score = engine.calculate(innings, List.of(wide, runOut, next), 20, 10);
+        assertEquals(List.of(closed, new ScoringEngine.Partnership("New batter", "Opening batter", 0, 1, false)),
+                score.partnerships());
+        assertEquals(List.of(new ScoringEngine.Partnership("Opening batter", "Partner", 1, 0, false)),
+                engine.calculate(innings, List.of(wide), 20, 10).partnerships());
+        assertTrue(engine.calculate(innings, List.of(), 20, 10).partnerships().isEmpty());
+    }
+
+    @Test
     void wideAndNoBallAddExtrasAndNoLegalBall() {
         Innings innings = innings(1, null);
         List<BallEvent> events = List.of(

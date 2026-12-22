@@ -117,3 +117,53 @@
 .over-chart li > span { background: #ebf3ef; border-radius: 10px; }
 .over-chart i { display: block; height: 12px; border-radius: 10px; background: #157253; }
 .over-chart button { cursor: pointer; padding: 8px; min-height: 44px; background: #eef8f2; border-radius: 10px; color: #11402f; font-weight: 700; }
+
+.stands {
+  padding: 18px 20px 6px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--cp-line);
+}
+.stands header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stands h3 { margin: 0; font-size: 17px; }
+.stands header span {
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #e5f7d5;
+  color: #104936;
+  font-weight: 700;
+}
+.stands ol { padding: 0; margin: 4px 0 0; list-style: none; }
+.stands li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 100px;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  break-inside: avoid;
+}
+.stands li + li { border-top: 1px solid var(--cp-line); }
+.stands strong { display: block; font-size: 15px; overflow-wrap: anywhere; }
+.stands span { font-size: 13px; color: #40594e; }
+.stand-total { text-align: right; font-variant-numeric: tabular-nums; }
+.stand-meter { background: #e9f0ed; border-radius: 6px; }
+.stand-meter i {
+  display: block;
+  height: 10px;
+  background: linear-gradient(90deg, #085843, #32a879);
+  border-radius: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stand-meter i { transition: width .35s ease; }
+}
+@media (max-width: 720px) {
+  .stands { padding-inline: 14px; }
+  .stands li { grid-template-columns: 1fr auto; gap: 10px; }
+  .stand-meter { grid-area: 2 / 1 / 3 / -1; }
+}

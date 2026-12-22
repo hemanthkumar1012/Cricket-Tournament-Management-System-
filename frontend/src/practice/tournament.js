@@ -29,6 +29,24 @@ function begin(match, selection) {
   match.openers[match.currentInnings - 1] = { ...selection, offset: match.events.length };
 }
 
+// Derive stands from the full delivery log so older saved matches work after an upgrade.
+function matchView(view) {
+  view.nextSequence ??= view.events.length + 1;
+  for (const innings of view.innings) innings.partnerships = [];
+  const split = view.openers[1]?.offset ?? view.events.length;
+  view.events.forEach((event, index) => {
+    const stands = view.innings[index < split ? 0 : 1].partnerships;
+    if (!stands.length || stands.at(-1).broken) {
+      stands.push({ first: event.striker, second: event.nonStriker, runs: 0, balls: 0, broken: false });
+    }
+    const stand = stands.at(-1);
+    stand.runs += event.runsOffBat + event.extraRuns;
+    if (event.extraType !== "WIDE" && event.extraType !== "NO_BALL") stand.balls++;
+    stand.broken = Boolean(event.wicket);
+  });
+  return view;
+}
+
 function undo(match) {
   if (match.advancedTo)
     throw new Error("This result is locked for fixture #" + match.advancedTo + ".");
@@ -154,13 +172,13 @@ export function practiceApi(storage, personal = false) {
     return item;
   }
   function score(id, expected, apply) {
-    return update(id, (match) => {
+    return matchView(update(id, (match) => {
       const sequence = match.nextSequence ?? match.events.length + 1;
       if (expected != null && sequence !== expected)
         throw new Error("The score has changed. Refresh the score before continuing.");
       apply(match);
       match.nextSequence = sequence + 1;
-    });
+    }));
   }
   function update(id, fn) {
     return change((data) => {
@@ -213,7 +231,7 @@ export function practiceApi(storage, personal = false) {
     },
     async match(id) {
       const match = find(read().matches, id);
-      return { ...structuredClone(match), nextSequence: match.nextSequence ?? match.events.length + 1 };
+      return matchView(structuredClone(match));
     },
     async standings() {
       const { teams, matches } = read();

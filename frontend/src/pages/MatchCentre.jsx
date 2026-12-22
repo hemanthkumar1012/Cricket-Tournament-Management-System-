@@ -1,6 +1,7 @@
 import { acceptUpdate } from "../matchday/updates";
 import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
+import Partnerships from "./Partnerships";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -197,6 +198,7 @@ function MatchView({ id, isAdmin }) {
         <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>
       </div>}
       {current && <RunBreakdown innings={current} />}
+      {current && <Partnerships innings={current} />}
       {!!current?.overScores?.length && <details className="over-chart">
         <summary>Runs per over · Innings {current.number}</summary>
         <p>Most runs in an over · {Math.max(...current.overScores.map(o => o.runs))} (including extras)</p>
