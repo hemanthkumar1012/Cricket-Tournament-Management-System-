@@ -202,7 +202,9 @@ public class MatchService {
         current.setCurrentNonStriker(nextNonStriker);
         current.setCurrentBowler(overComplete ? null : bowler);
 
-        Score score = calculate(current);
+        List<BallEvent> deliveries = new ArrayList<>(previous);
+        deliveries.add(event);
+        Score score = engine.calculate(current, deliveries, match.getOversPerInnings(), inningsLimit(current));
         applyScore(current, score);
         String eventType = "ball";
         boolean matchComplete = false;
