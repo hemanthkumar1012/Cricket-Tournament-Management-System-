@@ -1,6 +1,6 @@
 import { chaseSummary } from "../matchday/chase";
 import { roundName } from "../cup/draw";
-import { matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
+import { fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
 import useTournament from "../matchday/useTournament";
 import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -55,7 +55,7 @@ export default function Fixtures() {
   const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED", "ABANDONED"].includes(m.status));
   const visible = [...live, ...upcoming, ...results, ...other]
     .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
-    .filter(match => !day || match.scheduledAt?.slice(0, 10) === day)
+    .filter(match => !day || fixtureDay(match) === day)
     .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
   return (
     <div className="page-stack">

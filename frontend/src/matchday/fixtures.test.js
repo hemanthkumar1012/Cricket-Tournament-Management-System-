@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
+import { fixtureDay, matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
 
 const match = {
   id: 12,
@@ -57,4 +57,10 @@ it("does not show a zero score before the chase has started", () => {
 it("keeps an exact match reference separate from longer numbers", () => {
   expect(matchesSearch(match, "#1")).toBe(false);
   expect(matchesSearch(match, " #12 ")).toBe(true);
+});
+
+it("filters fixtures by the displayed calendar date near midnight", () => {
+  const scheduledAt = new Date(2026, 11, 22, 0, 5).toISOString();
+  expect(fixtureDay({ scheduledAt })).toBe("2026-12-22");
+  expect(fixtureDay({})).toBe("");
 });

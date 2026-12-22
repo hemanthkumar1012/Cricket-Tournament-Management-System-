@@ -49,3 +49,11 @@ export function matchesSearch(match, query) {
     "#" + match.id,
   ].some((value) => value?.toLowerCase().includes(term));
 }
+
+export function fixtureDay(match) {
+  const time = startTime(match);
+  if (time == null) return "";
+  const date = new Date(time);
+  const pad = number => String(number).padStart(2, "0");
+  return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-");
+}
