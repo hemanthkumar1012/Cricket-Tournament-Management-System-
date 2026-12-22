@@ -87,9 +87,9 @@ export default function Stats() {
             </option>
           ))}
         </select>
+        <input className="directory-search" type="search" aria-label="Search players"
+          placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
       </div>
-      <input className="directory-search" type="search" aria-label="Search players"
-        placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
       {failed.length > 0 && (
         <div role="alert" className="board-warning">
           Could not refresh the rankings.{" "}
