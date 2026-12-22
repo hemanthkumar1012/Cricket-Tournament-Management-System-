@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
+import { fixtureDay, matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
 
 const match = {
   id: 12,
@@ -36,4 +36,31 @@ it("orders fixtures and results in opposite directions, keeping unknown dates la
 it.each(["  WesT ", "ws", "kings", "oval", "#12"])("finds fixtures by %s", (query) => {
   expect(matchesSearch(match, query)).toBe(true);
   expect(matchesSearch({}, query)).toBe(false);
+});
+
+it("matches a tournament name even when the two sides also play league games", () => {
+  expect(matchesSearch({cupName:"Campus Cup"}, " campus ")).toBe(true);
+  expect(matchesSearch({venue:"Oval"}, "campus")).toBe(false);
+});
+
+it("keeps matches without a result on the results board", () => {
+  const game = { status: "ABANDONED" };
+  expect(matchGroups([game]).results).toEqual([game]);
+});
+
+it("does not show a zero score before the chase has started", () => {
+  const game = { status: "INNINGS_BREAK", innings: [{ number: 2, battingTeam: match.team1, runs: 0 }] };
+  expect(scoreFor(game, match.team1)).toBeNull();
+  expect(scoreFor({ ...game, status: "LIVE" }, match.team1).runs).toBe(0);
+});
+
+it("keeps an exact match reference separate from longer numbers", () => {
+  expect(matchesSearch(match, "#1")).toBe(false);
+  expect(matchesSearch(match, " #12 ")).toBe(true);
+});
+
+it("filters fixtures by the displayed calendar date near midnight", () => {
+  const scheduledAt = new Date(2026, 11, 22, 0, 5).toISOString();
+  expect(fixtureDay({ scheduledAt })).toBe("2026-12-22");
+  expect(fixtureDay({})).toBe("");
 });

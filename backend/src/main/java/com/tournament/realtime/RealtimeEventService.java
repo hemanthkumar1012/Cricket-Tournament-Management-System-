@@ -14,13 +14,21 @@ public class RealtimeEventService {
 
     public SseEmitter openMatchStream(Long matchId) {
         SseEmitter emitter = new SseEmitter(0L);
-        CopyOnWriteArraySet<SseEmitter> subscribers = matchEmitters.computeIfAbsent(matchId, ignored -> new CopyOnWriteArraySet<>());
-        subscribers.add(emitter);
+        matchEmitters.compute(matchId, (id, current) -> {
+            var subscribers = current == null ? new CopyOnWriteArraySet<SseEmitter>() : current;
+            subscribers.add(emitter);
+            return subscribers;
+        });
         Runnable remove = () -> removeMatch(matchId, emitter);
         emitter.onCompletion(remove);
         emitter.onTimeout(remove);
         emitter.onError(error -> remove.run());
         return emitter;
+    }
+
+    public void closeMatchStream(Long matchId, SseEmitter emitter) {
+        removeMatch(matchId, emitter);
+        emitter.complete();
     }
 
     public SseEmitter openStandingsStream() {
@@ -34,18 +42,30 @@ public class RealtimeEventService {
     }
 
     public void sendReplay(SseEmitter emitter, String eventType, long sequence, Object payload) {
-        send(emitter, eventType, sequence, payload);
+        if (!send(emitter, eventType, sequence, payload)) {
+            standingsEmitters.remove(emitter);
+            discard(emitter);
+        }
     }
 
     public void publishMatch(Long matchId, String eventType, long sequence, Object payload) {
         Set<SseEmitter> subscribers = matchEmitters.get(matchId);
         if (subscribers == null) return;
-        subscribers.forEach(emitter -> send(emitter, eventType, sequence, payload));
+        subscribers.forEach(emitter -> {
+            if (!send(emitter, eventType, sequence, payload)) removeMatch(matchId, emitter);
+        });
+    }
+
+    public void closeStandingsStream(SseEmitter emitter) {
+        standingsEmitters.remove(emitter);
+        emitter.complete();
     }
 
     public void publishStandings(Object payload) {
         long id = System.currentTimeMillis();
-        standingsEmitters.forEach(emitter -> send(emitter, "standings", id, payload));
+        standingsEmitters.forEach(emitter -> {
+            if (!send(emitter, "standings", id, payload)) standingsEmitters.remove(emitter);
+        });
     }
 
     @Scheduled(fixedRate = 20000)
@@ -63,21 +83,29 @@ public class RealtimeEventService {
         }
     }
 
-    private void send(SseEmitter emitter, String eventType, long sequence, Object payload) {
+    private boolean send(SseEmitter emitter, String eventType, long sequence, Object payload) {
         try {
             SseEmitter.SseEventBuilder event = SseEmitter.event().name(eventType).data(payload);
             if (sequence > 0) event.id(Long.toString(sequence));
             emitter.send(event);
+            return true;
         } catch (IOException | IllegalStateException exception) {
-            emitter.completeWithError(exception);
+            // The container owns completion after a failed write. Dispatching again
+            // can report an error to the scorer after the delivery has committed.
+            return false;
         }
     }
 
+    private void discard(SseEmitter emitter) {
+        matchEmitters.forEach((id, subscribers) -> {
+            if (subscribers.contains(emitter)) removeMatch(id, emitter);
+        });
+    }
+
     private void removeMatch(Long matchId, SseEmitter emitter) {
-        Set<SseEmitter> subscribers = matchEmitters.get(matchId);
-        if (subscribers != null) {
+        matchEmitters.computeIfPresent(matchId, (id, subscribers) -> {
             subscribers.remove(emitter);
-            if (subscribers.isEmpty()) matchEmitters.remove(matchId, subscribers);
-        }
+            return subscribers.isEmpty() ? null : subscribers;
+        });
     }
 }

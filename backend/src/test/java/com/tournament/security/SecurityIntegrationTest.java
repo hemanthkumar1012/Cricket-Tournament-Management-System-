@@ -1,6 +1,12 @@
 package com.tournament.security;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.tournament.dto.ApiDtos.*;
+import com.tournament.entity.*;
+import com.tournament.service.MatchService;
+import com.tournament.service.TeamService;
+import org.springframework.transaction.annotation.Transactional;
+import static org.junit.jupiter.api.Assertions.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +27,62 @@ class SecurityIntegrationTest {
     private static final String PASSWORD_HASH = new BCryptPasswordEncoder().encode(PASSWORD);
 
     @Autowired MockMvc mockMvc;
+    @Autowired MatchService matches;
+    @Autowired TeamService teams;
+
+    @Test
+    @Transactional
+    void chaseCanBeReopenedAfterAWinningWide() {
+        Long home = teams.create(new TeamRequest("Lake XI", "LXI", "Ravi")).id();
+        Long away = teams.create(new TeamRequest("Hill XI", "HXI", "Manu")).id();
+        Long ravi = teams.addPlayer(home, new PlayerRequest("Ravi", PlayerRole.BATTER)).id();
+        Long ajay = teams.addPlayer(home, new PlayerRequest("Ajay", PlayerRole.BOWLER)).id();
+        Long manu = teams.addPlayer(away, new PlayerRequest("Manu", PlayerRole.BATTER)).id();
+        Long uma = teams.addPlayer(away, new PlayerRequest("Uma", PlayerRole.BOWLER)).id();
+        Long id = matches.create(new MatchRequest(home, away, "Oval", null, 2)).id();
+        matches.saveToss(id, new TossRequest(home, TossDecision.BAT));
+        matches.start(id, new StartMatchRequest(ravi, ajay, uma));
+        matches.recordBall(id, new BallRequest(ravi, ajay, uma, 0, ExtraType.NONE, 0,
+                true, DismissalType.BOWLED, ravi, null));
+        teams.addPlayer(home, new PlayerRequest("Vijay", PlayerRole.BATTER));
+        assertTrue(matches.findById(id).innings().get(0).completed());
+        matches.start(id, new StartMatchRequest(manu, uma, ajay));
+        MatchView result = matches.recordBall(id, new BallRequest(manu, uma, ajay, 0,
+                ExtraType.WIDE, 1, false, null, null, null));
+        assertEquals(away, result.winner().id());
+        MatchView reopened = matches.undoLastBall(id, result.nextSequence());
+        assertEquals(MatchStatus.LIVE, reopened.status());
+        assertNull(reopened.winner());
+        assertEquals(0, reopened.innings().get(1).runs());
+    }
+
+    @Test
+    @Transactional
+    void undoUnlocksTheBowlerOnlyWhenTheWholeOverHasBeenRemoved() {
+        Long home = teams.create(new TeamRequest("City XI", "CXI", "Anu")).id();
+        Long away = teams.create(new TeamRequest("River XI", "RXI", "Ram")).id();
+        Long anu = teams.addPlayer(home, new PlayerRequest("Anu", PlayerRole.BATTER)).id();
+        Long dev = teams.addPlayer(home, new PlayerRequest("Dev", PlayerRole.BATTER)).id();
+        Long ram = teams.addPlayer(away, new PlayerRequest("Ram", PlayerRole.BOWLER)).id();
+        Long raj = teams.addPlayer(away, new PlayerRequest("Raj", PlayerRole.BOWLER)).id();
+        Long id = matches.create(new MatchRequest(home, away, "Park", null, 2)).id();
+        matches.saveToss(id, new TossRequest(home, TossDecision.BAT));
+        matches.start(id, new StartMatchRequest(anu, dev, ram));
+        for (int i = 0; i < 6; i++) {
+            matches.recordBall(id, new BallRequest(anu, dev, ram, 0, ExtraType.NONE, 0,
+                    false, null, null, null));
+        }
+        matches.recordBall(id, new BallRequest(dev, anu, raj, 0, ExtraType.WIDE, 1,
+                false, null, null, null));
+        MatchView dot = matches.recordBall(id, new BallRequest(dev, anu, raj, 0, ExtraType.NONE, 0,
+                false, null, null, null));
+        MatchView wide = matches.undoLastBall(id, dot.nextSequence());
+        assertEquals(raj, wide.innings().get(0).bowlerId());
+        InningsView over = matches.undoLastBall(id, wide.nextSequence()).innings().get(0);
+        assertNull(over.bowlerId());
+        assertEquals(ram, over.previousBowler());
+    }
+
     @Autowired ObjectMapper objectMapper;
 
     @DynamicPropertySource
@@ -40,6 +102,7 @@ class SecurityIntegrationTest {
 
     @Test
     void publicReadsAreAvailableWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/api/ready")).andExpect(status().isNoContent());
         mockMvc.perform(get("/api/teams")).andExpect(status().isOk());
     }
 
@@ -71,6 +134,81 @@ class SecurityIntegrationTest {
                 .content("{\"name\":\"Integration XI\",\"shortName\":\"ITX\",\"captain\":\"Captain\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Integration XI"));
+    }
+
+    private JsonNode create(String path, Object body) throws Exception {
+        var result = mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(body)))
+                .andExpect(status().isOk()).andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsByteArray());
+    }
+
+    @Test
+    @Transactional
+    @org.springframework.security.test.context.support.WithMockUser(roles = "ADMIN")
+    void invalidSquadEntryLeavesTheWholeTeamUnchanged() throws Exception {
+        Long id = teams.create(new TeamRequest("Park XI", "PX", "Ram")).id();
+        String path = "/api/teams/" + id + "/players/batch";
+        var batter = new PlayerRequest("Ram", PlayerRole.BATTER);
+        var invalid = new SquadRequest(java.util.List.of(batter, new PlayerRequest(" ", PlayerRole.BOWLER)));
+        mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(invalid))).andExpect(status().isBadRequest());
+        assertTrue(teams.findById(id).players().isEmpty());
+        var saved = create(path, new SquadRequest(java.util.List.of(batter, new PlayerRequest("Uma", PlayerRole.BOWLER))));
+        assertEquals(2, saved.get("players").size());
+    }
+
+    @Test
+    @Transactional
+    void aWashoutCannotBeCountedTwiceOrStartedLater() {
+        Long a = teams.create(new TeamRequest("North", "N", "Ram")).id();
+        Long b = teams.create(new TeamRequest("South", "S", "Uma")).id();
+        MatchView game = matches.create(new MatchRequest(a, b, null, null, 10));
+        MatchView result = matches.recordWashout(game.id(), game.nextSequence());
+        assertNull(result.winner());
+        assertEquals(MatchStatus.ABANDONED, result.status());
+        assertThrows(IllegalStateException.class, () -> matches.recordWashout(game.id(), result.nextSequence()));
+        assertThrows(IllegalStateException.class, () -> matches.saveToss(game.id(), new TossRequest(a, TossDecision.BAT)));
+    }
+
+    private long register(long team, String name) throws Exception {
+        return create("/api/teams/" + team + "/players", java.util.Map.of(
+                "name", name, "role", "ALL_ROUNDER")).get("id").asLong();
+    }
+
+    @Test
+    @org.springframework.security.test.context.support.WithMockUser(roles = "ADMIN")
+    void oldScorerCannotRepeatOrUndoAnotherScorersDelivery() throws Exception {
+        long a = create("/api/teams", java.util.Map.of("name", "College A", "captain", "Gita")).get("id").asLong();
+        long b = create("/api/teams", java.util.Map.of("name", "College B", "captain", "Uma")).get("id").asLong();
+        long opener = register(a, "Gita");
+        long partner = register(a, "Priya");
+        long bowler = register(b, "Uma");
+        long reserve = register(b, "Nisha");
+        long match = create("/api/matches", java.util.Map.of(
+                "team1Id", a, "team2Id", b, "oversPerInnings", 2)).get("id").asLong();
+        String path = "/api/matches/" + match;
+        create(path + "/toss", java.util.Map.of("winnerTeamId", a, "decision", "BAT"));
+        create(path + "/start", java.util.Map.of("strikerId", opener, "nonStrikerId", partner, "bowlerId", bowler));
+        var ball = new java.util.HashMap<String, Object>();
+        ball.put("strikerId", opener);
+        ball.put("nonStrikerId", partner);
+        ball.put("bowlerId", reserve);
+        ball.put("extraType", "NONE");
+        ball.put("runsOffBat", 2);
+        String first = path + "/balls?expected=1";
+        mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isBadRequest());
+        ball.put("bowlerId", bowler);
+        create(first, ball);
+        mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isConflict());
+        mockMvc.perform(delete(path + "/balls/last?expected=1")).andExpect(status().isConflict());
+        mockMvc.perform(get(path + "/commentary?innings=3")).andExpect(status().isBadRequest());
+        mockMvc.perform(get(path + "/commentary?innings=1")).andExpect(jsonPath("$.events.length()").value(1));
+        mockMvc.perform(get(path + "/commentary?innings=2")).andExpect(jsonPath("$.events.length()").value(0));
+        mockMvc.perform(delete(path + "/balls/last?expected=2")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.innings[0].runs").value(0)).andExpect(jsonPath("$.nextSequence").value(3));
     }
 
     private record LoginPayload(String username, String password) {}

@@ -3,6 +3,7 @@ package com.tournament.service;
 import com.tournament.dto.ApiDtos.StandingsRow;
 import com.tournament.entity.*;
 import com.tournament.repository.*;
+import com.tournament.scoring.ScoringEngine;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
@@ -34,6 +35,7 @@ public class StandingsService {
         allTeams.forEach(team -> totals.put(team.getId(), new Totals()));
 
         for (Match match : matches.findAll()) {
+            if (match.getCupName() != null) continue;
             if (match.getStatus() != MatchStatus.COMPLETED && match.getStatus() != MatchStatus.ABANDONED) continue;
             Totals first = totals.get(match.getTeam1().getId());
             Totals second = totals.get(match.getTeam2().getId());
@@ -52,10 +54,11 @@ public class StandingsService {
                 second.won++; second.wins++; second.points += 2; first.lost++;
             }
 
+            if (match.getStatus() == MatchStatus.ABANDONED) continue;
             for (Innings inn : innings.findByMatch_IdOrderByNumberAsc(match.getId())) {
                 long legalBalls = inn.getLegalBalls();
-                int squadSize = (int) players.countByTeam_Id(inn.getBattingTeam().getId());
-                int wicketsLimit = squadSize > 1 ? squadSize - 1 : 10;
+                int wicketsLimit = inn.getWicketLimit() != null ? inn.getWicketLimit()
+                        : ScoringEngine.wicketLimit(players.countByTeam_Id(inn.getBattingTeam().getId()));
                 if (inn.getWickets() >= wicketsLimit) legalBalls = (long) match.getOversPerInnings() * 6L;
 
                 Totals batting = totals.get(inn.getBattingTeam().getId());
@@ -81,7 +84,9 @@ public class StandingsService {
                 })
                 .sorted(Comparator.comparingInt(StandingsRow::points).reversed()
                         .thenComparing(StandingsRow::netRunRate, Comparator.reverseOrder())
-                        .thenComparing(StandingsRow::won, Comparator.reverseOrder()))
+                        .thenComparing(StandingsRow::won, Comparator.reverseOrder())
+                        .thenComparing(StandingsRow::team, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(StandingsRow::teamId))
                 .toList();
     }
 }

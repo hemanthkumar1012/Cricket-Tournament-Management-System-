@@ -1,0 +1,87 @@
+.match-centre .innings-tabs button { min-height: 44px; font-size: 14px; }
+.match-centre .table-scroll { max-width: 100%; overflow-x: auto; }
+.match-centre .table-scroll:focus-visible { outline: 2px solid var(--cp-green); outline-offset: -2px; }
+.match-centre .commentary-row strong, .match-centre .commentary-row small {
+  font-size: 13px;
+  color: #39574c;
+  overflow-wrap: anywhere;
+}
+.match-centre :is(.commentary-chip, .ball-chip) { width: auto; min-width: 32px; min-height: 32px; font-size: 13px; }
+.match-centre :is(.four, .six) { background: #e4f7c8; color: #12502b; }
+.match-centre .extra { color: #734100; background: #fff0d2; }
+.match-centre :is(.page-intro, .score-team, .panel-heading, .score-hero) { overflow-wrap: anywhere; }
+.match-centre :is(.match-data-grid, .surface-panel, .score-main) { min-width: 0; }
+
+.match-centre .scorecard-table :is(th, td, strong, small) { font-size: 13px; }
+.match-centre .scorecard-table td small { color: #52675e; }
+.match-centre .scorecard-table th { white-space: nowrap; }
+.match-centre .scorecard-table :is(td, th):first-child { min-width: 108px; overflow-wrap: anywhere; }
+.match-centre .score-hero-top,.match-centre .score-metrics small{font-size:11px;letter-spacing:.08em}
+.match-centre .score-team,.match-centre .score-metrics b{font-size:16px}
+.match-centre .score-overs,.match-centre .score-placeholder span{font-size:14px}
+.run-split{background:white;border:1px solid var(--cp-line);border-radius:18px;padding:20px}
+.run-split h3{font-size:17px;margin:0}
+.run-split div{display:flex;height:14px;overflow:hidden;border-radius:8px;margin:14px 0;gap:0}
+.run-split ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px 32px}
+.run-split li{display:flex;align-items:center;gap:6px;font-size:14px}
+.run-split :is(i,li):nth-child(1){--colour:#107453}
+.run-split :is(i,li):nth-child(2){--colour:#6845bd}
+.run-split :is(i,li):nth-child(3){--colour:#3896c0}
+.run-split :is(i,li):nth-child(4){--colour:#e5a23b}
+.run-split i,.run-split li:before{background:var(--colour)}
+.run-split li:before{content:"";width:10px;height:10px;border-radius:50%}
+@media(max-width:700px){
+ .match-centre .score-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .run-split ul{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+ .run-split li{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){.run-split i{transition:width .4s ease}}
+.match-centre .scorecard-table :is(th,td) {color:#43594d}
+.match-centre .scorecard-table td:first-child {white-space:normal}
+.match-centre :is(.scorecard-foot,.scorecard-foot strong,.result-banner,.panel-step,.section-kicker) {font-size:13px}
+@media(max-width:420px){
+ .match-centre .scorecard-table :is(th,td){padding-inline:5px}
+ .match-centre .scorecard-table :is(th,td):first-child{padding-left:10px;min-width:78px}
+ .match-centre .scorecard-table :is(th,td):last-child{padding-right:10px}
+ .match-centre .scorecard-foot{padding-inline:12px}
+ .match-centre .panel-heading{flex-wrap:wrap}
+}
+.print-innings button.button {min-height:44px;font-size:14px}
+@media print {
+  .league-bar,.skip-content,.practice-actions,.cup-back,.match-status-stack,.match-centre :is(.button,.innings-tabs,.print-innings,.commentary-feed,.demo-label) {display:none!important}
+  .match-centre .secondary > section:first-child {display:none}
+  .league-content {width:100%;padding:0}
+  .practice-bar {background:white;padding:0;border:0}
+  .match-centre .score-hero,.match-centre .score-hero * {background:white!important;color:black!important;box-shadow:none}
+  .match-centre .score-hero::after {display:none}
+  .match-centre .match-data-grid {display:block}
+  .match-centre .surface-panel {break-inside:avoid;overflow:visible;box-shadow:none}
+  .match-centre .table-scroll {overflow:visible}
+  .match-centre tr {break-inside:avoid}
+}
+
+.highlight-filter { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 12px; }
+.highlight-filter button {
+  border: 1px solid var(--cp-line);
+  border-radius: 24px;
+  padding: 0 14px;
+  background: white;
+  color: var(--cp-ink);
+  min-height: 44px;
+  font-weight: 700;
+}
+.highlight-filter button[aria-pressed=true] { background: #093b31; color: white; }
+.highlight-filter small { width: 100%; margin-block: 8px; }
+@media print { .highlight-filter { display: none; } }
+
+.print-innings { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.print-innings textarea { width: 100%; padding: 12px; font-size: 16px; }
+.extras-detail { font-size: 14px; line-height: 1.7; color: #184639; }
+
+.over-chart { background: white; color: #134432; border: 1px solid var(--cp-line); padding: 0 18px; border-radius: 18px; }
+.over-chart summary { cursor: pointer; font-size: 16px; font-weight: 800; padding-block: 16px; }
+.over-chart ol { padding: 0; max-height: 320px; overflow: auto; }
+.over-chart li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding-block: 9px; font-size: 13px; }
+.over-chart li > span { background: #ebf3ef; border-radius: 10px; }
+.over-chart i { display: block; height: 12px; border-radius: 10px; background: #157253; }
+.over-chart button { cursor: pointer; padding: 8px; min-height: 44px; background: #eef8f2; border-radius: 10px; color: #11402f; font-weight: 700; }

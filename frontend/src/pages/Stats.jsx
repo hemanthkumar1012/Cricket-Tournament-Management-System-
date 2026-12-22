@@ -1,0 +1,144 @@
+import React, { useEffect, useRef, useState } from "react";
+import { animate } from "motion/mini";
+import { ChevronDown, Trophy } from "lucide-react";
+import { Link } from "react-router-dom";
+import useTournament from "../matchday/useTournament";
+import { rankings } from "../matchday/rankings";
+import { teamName } from "../matchday/fixtures";
+import "./stats.css";
+
+const feeds = ["matches"];
+const singular = { runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden" };
+const metrics = Object.keys(singular);
+
+export default function Stats() {
+  const { matches, failed, refresh, refreshing } = useTournament(feeds);
+  const [metric, setMetric] = useState("runs");
+  const [team, setTeam] = useState("");
+  const list = useRef(null);
+  const [finalOnly, setFinalOnly] = useState(false);
+  const [competition, setCompetition] = useState("");
+  const cups = [...new Set(matches?.map((match) => match.cupName).filter(Boolean))];
+  const games = (matches || []).filter(match => !finalOnly || match.status === "COMPLETED").filter(
+    (match) =>
+      !competition ||
+      (competition === "league" ? !match.cupName : match.cupName === competition.slice(4)),
+  );
+  const teams = new Map();
+  for (const match of games) {
+    for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
+  }
+  const [query, setQuery] = useState("");
+  const leaders = rankings(games, metric, team);
+  const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const ready = rows.length > 0;
+  useEffect(() => {
+    if (!ready || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = animate(
+      list.current,
+      { opacity: [0.45, 1], transform: ["translateY(8px)", "translateY(0)"] },
+      { duration: 0.24 },
+    );
+    return () => animation.cancel();
+  }, [metric, team, competition, finalOnly, ready]);
+  return (
+    <section className="player-stats">
+      <header>
+        <Trophy size={34} aria-hidden="true" />
+        <div>
+          <h1>Player rankings</h1>
+          <p>{finalOnly ? "Completed matches only." : "Includes live and completed innings."} Select a player to see the scorecards.</p>
+        </div>
+      </header>
+      <div className="rank-controls">
+        <div role="group" aria-label="Rank players by">
+          {metrics.map((key) => (
+            <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+              {key === "highest" ? "Highest score" : key[0].toUpperCase() + key.slice(1)}
+            </button>
+          ))}
+        </div>
+        <button aria-pressed={finalOnly} onClick={() => setFinalOnly(value => !value)}>
+          Completed matches only
+        </button>
+        {cups.length > 0 && (
+          <select
+            aria-label="Competition"
+            value={competition}
+            onChange={(event) => {
+              setCompetition(event.target.value);
+              setTeam("");
+            }}
+          >
+            <option value="">All competitions</option>
+            <option value="league">League only</option>
+            {cups.map((name) => (
+              <option key={name} value={"cup:" + name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
+        <select aria-label="Filter by team" value={team} onChange={(e) => setTeam(e.target.value)}>
+          <option value="">All teams</option>
+          {[...teams.values()].map((side) => (
+            <option key={side.id} value={side.id}>
+              {teamName(side)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <input className="directory-search" type="search" aria-label="Search players"
+        placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
+      {failed.length > 0 && (
+        <div role="alert" className="board-warning">
+          Could not refresh the rankings.{" "}
+          <button onClick={refresh} disabled={refreshing}>
+            Retry
+          </button>
+        </div>
+      )}
+      <p role="status">
+        {matches
+          ? ready
+            ? (metric === "highest" ? "Highest individual score" : "Most " + metric) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
+            : leaders.length ? "No player matches your search."
+            : metric === "highest" ? "No runs recorded yet." : "No " + metric + " recorded yet."
+          : refreshing
+            ? "Loading scorecards…"
+            : ""}
+      </p>
+      <div ref={list} key={metric + team + competition + finalOnly}>
+        {rows.map((row) => (
+          <details key={row.id}>
+            <summary>
+              <b className="place">{row.rank}</b>
+              <span>
+                <strong>{row.name}</strong>
+                <small>{teamName(row.team)}</small>
+                <span className="rank-track">
+                  <span style={{ width: (100 * row.value) / leaders[0].value + "%" }} />
+                </span>
+              </span>
+              <span className="rank-figures">
+                <strong>{row.value}</strong>
+                <small>
+                  {["wickets", "maidens"].includes(metric) ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
+                </small>
+              </span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            {row.appearances.map((a) => (
+              <Link key={a.matchId} to={"/matches/" + a.matchId + "?innings=" + a.innings}>
+                #{a.matchId} vs {teamName(a.opponent)}{" "}
+                <b>
+                  {a.value} {a.value === 1 ? singular[metric] : metric === "highest" ? "runs" : metric}
+                </b>
+              </Link>
+            ))}
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}

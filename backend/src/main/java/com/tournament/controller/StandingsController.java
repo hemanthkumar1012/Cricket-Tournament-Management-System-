@@ -25,7 +25,12 @@ public class StandingsController {
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream() {
         SseEmitter emitter = realtime.openStandingsStream();
-        realtime.sendReplay(emitter, "standings", 0, standings.calculate());
+        try {
+            realtime.sendReplay(emitter, "standings", 0, standings.calculate());
+        } catch (RuntimeException error) {
+            realtime.closeStandingsStream(emitter);
+            throw error;
+        }
         return emitter;
     }
 }

@@ -1,3 +1,4 @@
+import { source } from "../lib/source";
 import React, { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { LogOut, UserRound } from "lucide-react";
@@ -11,6 +12,8 @@ const pages = [
   ["/fixtures", "Fixtures"],
   ["/teams", "Teams"],
   ["/standings", "Standings"],
+  ["/stats", "Stats"],
+  ["/cup", "Cup"],
 ];
 
 export default function Layout() {
@@ -32,7 +35,14 @@ export default function Layout() {
 
   return (
     <>
-      <a className="skip-content" href="#content">
+      <a
+        className="skip-content"
+        href="#content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("content").focus();
+        }}
+      >
         Skip to content
       </a>
       <header className="league-bar">
@@ -48,7 +58,11 @@ export default function Layout() {
               </NavLink>
             ))}
           </nav>
-          {isAdmin ? (
+          {source.practice ? (
+            <Link className="league-account" to="/fixtures">
+              Score a match
+            </Link>
+          ) : isAdmin ? (
             <button className="league-account" onClick={logout} title={username}>
               <LogOut size={16} /> Sign out
             </button>
@@ -60,6 +74,32 @@ export default function Layout() {
         </div>
       </header>
       <main id="content" className="league-content" tabIndex={-1}>
+        {source.practice && (
+          <aside className="practice-bar">
+            <div>
+              <strong>{source.personal ? "My tournament" : "Practice tournament"}</strong>
+              <span>
+                {source.reason}{" "}
+                {source.temporary
+                  ? "Changes last until you close this page."
+                  : source.personal
+                    ? "Saved in this browser only. Add teams, then open Cup to create a draw."
+                    : "Sample data and edits stay in this browser."}
+              </span>
+            </div>
+            <div className="practice-actions">
+              <Link to="/teams">Manage teams</Link>
+              {!source.temporary && (
+                <a href={source.personal ? "?practice=1#/" : "?practice=mine#/teams"}>
+                  {source.personal ? "Sample matches" : "My tournament"}
+                </a>
+              )}
+              {location.protocol !== "file:" && (
+                <a href="/?live=1">{source.reason ? "Retry live" : "Live site"}</a>
+              )}
+            </div>
+          </aside>
+        )}
         <Outlet />
       </main>
     </>

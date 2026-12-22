@@ -183,3 +183,93 @@
     height: 42%;
   }
 }
+.ball-scene canvas[hidden] {
+  display: none;
+}
+.ball-scene canvas.equipment {
+  width: min(100%, 150cqh);
+  aspect-ratio: 3/2;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+  filter: drop-shadow(4px 19px 12px #00141670);
+}
+.ball-scene button {
+  width: 44px;
+  height: 44px;
+  z-index: 1;
+}
+.matchday-copy {
+  overflow-wrap: anywhere;
+}
+.matchday-copy .featured-score {
+  margin: 16px 0;
+  font-size: clamp(72px, 8vw, 110px);
+  max-width: 53%;
+}
+.featured-score span {
+  display: block;
+  font-size: 0.61em;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.featured-score em {
+  display: inline;
+}
+.featured-score small {
+  letter-spacing: normal;
+  font:
+    800 clamp(15px, 1.5vw, 22px) "Manrope Variable",
+    sans-serif;
+  text-transform: none;
+  color: #ceeadf;
+  white-space: nowrap;
+}
+.equation {
+  font-weight: 700;
+  font-size: clamp(16px, 1.6vw, 22px);
+  margin: 0 0 24px;
+  max-width: 53%;
+}
+@media (max-width: 800px) {
+  .matchday-copy .featured-score {
+    font-size: clamp(52px, 10vw, 76px);
+  }
+  .ball-scene {
+    left: 49%;
+  }
+}
+@media (max-width: 600px) {
+  .ball-scene {
+    bottom: 72px;
+    top: 18px;
+    left: 51%;
+  }
+  .ball-scene button {
+    top: -10px;
+    bottom: auto;
+  }
+  .matchday-copy .featured-score {
+    font-size: clamp(48px, 12vw, 72px);
+  }
+  .featured-score span {
+    font-size: 0.55em;
+  }
+  .equation {
+    max-width: 100%;
+    font-size: 15px;
+    margin-bottom: 16px;
+  }
+  .hero-links a {
+    min-height: 44px;
+    padding-inline: 10px;
+  }
+  .hero-links a svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-links a:hover {
+    transform: none;
+  }
+}

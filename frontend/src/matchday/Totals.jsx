@@ -5,7 +5,7 @@ export default function Totals({ groups, teams, hasMatches }) {
   const metrics = [
     [Radio, "Live now", hasMatches ? groups.live.length : null],
     [CalendarDays, "Upcoming", hasMatches ? groups.upcoming.length : null],
-    [Flag, "Completed", hasMatches ? groups.results.length : null],
+    [Flag, "Results", hasMatches ? groups.results.length : null],
     [Users, "Teams", teams?.length],
   ];
   return (

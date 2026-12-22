@@ -662,3 +662,63 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.fixture-chase {
+  background: #e4f7e9;
+  color: #104735;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.fixture-card-static .fixture-card-foot { font-size: 13px; overflow-wrap: anywhere; }
+.fixture-card-static .fixture-teams strong { white-space: normal; overflow-wrap: anywhere; font-size: 13px; }
+
+.fixture-date, .fixture-date label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+.fixture-date { margin-block: 12px; }
+.fixture-date input { min-height: 44px; padding: 6px; max-width: 100%; font-size: 16px; }
+
+.fixture-status button {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+  color: #385546;
+}
+@media (max-width: 420px) {
+  .fixture-status {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    border-radius: 18px;
+  }
+}
+
+.squad-entry summary { cursor: pointer; padding: 14px 0; font-weight: 800; min-height: 46px; }
+.squad-entry textarea { display: block; width: 100%; margin: 8px 0; padding: 10px; font-size: 16px; }
+.team-panel .squad-entry p { font-size: 14px; line-height: 1.5; color: #304e40; margin-block: 8px; }
+
+.team-panel, .team-panel .squad-list span { min-width: 0; overflow-wrap: anywhere; }
+.team-panel .player-form :is(input,select,button) { min-height: 44px; min-width: 0; }
+.team-panel .player-form button { min-width: 44px; }
+.team-panel [role=status] { font-size: 14px; font-weight: 700; }
+
+.squad-directory .team-panel > p, .squad-directory .count-pill {
+  font-size: 13px;
+  color: #395746;
+  line-height: 1.5;
+}
+.squad-directory .button.button-soft, .squad-directory .squad-entry button.button {
+  min-height: 44px;
+  font-size: 14px;
+  white-space: normal;
+  max-width: 100%;
+}
+.squad-directory .team-panel-top { margin-bottom: 10px; }
+.squad-directory .squad-entry summary:focus-visible { outline: 2px solid #196f54; }

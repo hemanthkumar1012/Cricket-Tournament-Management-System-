@@ -1,0 +1,52 @@
+import React from "react";
+
+export function dismissalScore(type, delivery, runs) {
+  const extraType =
+    type === "RUN_OUT" || (type === "STUMPED" && delivery === "WIDE") ? delivery : "NONE";
+  const completed = type === "RUN_OUT" ? Number(runs) : 0;
+  const penalty = Number(extraType === "WIDE" || extraType === "NO_BALL");
+  const runsOffBat = ["NONE", "NO_BALL"].includes(extraType) ? completed : 0;
+  return { extraType, runsOffBat, extraRuns: completed - runsOffBat + penalty };
+}
+
+export default function DismissalRuns({ type, delivery, runs, onDelivery, onRuns }) {
+  const runOut = type === "RUN_OUT";
+  if (!runOut && type !== "STUMPED") return null;
+  const { extraRuns, runsOffBat } = dismissalScore(type, delivery, runs);
+  return (
+    <>
+      <label>
+        Delivery
+        <select value={delivery} onChange={(e) => onDelivery(e.target.value)}>
+          <option value="NONE">Regular delivery</option>
+          <option value="WIDE">Wide</option>
+          {runOut && (
+            <>
+              <option value="NO_BALL">No-ball</option>
+              <option value="BYE">Bye</option>
+              <option value="LEG_BYE">Leg bye</option>
+            </>
+          )}
+        </select>
+      </label>
+      {runOut && (
+        <label>
+          Runs completed before the run-out
+          <input
+            type="number"
+            required
+            min={["BYE", "LEG_BYE"].includes(delivery) ? 1 : 0}
+            max="6"
+            inputMode="numeric"
+            value={runs}
+            onChange={(e) => onRuns(e.target.value)}
+          />
+        </label>
+      )}
+      <p aria-live="polite">
+        Bat runs {runsOffBat} · Extras {extraRuns}. Any wide or no-ball penalty is included
+        automatically.
+      </p>
+    </>
+  );
+}

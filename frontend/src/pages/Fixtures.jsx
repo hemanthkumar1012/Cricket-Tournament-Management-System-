@@ -1,57 +1,80 @@
-import { scoreFor } from "../matchday/fixtures";
-import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { chaseSummary } from "../matchday/chase";
+import { roundName } from "../cup/draw";
+import { fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
+import useTournament from "../matchday/useTournament";
+import React, { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
 const label = (status) => status === "INNINGS_BREAK" ? "Innings break" : status?.replaceAll("_", " ") || "Scheduled";
 const teamName = (team) => team?.name || "TBC";
 
+function TeamScore({ match, team }) {
+  const innings = scoreFor(match, team);
+  return <div>
+    <strong>{teamName(team)}</strong>
+    {innings
+      ? <><b>{innings.runs}/{innings.wickets}</b><small>{innings.overs} overs</small></>
+      : <b>—</b>}
+  </div>;
+}
+
+const feeds = ["teams", "matches"];
+
 export default function Fixtures() {
   const { isAdmin } = useAuth();
-  const [teams, setTeams] = useState([]);
-  const [matches, setMatches] = useState([]);
+  const { teams = [], matches, failed, refreshing, refresh } = useTournament(feeds);
   const [form, setForm] = useState({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
+  const [params, setParams] = useSearchParams();
+  const side = params.get("team");
+  const [day, setDay] = useState("");
+  const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-
-  const load = async () => {
-    try {
-      const [teamData, matchData] = await Promise.all([api.teams(), api.matches()]);
-      setTeams(teamData); setMatches(matchData);
-    } catch (err) { setError(err.message || "Unable to load fixtures"); }
-  };
-  useEffect(() => { load(); }, []);
 
   const schedule = async (event) => {
     event.preventDefault();
     if (form.team1Id === form.team2Id) { setError("Choose two different teams."); return; }
     setSaving(true); setError(""); setNotice("");
     try {
-      await api.createMatch({
+      const created = await api.createMatch({
         team1Id: Number(form.team1Id), team2Id: Number(form.team2Id),
         venue: form.venue, scheduledAt: form.scheduledAt ? (form.scheduledAt.length === 16 ? form.scheduledAt + ":00" : form.scheduledAt) : null,
         oversPerInnings: Number(form.oversPerInnings)
       });
       setForm({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
-      setNotice("Fixture scheduled successfully."); await load();
+      setNotice(created.id); refresh();
     } catch (err) { setError(err.message || "Unable to schedule fixture"); }
     finally { setSaving(false); }
   };
 
-  const visible = matches.filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : match.status === filter));
+  const { live, upcoming, results } = matchGroups(matches || []);
+  const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED", "ABANDONED"].includes(m.status));
+  const visible = [...live, ...upcoming, ...results, ...other]
+    .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
+    .filter(match => !day || fixtureDay(match) === day)
+    .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
   return (
     <div className="page-stack">
-      <div className="page-intro"><div><span className="section-kicker">MATCH DAY PLANNING</span><h2>Fixtures & results</h2><p>Browse the schedule, follow live games and open a match’s scorecard.</p></div><span className="count-pill">{matches.length} matches</span></div>
+      <div className="page-intro"><div><span className="section-kicker">MATCH DAY PLANNING</span><h2>Fixtures & results</h2><p>Browse the schedule, follow live games and open a match’s scorecard.</p></div><span className="count-pill">{matches?.length ?? "…"} {matches?.length === 1 ? "match" : "matches"}</span></div>
+      {failed.length > 0 && <div role="alert" className="notice notice-error">
+        Could not refresh {failed.join(" and ")}. <button className="button button-soft" disabled={refreshing} onClick={refresh}>Retry</button>
+      </div>}
       {error && <div className="notice notice-error">{error}</div>}
-      {notice && <div className="notice notice-success">{notice}</div>}
+      {notice && <div className="notice notice-success" role="status">
+        Fixture #{notice} scheduled. <Link className="button button-soft" to={"/scorer/" + notice}>Record the toss</Link>
+      </div>}
       {isAdmin && <section className="surface-panel">
         <div className="panel-heading"><div><span className="section-kicker">ADMINISTRATION</span><h3>Create a fixture</h3></div><span className="panel-step">02 / SCHEDULE</span></div>
         <form className="fixture-form" onSubmit={schedule}>
-          <label>Team one<select required value={form.team1Id} onChange={(e) => setForm({ ...form, team1Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
-          <label>Team two<select required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          {teams.length < 2 && !refreshing && !failed.includes("teams") && <p>
+            Add at least two teams to schedule a match. <Link className="button button-soft" to="/teams">Manage teams</Link>
+          </p>}
+          <label>Team one<select required value={form.team1Id} onChange={(e) => setForm({ ...form, team1Id: e.target.value, team2Id: form.team2Id === e.target.value ? "" : form.team2Id })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          <label>Team two<select required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option disabled={String(team.id) === form.team1Id} key={team.id} value={team.id}>{team.name}</option>)}</select></label>
           <label>Venue<input value={form.venue} maxLength="180" onChange={(e) => setForm({ ...form, venue: e.target.value })} placeholder="Ground / venue" /></label>
           <label>Scheduled at<input type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
           <label>Overs per innings<input type="number" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
@@ -60,17 +83,34 @@ export default function Fixtures() {
       </section>}
 
       <section className="content-section">
-        <div className="section-heading"><div><span className="section-kicker">THE MATCH LIST</span><h2>All matches</h2></div>
-          <div className="filter-pills">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
+        <div className="section-heading"><div><span className="section-kicker">THE MATCH LIST</span><h2>{({ ALL: "All matches", LIVE: "In progress", SCHEDULED: "Upcoming matches", COMPLETED: "Results" })[filter]}</h2></div>
+          <div className="filter-pills fixture-status" role="group" aria-label="Match status">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
         </div>
+        <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>setSearch(e.target.value)} />
+        <div className="fixture-date">
+          <label>Match date <input type="date" value={day} onChange={e => setDay(e.target.value)} /></label>
+          {side && <strong>{teams.find(team => String(team.id) === side)?.name || "Team #" + side}</strong>}
+          {(side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
+            setParams({}); setDay(""); setSearch(""); setFilter("ALL");
+          }}>Clear filters</button>}
+        </div>
+        {!matches && refreshing && <p role="status">Loading fixtures…</p>}
+        {matches && <><p className="fixture-count" role="status">{visible.length} {visible.length === 1 ? "match" : "matches"} shown</p>
         {visible.length ? <div className="fixture-grid">{visible.map((match) => (
           <article className="fixture-card fixture-card-static" key={match.id}>
+            {match.cupName && <Link className="cup-back" to={"/cup?name=" + encodeURIComponent(match.cupName)}>{match.cupName} · {roundName(match.cupSlot)}{match.cupAttempt > 1 ? " · Replay " + (match.cupAttempt - 1) : ""}</Link>}
             <div className="fixture-card-top"><span className={"status-badge " + (match.status === "LIVE" ? "is-live" : "")}>{match.status === "LIVE" ? <i /> : null}{label(match.status)}</span><span>Match #{match.id}</span></div>
-            <div className="fixture-teams"><div><strong>{teamName(match.team1)}</strong><b>{scoreFor(match, match.team1)?.runs ?? "—"}</b></div><span>VS</span><div><strong>{teamName(match.team2)}</strong><b>{scoreFor(match, match.team2)?.runs ?? "—"}</b></div></div>
+            <p className="fixture-time">{startTime(match) == null ? "Time to be confirmed" :
+              new Date(match.scheduledAt).toLocaleString("en-IN", {dateStyle:"medium",timeStyle:"short"})} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"}</p>
+            <div className="fixture-teams">
+              <TeamScore match={match} team={match.team1} /><span>VS</span>
+              <TeamScore match={match} team={match.team2} />
+            </div>
+            {chaseSummary(match) && <p className="fixture-chase">{chaseSummary(match)}</p>}
             <div className="fixture-card-foot">{match.result || match.venue || "Venue to be confirmed"} <span /></div>
-            <div className="fixture-actions"><Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && match.status !== "COMPLETED" && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>Open scorer →</Link>}</div>
+            <div className="fixture-actions"><Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : "Open scorer →"}</Link>}</div>
           </article>
-        ))}</div> : <div className="empty-panel">There are no matches in this filter.</div>}
+        ))}</div> : <div className="empty-panel">There are no matches in this filter.</div>}</>}
       </section>
     </div>
   );

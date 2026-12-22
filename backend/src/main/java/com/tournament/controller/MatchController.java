@@ -31,6 +31,11 @@ public class MatchController {
     @PostMapping
     public MatchView createMatch(@Valid @RequestBody MatchRequest request) { return matches.create(request); }
 
+    @PostMapping("/{id}/washout")
+    public MatchView recordWashout(@PathVariable Long id, @RequestParam Long expected) {
+        return matches.recordWashout(id, expected);
+    }
+
     @PostMapping("/{id}/toss")
     public MatchView saveToss(@PathVariable Long id, @Valid @RequestBody TossRequest request) {
         return matches.saveToss(id, request);
@@ -42,24 +47,41 @@ public class MatchController {
     }
 
     @PostMapping("/{id}/balls")
-    public MatchView recordBall(@PathVariable Long id, @Valid @RequestBody BallRequest request) {
-        return matches.recordBall(id, request);
+    public MatchView recordBall(@PathVariable Long id, @Valid @RequestBody BallRequest request,
+                                @RequestParam(required = false) Long expected) {
+        return matches.recordBall(id, request, expected);
     }
 
     @DeleteMapping("/{id}/balls/last")
-    public MatchView undoLastBall(@PathVariable Long id) { return matches.undoLastBall(id); }
+    public MatchView undoLastBall(@PathVariable Long id, @RequestParam(required = false) Long expected) {
+        return matches.undoLastBall(id, expected);
+    }
 
     @GetMapping("/{id}/commentary")
-    public CommentaryView commentary(@PathVariable Long id) { return matches.commentary(id); }
+    public CommentaryView commentary(@PathVariable Long id, @RequestParam(required = false) Integer innings) {
+        return matches.commentary(id, innings);
+    }
 
     @GetMapping(value = "/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@PathVariable Long id,
                              @RequestHeader(value = "Last-Event-ID", required = false) String lastEventId) {
-        MatchView snapshot = matches.findById(id);
         SseEmitter emitter = realtime.openMatchStream(id);
+        MatchView snapshot;
+        try {
+            snapshot = matches.findById(id);
+        } catch (RuntimeException error) {
+            realtime.closeMatchStream(id, emitter);
+            throw error;
+        }
         long lastSequence = parseSequence(lastEventId);
         if (lastSequence > 0) {
-            List<BallEvent> missed = matches.eventsAfter(id, lastSequence);
+            List<BallEvent> missed;
+            try {
+                missed = matches.eventsAfter(id, lastSequence);
+            } catch (RuntimeException error) {
+                realtime.closeMatchStream(id, emitter);
+                throw error;
+            }
             for (BallEvent ball : missed) {
                 String type = snapshot.status() == com.tournament.entity.MatchStatus.COMPLETED ? "match_complete"
                         : snapshot.status() == com.tournament.entity.MatchStatus.INNINGS_BREAK ? "innings_complete"
@@ -68,9 +90,11 @@ public class MatchController {
                             ? "over_complete" : "ball";
                 realtime.sendReplay(emitter, type, ball.getSequence(), snapshot);
             }
-            if (missed.isEmpty()) realtime.sendReplay(emitter, "snapshot", 0, snapshot);
+            if (missed.isEmpty() || missed.get(missed.size() - 1).getSequence() < snapshot.nextSequence() - 1) {
+                realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
+            }
         } else {
-            realtime.sendReplay(emitter, "snapshot", 0, snapshot);
+            realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
         }
         return emitter;
     }

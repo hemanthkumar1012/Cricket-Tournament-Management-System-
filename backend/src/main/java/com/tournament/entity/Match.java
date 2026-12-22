@@ -40,6 +40,27 @@ public class Match {
     @Column(name = "next_sequence", nullable = false)
     private long nextSequence = 1L;
 
+    @Column(name = "cup_name", length = 80)
+    private String cupName;
+    @Column(name = "cup_slot")
+    private Integer cupSlot;
+    @Column(name = "cup_attempt")
+    private Integer cupAttempt;
+    @Column(name = "advanced_to")
+    private Long advancedTo;
+
+    public void assignCup(String name, int slot, int attempt) {
+        cupName = name;
+        cupSlot = slot;
+        cupAttempt = attempt;
+    }
+
+    public String getCupName() { return cupName; }
+    public Integer getCupSlot() { return cupSlot; }
+    public Integer getCupAttempt() { return cupAttempt; }
+    public Long getAdvancedTo() { return advancedTo; }
+    public void setAdvancedTo(Long id) { advancedTo = id; }
+
     public Match() {}
     public Long getId() { return id; }
     public Team getTeam1() { return team1; }

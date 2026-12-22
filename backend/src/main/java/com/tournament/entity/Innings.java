@@ -70,6 +70,12 @@ public class Innings {
     public void setCurrentNonStriker(Player currentNonStriker) { this.currentNonStriker = currentNonStriker; }
     public Player getCurrentBowler() { return currentBowler; }
     public void setCurrentBowler(Player currentBowler) { this.currentBowler = currentBowler; }
+    @Column(name = "wicket_limit")
+    private Integer wicketLimit;
+
+    public Integer getWicketLimit() { return wicketLimit; }
+    public void setWicketLimit(int limit) { wicketLimit = limit; }
+
     public int getRuns() { return runs; }
     public void setRuns(int runs) { this.runs = runs; }
     public int getWickets() { return wickets; }

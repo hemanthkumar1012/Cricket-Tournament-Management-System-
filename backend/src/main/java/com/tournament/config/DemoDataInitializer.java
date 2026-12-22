@@ -4,11 +4,13 @@ import com.tournament.entity.*;
 import com.tournament.repository.*;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 
 @Component
+@ConditionalOnProperty(name = "app.seed-data", havingValue = "true")
 public class DemoDataInitializer implements ApplicationRunner {
     private final TeamRepository teams;
     private final PlayerRepository players;

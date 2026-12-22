@@ -1,3 +1,4 @@
+import { source } from "../lib/source";
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { api, setAccessToken } from "../lib/api";
 
@@ -27,7 +28,7 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("cricpulse:auth-expired", handleExpired);
   }, []);
 
-  const value = useMemo(() => ({ token, username, isAdmin: Boolean(token), login, logout }), [token, username]);
+  const value = useMemo(() => ({ token, username, isAdmin: source.practice || Boolean(token), login, logout }), [token, username]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

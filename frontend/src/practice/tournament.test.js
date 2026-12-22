@@ -1,0 +1,237 @@
+import { expect, it } from "vitest";
+import { practiceApi } from "./tournament";
+
+it("derives the sample table from three results, including a tie", async () => {
+  const api = practiceApi();
+  const teams = await api.teams();
+  expect(teams).toHaveLength(6);
+  expect(teams.every((t) => t.players.length === 11)).toBe(true);
+  const table = await api.standings();
+  expect(table.reduce((total, t) => total + t.points, 0)).toBe(6);
+  expect(table.filter((t) => t.tiedNoResult)).toHaveLength(2);
+  expect((await api.matches()).filter((m) => m.status === "SCHEDULED")).toHaveLength(2);
+});
+
+it("replays the chase after undo, including after a page reload", async () => {
+  let raw;
+  const storage = {
+    getItem: () => raw,
+    setItem: (_, value) => {
+      raw = value;
+    },
+  };
+  const api = practiceApi(storage);
+  const before = await api.match(4);
+  const inn = before.innings[1];
+  const ball = {
+    strikerId: inn.strikerId,
+    nonStrikerId: inn.nonStrikerId,
+    bowlerId: inn.bowlerId,
+    runsOffBat: 6,
+    extraType: "NONE",
+    extraRuns: 0,
+    wicket: false,
+  };
+  await api.recordBall(4, ball);
+  const final = await api.recordBall(4, ball);
+  expect(final.status).toBe("COMPLETED");
+  expect(final.innings[1].runsNeeded).toBeNull();
+  expect((await api.standings()).reduce((sum, row) => sum + row.points, 0)).toBe(8);
+  const reopened = practiceApi(storage);
+  expect((await reopened.undoLastBall(4)).status).toBe("LIVE");
+  expect((await reopened.undoLastBall(4)).innings).toEqual(before.innings);
+  expect((await reopened.standings()).reduce((sum, row) => sum + row.points, 0)).toBe(6);
+});
+
+it("updates squads on scheduled matches and accepts a new fixture", async () => {
+  const api = practiceApi();
+  const team = await api.createTeam({ name: "Test XI", captain: "Asha" });
+  const match = await api.createMatch({ team1Id: team.id, team2Id: 1, oversPerInnings: 1 });
+  await api.addPlayer(team.id, { name: "Asha", role: "BATTER" });
+  expect((await api.match(match.id)).team1.players[0].name).toBe("Asha");
+  await expect(api.createTeam({ name: " Test XI ", captain: "Asha" })).rejects.toThrow("already");
+});
+
+it("requires a replacement after a wicket and refunds a wide on undo", async () => {
+  const api = practiceApi();
+  const inn = (await api.match(4)).innings[1];
+  const ball = {
+    strikerId: inn.strikerId,
+    nonStrikerId: inn.nonStrikerId,
+    bowlerId: inn.bowlerId,
+    runsOffBat: 0,
+    extraType: "WIDE",
+    extraRuns: 1,
+    wicket: false,
+  };
+  const wide = (await api.recordBall(4, ball)).innings[1];
+  expect(wide.legalBalls).toBe(inn.legalBalls);
+  expect(wide.extras).toBe(1);
+  expect((await api.undoLastBall(4)).innings[1].extras).toBe(0);
+  await api.recordBall(4, {
+    ...ball,
+    extraType: "NONE",
+    extraRuns: 0,
+    wicket: true,
+    dismissalType: "CAUGHT",
+    playerOutId: inn.strikerId,
+  });
+  await expect(api.recordBall(4, ball)).rejects.toThrow("yet to bat");
+  expect((await api.match(4)).innings[1].wickets).toBe(1);
+});
+
+it("keeps a personal league separate from the example results", async () => {
+  const records = new Map();
+  const store = {
+    getItem: (key) => records.get(key),
+    setItem: (key, value) => records.set(key, value),
+  };
+  const league = practiceApi(store, true);
+  expect(await league.matches()).toEqual([]);
+  await league.createTeam({ name: "Campus XI", captain: "Jaya" });
+  expect((await practiceApi(store, true).teams())[0].name).toBe("Campus XI");
+  expect(await practiceApi(store).teams()).toHaveLength(6);
+});
+
+it("rejects stale delivery and undo requests even after the score returns to its original value", async () => {
+  const api = practiceApi();
+  const { nextSequence, innings } = await api.match(4);
+  const { strikerId, nonStrikerId, bowlerId } = innings[1];
+  const dot = {
+    strikerId,
+    nonStrikerId,
+    bowlerId,
+    runsOffBat: 0,
+    extraType: "NONE",
+    extraRuns: 0,
+    wicket: false,
+  };
+  const saved = await api.recordBall(4, dot, nextSequence);
+  await expect(api.recordBall(4, dot, nextSequence)).rejects.toThrow(/changed/);
+  await expect(api.undoLastBall(4, nextSequence)).rejects.toThrow(/changed/);
+  await api.undoLastBall(4, saved.nextSequence);
+  await expect(api.recordBall(4, dot, nextSequence)).rejects.toThrow(/changed/);
+});
+
+it("does not allow a run-out after the chase has been won", async () => {
+  const api = practiceApi();
+  const { strikerId, nonStrikerId, bowlerId } = (await api.match(4)).innings[1];
+  const players = { strikerId, nonStrikerId, bowlerId };
+  for (const runsOffBat of [6, 2])
+    await api.recordBall(4, { ...players, runsOffBat, extraType: "NONE", extraRuns: 0, wicket: false });
+  await expect(api.recordBall(4, {
+    ...players, runsOffBat: 2, extraType: "NONE", extraRuns: 0,
+    wicket: true, dismissalType: "RUN_OUT", playerOutId: strikerId,
+  })).rejects.toThrow(/winning run/);
+  expect((await api.match(4)).innings[1].runsNeeded).toBe(2);
+});
+
+it("keeps the chase openers and original timestamps after undoing the first chase ball", async () => {
+  const api = practiceApi();
+  const before = await api.match(4);
+  const opening = before.openers[1];
+  let result;
+  for (let i = 0; i < 7; i++) result = await api.undoLastBall(4);
+  expect(result.status).toBe("LIVE");
+  expect(result.innings[1]).toMatchObject({ strikerId: opening.strikerId, bowlerId: opening.bowlerId, runs: 0 });
+  expect(result.events[0].createdAt).toBe(before.events[0].createdAt);
+});
+
+it("keeps commentary separate for the two innings", async () => {
+  const api = practiceApi();
+  expect((await api.commentary(4, 1)).events).toHaveLength(12);
+  expect((await api.commentary(4, 2)).events).toHaveLength(7);
+  expect((await api.commentary(4)).events).toHaveLength(19);
+});
+
+it("uses the displayed three-decimal net run rate for league ranking", async () => {
+  const rows = await practiceApi().standings();
+  for (const row of rows) expect(row.netRunRate).toBe(Number(row.netRunRate.toFixed(3)));
+});
+
+it.each([
+  ["NO_BALL", 3, 2, null],
+  ["WIDE", 1, 2, null],
+  ["NO_BALL", 1, 0, "CAUGHT"],
+  ["WIDE", 2, 0, "STUMPED"],
+  ["NONE", 0, -1, null],
+])("leaves the score intact for invalid %s deliveries", async (extraType, extraRuns, runsOffBat, dismissalType) => {
+  const api = practiceApi();
+  const before = await api.match(4);
+  const { strikerId, nonStrikerId, bowlerId } = before.innings[1];
+  await expect(api.recordBall(4, {
+    strikerId, nonStrikerId, bowlerId, extraType, extraRuns, runsOffBat,
+    wicket: !!dismissalType, dismissalType, playerOutId: dismissalType ? strikerId : null,
+  })).rejects.toThrow();
+  expect(await api.match(4)).toEqual(before);
+});
+
+it("keeps the last saved squad when storage is full", async () => {
+  const api = practiceApi({ getItem: () => null, setItem() { throw new Error("Quota"); } }, true);
+  await expect(api.createTeam({ name: "Hill XI", captain: "Uma" })).rejects.toThrow("storage");
+  expect(await api.teams()).toEqual([]);
+});
+
+it("does not mix both commentary feeds for an invalid innings", async () => {
+  await expect(practiceApi().commentary(4, 3)).rejects.toThrow("innings");
+});
+
+it("rejects unknown toss decisions before committing a practice fixture", async () => {
+  const api = practiceApi();
+  const match = (await api.matches()).find(m => m.status === "SCHEDULED");
+  await expect(api.saveToss(match.id, { winnerTeamId: match.team1.id, decision: "FIELD" }))
+    .rejects.toThrow("bat or bowl");
+  expect(await api.match(match.id)).not.toHaveProperty("tossDecision");
+});
+
+it("rolls back a mixed squad and assigns distinct IDs on retry", async () => {
+  const api = practiceApi(undefined, true);
+  const team = await api.createTeam({ name: "Hill XI", captain: "Ram" });
+  const ram = { name: "Ram", role: "BATTER" };
+  await expect(api.addSquad(team.id, [ram, { ...ram, name: " " }])).rejects.toThrow("name");
+  expect((await api.team(team.id)).players).toHaveLength(0);
+  const saved = await api.addSquad(team.id, [ram, { name: "Uma", role: "BOWLER" }]);
+  expect(saved.players.map(p => p.id)).toEqual([1, 2]);
+});
+
+it("normalises optional team details like the server", async () => {
+  const team = await practiceApi().createTeam({ name: " New XI ", captain: " Uma ", shortName: " " });
+  expect(team).toMatchObject({ name: "New XI", captain: "Uma", shortName: null });
+});
+
+it("isolates temporary match data from changes made by the caller", async () => {
+  const api = practiceApi();
+  const match = await api.match(4);
+  match.innings.pop();
+  expect((await api.match(4)).innings).toHaveLength(2);
+});
+
+it("never reuses a withdrawn delivery number in local commentary", async () => {
+  const api = practiceApi();
+  const before = await api.match(4);
+  const undone = await api.undoLastBall(4);
+  const ball = before.events.at(-1);
+  await api.recordBall(4, ball);
+  expect((await api.commentary(4, 2)).events[0].sequence).toBe(undone.nextSequence);
+});
+
+it("adds a wide to this over without moving the ball count and removes it on undo", async () => {
+  const api = practiceApi();
+  const before = (await api.match(4)).innings[1];
+  const { strikerId, nonStrikerId, bowlerId } = before;
+  const saved = await api.recordBall(4, { strikerId, nonStrikerId, bowlerId, runsOffBat: 0,
+    extraType: "WIDE", extraRuns: 1, wicket: false });
+  const over = before.overScores.at(-1);
+  expect(saved.innings[1].overScores.at(-1)).toEqual({ ...over, runs: over.runs + 1 });
+  expect(saved.innings[1].extrasByType.WIDE).toBe(1);
+  expect((await api.undoLastBall(4)).innings[1]).toEqual(before);
+});
+
+it("allows a pre-match washout only once", async () => {
+  const api = practiceApi();
+  const fixture = (await api.matches()).find(m => m.status === "SCHEDULED");
+  const game = await api.match(fixture.id);
+  await api.recordWashout(game.id, game.nextSequence);
+  await expect(api.recordWashout(game.id, game.nextSequence)).rejects.toThrow("changed");
+  expect((await api.match(game.id)).status).toBe("ABANDONED");
+});

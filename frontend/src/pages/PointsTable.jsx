@@ -1,37 +1,196 @@
+import { Link } from "react-router-dom";
+import { source } from "../lib/source";
 import React, { useEffect, useState } from "react";
+import "./league.css";
 import { api } from "../lib/api";
 
 export default function PointsTable() {
+  const [query, setQuery] = useState("");
   const [rows, setRows] = useState([]);
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const [connection, setConnection] = useState("Connecting");
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    const load = () => api.standings().then((data) => active && setRows(data)).catch((err) => active && setError(err.message || "Unable to load standings"));
+    let revision = 0;
+    let timer;
+    let busy = false;
+    const load = async () => {
+      if (busy || (timer && document.hidden)) return;
+      busy = true;
+      const request = ++revision;
+      try {
+        const data = await api.standings();
+        if (active && request === revision) {
+          if (!Array.isArray(data)) throw new Error("Could not read the points table.");
+          setLoaded(true);
+          setRows(data);
+          setError("");
+        }
+      } catch (err) {
+        if (active && request === revision) setError(err.message || "Unable to load standings");
+      } finally {
+        busy = false;
+      }
+    };
     load();
+    if (source.practice) {
+      setConnection("Local scores");
+      window.addEventListener("storage", load);
+      return () => {
+        active = false;
+        window.removeEventListener("storage", load);
+      };
+    }
+    const poll = () => {
+      if (!active || timer) return;
+      setConnection("Checking every 15 seconds");
+      timer = window.setInterval(load, 15000);
+      document.addEventListener("visibilitychange", load);
+    };
+    if (!window.EventSource) {
+      poll();
+      return () => {
+        active = false;
+        clearInterval(timer);
+        document.removeEventListener("visibilitychange", load);
+      };
+    }
     const stream = new EventSource(api.standingsStreamUrl());
-    stream.onopen = () => active && setConnection("Live");
+    stream.onopen = () => {
+      if (!active) return;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+      timer = null;
+      setConnection("Live");
+    };
     stream.addEventListener("standings", (event) => {
-      try { if (active) { setRows(JSON.parse(event.data)); setConnection("Live"); setError(""); } }
-      catch { if (active) setError("Received an unreadable standings update"); }
+      try {
+        if (active) {
+          const latest = JSON.parse(event.data);
+          if (!Array.isArray(latest)) throw new Error();
+          setLoaded(true);
+          setRows(latest);
+          revision++;
+          setConnection("Live");
+          setError("");
+        }
+      } catch {
+        if (active) setError("Received an unreadable standings update");
+      }
     });
-    stream.onerror = () => active && setConnection("Reconnecting");
-    return () => { active = false; stream.close(); };
-  }, []);
+    stream.onerror = poll;
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+      stream.close();
+    };
+  }, [attempt]);
 
+  const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
+    .filter(row => row.team.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <div className="page-stack">
-      <div className="page-intro"><div><span className="section-kicker">LEAGUE RANKINGS</span><h2>Points table</h2><p>Standings are calculated from completed match innings, never accumulated counters.</p></div><span className="connection-pill"><i /> {connection}</span></div>
-      {error && <div className="notice notice-error">{error}</div>}
+    <div className="page-stack league-points">
+      <div className="page-intro">
+        <div>
+          <span className="section-kicker">LEAGUE RANKINGS</span>
+          <h2>Points table</h2>
+          <p>
+            Only league matches count towards points. Cup results appear in the draw. Teams level on
+            points are sorted by net run rate, then wins. Select a team for its fixtures.
+          </p>
+        </div>
+        <span className="connection-pill">
+          <i /> {connection}
+        </span>
+      </div>
+      {error && <div className="notice notice-error" role="alert">{error}
+        <button className="button button-soft" onClick={() => { setError(""); setAttempt(n => n + 1); }}>Retry</button>
+      </div>}
       <section className="surface-panel standings-panel">
-        <div className="panel-heading"><div><span className="section-kicker">CURRENT STANDINGS</span><h3>League table</h3></div><span className="panel-step">{rows.length} SIDES</span></div>
-        {rows.length ? <div className="table-scroll"><table className="standings-table">
-          <thead><tr><th>Pos</th><th>Team</th><th>Played</th><th>Won</th><th>Lost</th><th>T / NR</th><th>NRR</th><th>Pts</th></tr></thead>
-          <tbody>{rows.map((row, index) => <tr key={row.teamId}><td><span className={"position-number " + (index === 0 ? "top" : "")}>{index + 1}</span></td><td><strong>{row.team}</strong></td><td>{row.played}</td><td>{row.won}</td><td>{row.lost}</td><td>{row.tiedNoResult}</td><td>{Number(row.netRunRate).toFixed(3)}</td><td><strong>{row.points}</strong></td></tr>)}</tbody>
-        </table></div> : <div className="empty-panel">Standings appear after the tournament has completed a match.</div>}
+        <div className="panel-heading">
+          <div>
+            <span className="section-kicker">CURRENT STANDINGS</span>
+            <h3>League table</h3>
+          </div>
+          <span className="panel-step">{rows.length} SIDES</span>
+        </div>
+        <input type="search" className="directory-search" aria-label="Find a team in the table"
+          placeholder="Find a team" value={query} onChange={e => setQuery(e.target.value)} />
+        {!!rows.length && !visible.length && <p role="status">No team matches your search.</p>}
+        <ol className="mobile-points">
+          {visible.map(row => (
+            <li key={row.teamId}>
+              <strong>
+                {row.position}. <Link to={"/fixtures?team=" + row.teamId}>{row.team}</Link>
+              </strong>
+              <b>{row.points} {row.points === 1 ? "pt" : "pts"}</b>
+              <span>
+                P {row.played} · W {row.won} · L {row.lost} · T/NR {row.tiedNoResult}
+              </span>
+              <span>NRR {Number(row.netRunRate).toFixed(3)}</span>
+            </li>
+          ))}
+        </ol>
+        {rows.length ? (
+          <div className="table-scroll" role="region" aria-label="League points" tabIndex={0}>
+            <table className="standings-table">
+              <thead>
+                <tr>
+                  <th>Pos</th>
+                  <th>Team</th>
+                  <th aria-label="Played">P</th>
+                  <th aria-label="Won">W</th>
+                  <th aria-label="Lost">L</th>
+                  <th aria-label="Tied or no result">T/NR</th>
+                  <th>NRR</th>
+                  <th>Pts</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map(row => (
+                  <tr key={row.teamId}>
+                    <td>
+                      <span className={"position-number " + (row.position === 1 ? "top" : "")}>
+                        {row.position}
+                      </span>
+                    </td>
+                    <td>
+                      <Link to={"/fixtures?team=" + row.teamId}>{row.team}</Link>
+                    </td>
+                    <td>{row.played}</td>
+                    <td>{row.won}</td>
+                    <td>{row.lost}</td>
+                    <td>{row.tiedNoResult}</td>
+                    <td>{Number(row.netRunRate).toFixed(3)}</td>
+                    <td>
+                      <strong>{row.points}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="empty-panel">
+            {loaded ? "Register teams to see the league table." : error ? "Standings unavailable." : "Loading standings…"}
+          </div>
+        )}
       </section>
-      <p className="table-note">Points: win 2 · tie / no result 1 · loss 0. NRR uses runs per legal ball and the full quota when a side is all out.</p>
+      <details className="league-guide">
+        <summary>How is net run rate calculated?</summary>
+        <p>Subtract the runs conceded per over from the runs scored per over across all qualifying innings.
+          An all-out side uses its full quota. A washout contributes no runs or balls.</p>
+        <p>For example, 90 in 10 overs against 76 in 9.3 overs gives 9.000 − 8.000 = +1.000.
+          Here 9.3 overs means 57 balls.</p>
+      </details>
+      <p className="table-note">
+        P = played · W = won · L = lost · T/NR = tied or no result. A win earns two points and a tie
+        or no result earns one. Net run rate uses the full over quota for an all-out innings.
+      </p>
     </div>
   );
 }

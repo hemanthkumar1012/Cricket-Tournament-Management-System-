@@ -1,7 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { acceptUpdate } from "../matchday/updates";
+import CopyScore from "./CopyScore";
+import RunBreakdown from "./RunBreakdown";
+import { source } from "../lib/source";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import "./scorecard.css";
 import { api } from "../lib/api";
-import { ballTone, formatRate } from "../lib/scoreFormat";
+import { ballTone, describeBall, formatRate } from "../lib/scoreFormat";
 import { useAuth } from "../context/AuthContext";
 
 const teamName = (team) => team?.name || "TBC";
@@ -14,72 +19,110 @@ function BallChips({ balls }) {
 export default function MatchCentre() {
   const { id } = useParams();
   const { isAdmin } = useAuth();
+  return <MatchView key={id} id={id} isAdmin={isAdmin} />;
+}
+
+function MatchView({ id, isAdmin }) {
+  const [reload, setReload] = useState(0);
   const [match, setMatch] = useState(null);
+  const [query, setQuery] = useState("");
+  const [over, setOver] = useState("");
+  const [filter, setFilter] = useState("All");
   const [commentary, setCommentary] = useState([]);
-  const [selectedInnings, setSelectedInnings] = useState(1);
+  const [feedLoading, setFeedLoading] = useState(false);
+  const [feedError, setFeedError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const requested = Number(params.get("innings"));
+  const pinnedInnings = match?.innings?.some(item => item.number === requested) ? requested : null;
+  const setPinnedInnings = number => {
+    const next = new URLSearchParams(params);
+    if (number) next.set("innings", String(number));
+    else next.delete("innings");
+    setParams(next, { replace: true });
+  };
+  const selectedInnings = match?.status === "INNINGS_BREAK" ? 1 : pinnedInnings ?? match?.currentInnings;
   const [connection, setConnection] = useState("Connecting");
   const [error, setError] = useState("");
 
-  const refresh = useCallback(async () => {
-    const [matchData, commentaryData] = await Promise.all([api.match(id), api.commentary(id)]);
-    setMatch(matchData);
-    setCommentary(commentaryData?.events || []);
-    if (matchData?.currentInnings) setSelectedInnings(matchData.currentInnings);
-    setError("");
-  }, [id]);
-
   useEffect(() => {
+    setFilter("All");
+    setMatch(null);
+    setCommentary([]);
+    setError("");
     let active = true;
+    let revision = 0;
+    let latest;
+    const apply = data => {
+      latest = acceptUpdate(latest, data);
+      setMatch(latest);
+      setError("");
+    };
     let failures = 0;
     let poller = null;
+    let pending = false;
     let stream;
     const load = async () => {
+      if (pending || (poller && document.hidden)) return;
+      pending = true;
+      const request = ++revision;
       try {
-        const [matchData, commentaryData] = await Promise.all([api.match(id), api.commentary(id)]);
-        if (!active) return;
-        setMatch(matchData); setCommentary(commentaryData?.events || []);
-        if (matchData?.currentInnings) setSelectedInnings(matchData.currentInnings);
-        setError("");
-      } catch (err) { if (active) setError(err.message || "Unable to load this match"); }
+        const matchData = await api.match(id);
+        if (!active || request !== revision) return;
+        apply(matchData);
+      } catch (err) { if (active && request === revision) setError(err.message || "Unable to load this match"); }
+      finally { pending = false; }
     };
     const poll = () => {
       if (poller) return;
       stream?.close();
-      setConnection("Offline · polling");
+      setConnection("Checking every 5 seconds");
       poller = window.setInterval(load, 5000);
+      document.addEventListener("visibilitychange", load);
     };
     load();
+    if(source.practice){
+      setConnection("Local scores");
+      window.addEventListener("storage",load);
+      return ()=>{active=false;window.removeEventListener("storage",load)};
+    }
+    if (!window.EventSource) {
+      poll();
+      return () => { active = false; clearInterval(poller); document.removeEventListener("visibilitychange", load); };
+    }
     stream = new EventSource(api.matchStreamUrl(id));
-    stream.onopen = () => { if (active) { failures = 0; setConnection("Live"); } };
+    stream.onopen = () => { if (active) { failures = 0; setConnection("Connected"); } };
     const eventNames = ["snapshot", "ball", "wicket", "over_complete", "innings_complete", "match_complete", "undo"];
-    const onUpdate = async (event) => {
+    const onUpdate = (event) => {
+      if (!active) return;
       try {
         const updated = JSON.parse(event.data);
+        if (String(updated?.id) !== id || !Array.isArray(updated.innings)) throw new Error();
         if (active) {
-          setMatch(updated);
-          if (updated?.currentInnings) setSelectedInnings(updated.currentInnings);
-          setConnection("Live");
-          setError("");
+          revision++;
+          apply(updated);
+          setConnection("Connected");
         }
-        const feed = await api.commentary(id);
-        if (active) setCommentary(feed?.events || []);
+
       } catch (err) {
-        if (active) setError(err.message || "A live update could not be read");
+        setError("Could not read the live score. Checking the match again.");
+        load();
       }
     };
     eventNames.forEach((name) => stream.addEventListener(name, onUpdate));
     stream.onerror = () => {
       if (!active) return;
       failures += 1;
-      setConnection(failures >= 3 ? "Offline · polling" : "Reconnecting");
+      setConnection(failures >= 3 ? "Checking every 5 seconds" : "Reconnecting");
       if (failures >= 3) poll();
     };
     return () => {
       active = false;
       stream?.close();
       if (poller) window.clearInterval(poller);
+      document.removeEventListener("visibilitychange", load);
     };
-  }, [id]);
+  }, [id, reload]);
 
   const current = useMemo(() => {
     if (!match?.innings?.length) return null;
@@ -88,66 +131,138 @@ export default function MatchCentre() {
       || match.innings[match.innings.length - 1];
   }, [match, selectedInnings]);
 
-  if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
-  if (!match) return <div className="page-stack"><div className="notice notice-error">{error}</div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
+  useEffect(() => {
+    if (!current || String(match.id) !== id) return;
+    let active = true;
+    setFeedLoading(true);
+    setFeedError(false);
+    api.commentary(id, current.number)
+      .then(feed => { if (active) setCommentary(feed.events); })
+      .catch(() => { if (active) setFeedError(true); })
+      .finally(() => { if (active) setFeedLoading(false); });
+    return () => { active = false; };
+  }, [id, current?.number, match?.nextSequence, retry]);
 
+  useEffect(() => { setQuery(""); setOver(""); setFilter("All"); setCommentary([]); }, [id, current?.number]);
+
+  if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
+  if (!match) return <div className="page-stack"><div className="notice notice-error" role="alert">{error}
+    <button className="button button-soft" onClick={() => setReload(n => n + 1)}>Retry</button>
+  </div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
+
+  const highlights = commentary.filter(event => {
+    if (query.trim() && ![event.striker, event.bowler, event.playerOut, event.commentary]
+      .some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))) return false;
+    if (over && String(event.overNumber) !== over) return false;
+    if (filter === "Wickets") return event.wicket;
+    if (filter === "Boundaries") return [4, 6].includes(event.runsOffBat);
+    if (filter === "Extras") return event.extraRuns > 0;
+    return true;
+  });
+  const peak = Math.max(1, ...(current?.overScores || []).map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
   return (
     <div className="page-stack match-centre">
+      {match.cupName && <Link className="cup-back" to={"/cup?name="+encodeURIComponent(match.cupName)}>← {match.cupName} · View draw</Link>}
       <div className="page-intro"><div><span className="section-kicker">MATCH CENTRE / MATCH #{match.id}</span><h2>{teamName(match.team1)} <span className="versus-inline">vs</span> {teamName(match.team2)}</h2><p>{match.venue || "Venue to be confirmed"}{match.scheduledAt ? " · " + new Date(match.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : ""}</p></div>
-        <div className="match-status-stack"><span className={"status-badge " + (isLive ? "is-live" : "")}>{isLive ? <i /> : null}{match.status?.replaceAll("_", " ")}</span><span className={"connection-pill " + (connection.startsWith("Offline") ? "is-offline" : "")}><i /> {connection}</span></div>
+        <div className="match-status-stack"><span className={"status-badge " + (isLive ? "is-live" : "")}>{isLive ? <i /> : null}{match.status?.replaceAll("_", " ")}</span><span className={"connection-pill " + (connection.startsWith("Checking") ? "is-offline" : "")}><i /> {connection}</span></div>
       </div>
       {demoReplay && <div className="demo-label"><span>DEMO REPLAY</span> This match is being scored automatically for the live product demo.</div>}
       {error && <div className="notice notice-error">{error}</div>}
 
+      {match.tossWinner && <p className="toss-summary">{teamName(match.tossWinner)} won the toss and chose to {match.tossDecision === "BAT" ? "bat" : "bowl"} first.</p>}
       <section className="score-hero" aria-live="polite" aria-atomic="true">
-        <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{match.status === "COMPLETED" ? "FULL TIME" : isLive ? "BALL-BY-BALL" : "FIXTURE"}</span></div>
+        <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{["ABANDONED", "COMPLETED"].includes(match.status) ? "RESULT" : isLive ? "BALL-BY-BALL" : match.status === "INNINGS_BREAK" ? "INNINGS BREAK" : "FIXTURE"}</span></div>
         {current ? <div className="score-main">
           <div><span className="score-team">{teamName(current.battingTeam)}</span><strong>{current.runs}<small>/{current.wickets}</small></strong><span className="score-overs">({current.overs} overs)</span></div>
           <div className="score-metrics">
             <span><small>CRR</small><b>{formatRate(current.currentRunRate)}</b></span>
             <span><small>RRR</small><b>{current.requiredRunRate == null ? "—" : formatRate(current.requiredRunRate)}</b></span>
             <span><small>TARGET</small><b>{current.target ?? "—"}</b></span>
-            <span><small>NEED</small><b>{current.runsNeeded == null ? "—" : current.runsNeeded + " off " + current.ballsLeft}</b></span>
+            <span><small>NEED</small><b>{current.completed || current.runsNeeded == null ? "—" : current.runsNeeded + " off " + current.ballsLeft}</b></span>
           </div>
-        </div> : <div className="score-placeholder"><strong>{teamName(match.team1)} vs {teamName(match.team2)}</strong><span>Live score will appear when the scorer starts the innings.</span></div>}
+        </div> : <div className="score-placeholder"><strong>{teamName(match.team1)} vs {teamName(match.team2)}</strong>{match.status !== "ABANDONED" && <span>Live score will appear when the scorer starts the innings.</span>}</div>}
         {match.result && <div className="result-banner">{match.result}</div>}
         {isAdmin && match.status !== "COMPLETED" && match.status !== "ABANDONED" && <Link className="button button-lime" to={"/scorer/" + match.id}>Open scorer console →</Link>}
       </section>
 
-      {match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} onClick={() => setSelectedInnings(inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
+      {match.status === "INNINGS_BREAK" && <p className="notice notice-success" role="status">
+        Innings break · {teamName(match.team1.id === current?.battingTeam.id ? match.team2 : match.team1)} need {current?.runs + 1} to win.
+      </p>}
+      {match.status !== "INNINGS_BREAK" && match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} aria-pressed={selectedInnings === inning.number} onClick={() => setPinnedInnings(inning.number === match.currentInnings ? null : inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
+
+      {current && <div className="print-innings">
+        <CopyScore key={match.id + "-" + match.nextSequence} match={match} />
+        <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>
+      </div>}
+      {current && <RunBreakdown innings={current} />}
+      {!!current?.overScores?.length && <details className="over-chart">
+        <summary>Runs per over · Innings {current.number}</summary>
+        <p>Most runs in an over · {Math.max(...current.overScores.map(o => o.runs))} (including extras)</p>
+        <ol tabIndex={0} aria-label="Over scores">{current.overScores.map(over => <li key={over.number}>
+          <button disabled={!commentary.some(ball => ball.overNumber === over.number)} aria-label={"Review over " + over.number} onClick={() => {
+            setQuery("");
+            setFilter("All");
+            setOver(String(over.number));
+            document.getElementById("review-over")?.focus();
+          }}>Over {over.number}</button>
+          <span aria-hidden="true"><i style={{ width: 100 * over.runs / peak + "%" }} /></span>
+          <b>{over.runs}/{over.wickets} · {over.legalBalls} of 6 balls</b>
+        </li>)}</ol>
+      </details>}
 
       {current && <div className="match-data-grid">
         <section className="surface-panel">
           <div className="panel-heading"><div><span className="section-kicker">BATTING SCORECARD</span><h3>{teamName(current.battingTeam)}</h3></div><span className="panel-step">{current.overs} OVERS</span></div>
-          <div className="table-scroll"><table className="scorecard-table"><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Batting figures"><table className="scorecard-table"><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>
             {(current.battingCard || []).map((batter) => <tr key={batter.playerId}><td><strong>{batter.player}{batter.onStrike ? " *" : ""}</strong><small>{batter.howOut}</small></td><td>{batter.runs}</td><td>{batter.balls}</td><td>{batter.fours}</td><td>{batter.sixes}</td><td>{formatRate(batter.strikeRate)}</td></tr>)}
             {!current.battingCard?.length && <tr><td colSpan="6">No batting figures yet.</td></tr>}
           </tbody></table></div>
+          {current.extras > 0 && current.extrasByType && <p className="extras-detail">
+            Wides {current.extrasByType.WIDE || 0} · No-balls {current.extrasByType.NO_BALL || 0} · Byes {current.extrasByType.BYE || 0} · Leg byes {current.extrasByType.LEG_BYE || 0}
+          </p>}
           <div className="scorecard-foot"><span>Extras</span><strong>{current.extras}</strong><span>Total</span><strong>{current.runs}/{current.wickets}</strong></div>
         </section>
 
         <section className="surface-panel">
           <div className="panel-heading"><div><span className="section-kicker">BOWLING SCORECARD</span><h3>{teamName(current.bowlingTeam)}</h3></div><span className="panel-step">BOWLERS</span></div>
-          <div className="table-scroll"><table className="scorecard-table bowling-table"><thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>ECO</th></tr></thead><tbody>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Bowling figures"><table className="scorecard-table bowling-table"><thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>ECO</th></tr></thead><tbody>
             {(current.bowlingCard || []).map((bowler) => <tr key={bowler.playerId}><td><strong>{bowler.player}</strong></td><td>{bowler.overs}</td><td>{bowler.maidens}</td><td>{bowler.runs}</td><td>{bowler.wickets}</td><td>{formatRate(bowler.economy)}</td></tr>)}
             {!current.bowlingCard?.length && <tr><td colSpan="6">No bowling figures yet.</td></tr>}
           </tbody></table></div>
-          <div className="partnership-panel"><span>CURRENT PARTNERSHIP</span><strong>{current.partnershipRuns} <small>runs</small> · {current.partnershipBalls} <small>balls</small></strong></div>
+          <div className="partnership-panel"><span>{current.completed ? "PARTNERSHIP AT CLOSE" : "CURRENT PARTNERSHIP"}</span><strong>{current.partnershipRuns} <small>runs</small> · {current.partnershipBalls} <small>balls</small></strong></div>
           <div className="last-balls-panel"><span>LAST 12 BALLS</span><BallChips balls={current.lastBalls} /></div>
         </section>
       </div>}
 
       <div className="match-data-grid secondary">
         <section className="surface-panel">
-          <div className="panel-heading"><div><span className="section-kicker">BALL-BY-BALL</span><h3>Live commentary</h3></div><span className="panel-step">LATEST FIRST</span></div>
-          <div className="commentary-feed">
-            {commentary.map((event, index) => <article key={event.sequence} className={"commentary-row " + (index === 0 ? "commentary-new" : "")}>
+          <div className="panel-heading"><div><span className="section-kicker">BALL-BY-BALL</span><h3>Commentary {current && "· Innings " + current.number}</h3></div><span className="panel-step">LATEST FIRST</span></div>
+          {feedError && <p role="alert">Could not refresh commentary. <button className="button button-soft" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
+          {!!commentary.length && <div className="highlight-filter" role="group" aria-label="Filter recent deliveries">
+            <input type="search" className="directory-search" aria-label="Search recent commentary"
+              placeholder="Player or comment" value={query} onChange={event => setQuery(event.target.value)} />
+            <select id="review-over" className="button button-soft" aria-label="Review deliveries by over" value={over}
+              onChange={event => setOver(event.target.value)}>
+              <option value="">All recent overs</option>
+              {[...new Set(commentary.map(ball => ball.overNumber))].map(number =>
+                <option key={number} value={number}>Over {number}</option>)}
+            </select>
+            {["All", "Boundaries", "Wickets", "Extras"].map(label =>
+              <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
+            <small role="status">Showing {highlights.length} of the last {commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
+          </div>}
+          <div className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
+            {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (index === 0 ? "commentary-new" : "")}>
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
-              <div><strong>{event.overNumber - 1}.{event.ballInOver} · {event.commentary || (event.wicket ? "Wicket" : event.label + " run(s)")}</strong><small>{event.striker} · {event.bowler}{event.playerOut ? " · " + event.playerOut + " out" : ""}</small></div>
+              <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} · {event.bowler}{event.playerOut ? " · " + event.playerOut + " out" : ""}</small></div>
             </article>)}
-            {!commentary.length && <div className="empty-inline">Commentary will appear as the scorer enters deliveries.</div>}
+            {feedLoading && !commentary.length && <p role="status">Loading deliveries…</p>}
+            {!!commentary.length && !highlights.length && <button className="button button-soft" onClick={() => { setQuery(""); setOver(""); setFilter("All"); }}>
+              No matching deliveries. Clear filters
+            </button>}
+            {!feedLoading && !feedError && !commentary.length && <div className="empty-inline">Commentary will appear as the scorer enters deliveries.</div>}
           </div>
         </section>
         <section className="surface-panel">

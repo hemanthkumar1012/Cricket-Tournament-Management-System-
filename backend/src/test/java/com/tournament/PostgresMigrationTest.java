@@ -1,0 +1,50 @@
+package com.tournament;
+
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.UUID;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@EnabledIfEnvironmentVariable(named = "CRICPULSE_TEST_PG_PORT", matches = "[0-9]{1,5}")
+class PostgresMigrationTest {
+    @Test
+    void migratesAnEmptyLocalSchemaOnlyOnce() throws Exception {
+        String url = "jdbc:postgresql://127.0.0.1:" + System.getenv("CRICPULSE_TEST_PG_PORT") + "/postgres";
+        String schema = "test_" + UUID.randomUUID().toString().replace("-", "");
+        String password = System.getenv("CRICPULSE_TEST_PG_PASSWORD");
+        Flyway flyway = Flyway.configure().dataSource(url, "tester", password)
+                .locations("classpath:db/postgresql").schemas(schema).load();
+        try (var connection = DriverManager.getConnection(url, "tester", password);
+             var sql = connection.createStatement()) {
+            assertEquals(4, flyway.migrate().migrationsExecuted);
+            assertEquals(0, flyway.migrate().migrationsExecuted);
+            flyway.validate();
+            sql.execute("SET search_path TO " + schema);
+            try (var check = sql.executeQuery("SELECT convalidated FROM pg_constraint "
+                    + "WHERE conrelid = 'ball_events'::regclass AND conname = 'ck_delivery_bounds'")) {
+                assertTrue(check.next());
+                assertFalse(check.getBoolean(1));
+            }
+            sql.execute("INSERT INTO teams (team_name, captain) VALUES ('Stars', 'Asha'), ('Kings', 'Ravi')");
+            sql.execute("INSERT INTO matches (team1_id, team2_id) VALUES (1, 2)");
+            try (var rows = sql.executeQuery("SELECT next_sequence, status, cup_name FROM matches")) {
+                assertTrue(rows.next());
+                assertEquals(1, rows.getLong(1));
+                assertEquals("SCHEDULED", rows.getString(2));
+                assertNull(rows.getString("cup_name"));
+            }
+            String draw = "INSERT INTO matches (team1_id, team2_id, cup_name, cup_slot, cup_attempt) "
+                    + "VALUES (1, 2, 'College Cup', 2, 1)";
+            sql.execute(draw);
+            assertEquals("23505", assertThrows(SQLException.class, () -> sql.execute(draw)).getSQLState());
+            assertEquals("23503", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE matches SET advanced_to = -1 WHERE cup_slot = 2")).getSQLState());
+            sql.execute("INSERT INTO matches (team1_id, team2_id, cup_name, cup_slot, cup_attempt) "
+                    + "VALUES (1, 2, 'College Cup', 2, 2)");
+        }
+    }
+}

@@ -22,6 +22,11 @@ public class TeamController {
     @PostMapping
     public TeamView createTeam(@Valid @RequestBody TeamRequest request) { return teams.create(request); }
 
+    @PostMapping("/{id}/players/batch")
+    public TeamView addSquad(@PathVariable Long id, @Valid @RequestBody SquadRequest request) {
+        return teams.addSquad(id, request);
+    }
+
     @PostMapping("/{id}/players")
     public PlayerView addPlayer(@PathVariable Long id, @Valid @RequestBody PlayerRequest request) {
         return teams.addPlayer(id, request);

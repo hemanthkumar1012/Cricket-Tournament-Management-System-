@@ -1,0 +1,80 @@
+-- Run on the development copy after import. Each query should return zero rows.
+SELECT m.id, m.next_sequence, MAX(b.sequence_number) AS last_delivery
+FROM cricpulse.matches m JOIN cricpulse.ball_events b ON b.match_id = m.id
+GROUP BY m.id HAVING m.next_sequence <= MAX(b.sequence_number);
+
+SELECT i.id, i.match_id
+FROM cricpulse.innings i LEFT JOIN cricpulse.ball_events b ON b.innings_id = i.id
+GROUP BY i.id
+HAVING i.runs <> COALESCE(SUM(b.runs_off_bat + b.extra_runs), 0)
+    OR i.extras <> COALESCE(SUM(b.extra_runs), 0)
+    OR i.wickets <> COUNT(*) FILTER (WHERE b.is_wicket)
+    OR i.legal_balls <> COUNT(*) FILTER (WHERE b.extra_type NOT IN ('WIDE', 'NO_BALL'))
+    OR BOOL_OR(i.match_id <> b.match_id);
+
+SELECT chase.id FROM cricpulse.innings chase
+LEFT JOIN cricpulse.innings first_innings
+  ON first_innings.match_id = chase.match_id AND first_innings.innings_number = 1
+WHERE chase.innings_number = 2
+  AND (first_innings.id IS NULL OR chase.target IS DISTINCT FROM first_innings.runs + 1);
+
+SELECT m.id FROM cricpulse.matches m
+LEFT JOIN cricpulse.matches next_match ON next_match.id = m.advanced_to
+WHERE m.advanced_to IS NOT NULL AND
+    (next_match.cup_name IS DISTINCT FROM m.cup_name OR
+     next_match.cup_slot IS DISTINCT FROM
+       CASE WHEN m.winner_id IS NULL THEN m.cup_slot ELSE m.cup_slot / 2 END);
+
+-- Flag invalid draw positions and partial cup metadata carried over during import.
+SELECT id FROM cricpulse.matches
+WHERE (cup_name IS NULL AND (cup_slot IS NOT NULL OR cup_attempt IS NOT NULL OR advanced_to IS NOT NULL))
+   OR (cup_name IS NOT NULL AND (btrim(cup_name) = '' OR cup_slot IS NULL OR cup_slot NOT BETWEEN 1 AND 15
+       OR cup_attempt IS NULL OR cup_attempt < 1 OR team1_id = team2_id));
+
+-- Replays keep their slot and both teams. A winner must appear in the next round.
+SELECT m.id FROM cricpulse.matches m JOIN cricpulse.matches n ON n.id = m.advanced_to
+WHERE m.status <> 'COMPLETED'
+   OR (m.winner_id IS NULL AND (n.cup_attempt IS DISTINCT FROM m.cup_attempt + 1
+       OR n.team1_id <> m.team1_id OR n.team2_id <> m.team2_id))
+   OR (m.winner_id IS NOT NULL AND (m.winner_id NOT IN (m.team1_id, m.team2_id)
+       OR m.winner_id NOT IN (n.team1_id, n.team2_id) OR n.cup_attempt IS DISTINCT FROM 1));
+
+-- Older innings may have no saved limit. Never infer historic squad sizes during import.
+SELECT id FROM cricpulse.innings WHERE wicket_limit IS NOT NULL
+AND (wicket_limit NOT BETWEEN 1 AND 10 OR wickets > wicket_limit);
+
+-- An imported innings must belong to the two sides in its fixture.
+SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON m.id = i.match_id
+WHERE i.batting_team_id = i.bowling_team_id
+   OR i.batting_team_id NOT IN (m.team1_id, m.team2_id)
+   OR i.bowling_team_id NOT IN (m.team1_id, m.team2_id)
+   OR i.innings_number NOT IN (1, 2);
+
+-- Player foreign keys alone cannot detect a player imported into the wrong squad.
+SELECT b.id FROM cricpulse.ball_events b
+JOIN cricpulse.innings i ON i.id = b.innings_id
+JOIN cricpulse.players s ON s.id = b.striker_id
+JOIN cricpulse.players n ON n.id = b.non_striker_id
+JOIN cricpulse.players p ON p.id = b.bowler_id
+WHERE b.striker_id = b.non_striker_id OR s.team_id <> i.batting_team_id
+   OR n.team_id <> i.batting_team_id OR p.team_id <> i.bowling_team_id
+   OR b.player_out_id NOT IN (b.striker_id, b.non_striker_id)
+   OR b.is_wicket <> (b.player_out_id IS NOT NULL)
+   OR b.is_wicket <> (b.dismissal_type IS NOT NULL);
+
+-- Reconstruct ball positions from legal deliveries. A correction can leave a sequence gap.
+WITH deliveries AS (
+    SELECT id, over_number, ball_in_over,
+           COUNT(*) FILTER (WHERE extra_type NOT IN ('WIDE', 'NO_BALL')) OVER (
+               PARTITION BY innings_id ORDER BY sequence_number
+               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+           ) AS legal_before
+    FROM cricpulse.ball_events
+)
+SELECT id FROM deliveries
+WHERE over_number <> legal_before / 6 + 1 OR ball_in_over <> legal_before % 6 + 1;
+
+SELECT id FROM cricpulse.ball_events
+WHERE runs_off_bat NOT BETWEEN 0 AND 6 OR extra_runs NOT BETWEEN 0 AND 100
+   OR over_number NOT BETWEEN 1 AND 50 OR ball_in_over NOT BETWEEN 1 AND 6
+   OR sequence_number <= 0;

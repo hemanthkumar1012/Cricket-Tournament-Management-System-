@@ -5,7 +5,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free
-    healthCheckPath: /api/teams
+    healthCheckPath: /api/ready
     autoDeploy: true
     envVars:
       - key: DATABASE_URL
@@ -23,4 +23,6 @@ services:
       - key: CORS_ORIGINS
         sync: false
       - key: DEMO_MODE
-        value: "true"
+        value: "false"
+      - key: SEED_DATA
+        value: "false"

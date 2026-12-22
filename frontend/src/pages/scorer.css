@@ -1,0 +1,45 @@
+dialog.wicket-modal {
+  margin: auto;
+  width: min(450px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  color: var(--cp-ink);
+}
+dialog.wicket-modal::backdrop { background: rgb(3 28 21 / 65%); }
+.wicket-modal form > label { display: grid; gap: 6px; margin-top: 16px; }
+.wicket-modal .modal-close { width: 44px; height: 44px; flex-shrink: 0; }
+.wicket-modal [role="alert"] { color: #9a1823; }
+
+.delivery-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px; font-size: 14px; }
+.delivery-summary strong { width: 100%; color: var(--cp-green); }
+.delivery-summary ol { display: flex; gap: 5px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.delivery-summary li { background: #e5f4e9; padding: 6px 9px; border-radius: 16px; font-weight: 800; }
+.delivery-summary li:last-child { color: white; background: #134732; }
+
+/* The shared modal styles set display explicitly, including on a closed dialog. */
+dialog.wicket-modal:not([open]) { display: none; }
+.scorer-console :is(select, input, .button, .extras-buttons button) { min-height: 44px; font-size: 14px; }
+.scorer-console :is(label, .setup-fields, .scoring-panel, .scoring-controls) { min-width: 0; }
+.scorer-console :is(h2, h3, p, .notice) { overflow-wrap: anywhere; }
+.scorer-console .scoring-players select:disabled { color: var(--cp-ink); opacity: 1; }
+.scorer-console .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 680px) {
+  .scorer-console :is(select, input) { font-size: 16px; max-width: 100%; }
+  .scorer-console .modal-actions .button { flex: 1 0 auto; }
+}
+.scorer-console .wicket-modal form > p {font-size:14px;line-height:1.5;margin:12px 0}
+.scorer-console .wicket-modal :is(input,select){width:100%;padding:9px;border:1px solid #b3c8bd;border-radius:10px}
+.scorer-console .wicket-modal label {font-size:14px;color:var(--cp-ink)}
+.over-progress{width:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-weight:700}
+.over-progress div{display:flex;gap:4px}
+.over-progress i{height:12px;width:12px;border-radius:50%;border:1px solid #54766a}
+.over-progress i[data-bowled=true]{background:#1b7256}
+.scorer-console .scoring-topline p,.scorer-console .scoring-footer span{font-size:14px;color:#3a594b}
+.scorer-console .scoring-players label,.scorer-console .scoring-extras label{font-size:13px}
+@media(max-width:420px){
+ .over-progress div{order:3;width:100%}
+ .over-progress i{flex:1;height:7px;border-radius:6px}
+ .scorer-console .extras-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .scorer-console .wicket-action{grid-column:span 2}
+}
+.extras-preview { font-size: 14px; font-weight: 700; color: #184630; margin: 12px 0; }

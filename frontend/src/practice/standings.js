@@ -1,0 +1,56 @@
+export function standings(teams, matches) {
+  const rows = new Map(
+    teams.map((team) => [
+      team.id,
+      {
+        teamId: team.id,
+        team: team.name,
+        played: 0,
+        won: 0,
+        lost: 0,
+        tiedNoResult: 0,
+        points: 0,
+        scored: 0,
+        faced: 0,
+        conceded: 0,
+        bowled: 0,
+      },
+    ]),
+  );
+  for (const match of matches) {
+    if (match.cupName || match.status !== "ABANDONED") continue;
+    for (const side of [match.team1, match.team2]) {
+      const row = rows.get(side.id);
+      row.played++;
+      row.tiedNoResult++;
+      row.points++;
+    }
+  }
+  for (const match of matches.filter((m) => !m.cupName && m.status === "COMPLETED")) {
+    for (const innings of match.innings) {
+      const batting = rows.get(innings.battingTeam.id);
+      const bowling = rows.get(innings.bowlingTeam.id);
+      batting.played++;
+      if (!match.winner) {
+        batting.tiedNoResult++;
+        batting.points++;
+      } else if (match.winner.id === batting.teamId) {
+        batting.won++;
+        batting.points += 2;
+      } else batting.lost++;
+      const balls =
+        innings.wickets >= innings.wicketLimit ? match.oversPerInnings * 6 : innings.legalBalls;
+      batting.scored += innings.runs;
+      batting.faced += balls;
+      bowling.conceded += innings.runs;
+      bowling.bowled += balls;
+    }
+  }
+  const rate = (runs, balls) => (balls ? (runs * 6) / balls : 0);
+  return Array.from(rows.values(), (row) => ({
+    ...row,
+    netRunRate: Math.round((rate(row.scored, row.faced) - rate(row.conceded, row.bowled)) * 1000) / 1000,
+  })).sort(
+    (a, b) => b.points - a.points || b.netRunRate - a.netRunRate || b.won - a.won || a.team.toLowerCase().localeCompare(b.team.toLowerCase()) || a.teamId - b.teamId,
+  );
+}

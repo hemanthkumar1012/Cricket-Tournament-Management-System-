@@ -24,12 +24,16 @@ class ScoringEngineTest {
         ScoringEngine.Score score = engine.calculate(innings, events, 20, 10);
 
         assertEquals(6, score.runs());
+        assertEquals(List.of("Wd", "Nb+4"), score.lastBalls());
+        assertEquals(new ScoringEngine.OverScore(1, 6, 0, 0), score.overScores().getFirst());
+        assertEquals(java.util.Map.of(ExtraType.WIDE, 1, ExtraType.NO_BALL, 1), score.extrasByType());
         assertEquals(2, score.extras());
         assertEquals(0, score.legalBalls());
         assertEquals(0.0, score.currentRunRate());
         assertEquals(4, score.battingCard().get(0).runs());
         assertEquals(0, score.battingCard().get(0).balls());
         assertEquals(6, score.bowlingCard().get(0).runs());
+        assertEquals(0, score.bowlingCard().get(0).legalBalls());
     }
 
     @Test
@@ -46,6 +50,7 @@ class ScoringEngineTest {
         assertEquals(2, score.legalBalls());
         assertEquals(0, score.battingCard().get(0).runs());
         assertEquals("0.2", score.bowlingCard().get(0).overs());
+        assertEquals(2, score.bowlingCard().get(0).legalBalls());
         assertEquals(0, score.bowlingCard().get(0).runs());
     }
 
@@ -148,6 +153,8 @@ class ScoringEngineTest {
         assertEquals("Batting XI won by 12 runs", byRuns.result());
         assertEquals(chasing, byWickets.winner());
         assertEquals("Chasing XI won by 7 wickets", byWickets.result());
+        assertEquals("Batting XI won by 1 run", engine.calculateMatchResult(batting, 5, chasing, 4, 3).result());
+        assertEquals("Chasing XI won by 1 wicket", engine.calculateMatchResult(batting, 5, chasing, 6, 1).result());
         assertNull(tied.winner());
         assertEquals("Match tied", tied.result());
     }
@@ -173,6 +180,36 @@ class ScoringEngineTest {
     void oversUseBallRemaindersNotDecimalFractions() {
         assertEquals("14.3", ScoringEngine.overs(87));
         assertEquals("15.0", ScoringEngine.overs(90));
+    }
+
+    @Test
+    void aWideOrNoBallSpoilsAMaidenButByesDoNot() {
+        for (ExtraType type : List.of(ExtraType.WIDE, ExtraType.NO_BALL, ExtraType.BYE)) {
+            Innings innings = innings(1, null);
+            List<BallEvent> events = new ArrayList<>();
+            events.add(ball(innings, 1, 0, type, 1, false));
+            int deliveries = ScoringEngine.isLegal(type) ? 6 : 7;
+            for (int i = 2; i <= deliveries; i++) {
+                BallEvent dot = ball(innings, i, 0, ExtraType.NONE, 0, false);
+                dot.setOverNumber(1);
+                events.add(dot);
+            }
+            var figures = engine.calculate(innings, events, 20, 10).bowlingCard().getFirst();
+            assertEquals(type == ExtraType.BYE ? 1 : 0, figures.maidens(), type.name());
+        }
+    }
+
+    @Test
+    void bothOpenersAppearEvenBeforeTheFirstBall() {
+        Innings first = innings(1, null);
+        first.setCurrentStriker(striker);
+        first.setCurrentNonStriker(nonStriker);
+        var card = engine.calculate(first, List.of(), 1, 10).battingCard();
+        assertEquals(2, card.size());
+        assertTrue(card.getFirst().onStrike());
+        assertEquals(0, card.getLast().balls());
+        var finished = engine.calculate(first, List.of(ball(first, 1, 0, ExtraType.NONE, 0, true)), 1, 1);
+        assertFalse(finished.battingCard().getFirst().onStrike());
     }
 
     private Innings innings(int number, Integer target) {

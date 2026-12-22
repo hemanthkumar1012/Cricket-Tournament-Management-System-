@@ -4,7 +4,8 @@ export function teamName(team) {
 
 export function scoreFor(match, team) {
   if (team?.id == null) return null;
-  return match.innings?.find((innings) => innings.battingTeam?.id === team.id) ?? null;
+  return match.innings?.find(innings => innings.battingTeam?.id === team.id &&
+    !(match.status === "INNINGS_BREAK" && innings.number === 2)) ?? null;
 }
 
 export function isLive(match) {
@@ -30,19 +31,29 @@ export function matchGroups(matches) {
     .filter((m) => m.status === "SCHEDULED")
     .sort((a, b) => byDate(a, b, false));
   const results = matches
-    .filter((m) => m.status === "COMPLETED")
+    .filter((m) => ["COMPLETED", "ABANDONED"].includes(m.status))
     .sort((a, b) => byDate(a, b, true));
   return { live, upcoming, results };
 }
 
 export function matchesSearch(match, query) {
   const term = query.trim().toLowerCase();
+  if (/^#\d+$/.test(term)) return String(match.id) === term.slice(1);
   return [
     match.team1?.shortName,
     match.team2?.shortName,
     teamName(match.team1),
     teamName(match.team2),
     match.venue,
+    match.cupName,
     "#" + match.id,
   ].some((value) => value?.toLowerCase().includes(term));
+}
+
+export function fixtureDay(match) {
+  const time = startTime(match);
+  if (time == null) return "";
+  const date = new Date(time);
+  const pad = number => String(number).padStart(2, "0");
+  return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-");
 }
