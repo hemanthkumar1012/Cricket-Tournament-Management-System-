@@ -1,0 +1,36 @@
+import React from "react";
+
+export default function Partnerships({ innings }) {
+  const stands = innings.partnerships;
+  if (!stands?.length) return null;
+
+  const best = Math.max(...stands.map(stand => stand.runs));
+  return (
+    <section className="stands" aria-label="Batting partnerships">
+      <header>
+        <h3>Partnerships</h3>
+        <span>Innings {innings.number}</span>
+      </header>
+      <ol>
+        {stands.map(({ first, second, runs, balls, broken }, index) => (
+          <li key={index}>
+            <div className="stand-pair">
+              <strong>{first} &amp; {second}</strong>
+              <span>
+                {broken ? "Wicket " + (index + 1) : innings.completed ? "Unbroken" : "Batting"}
+                {best > 0 && runs === best && stands.length > 1 && " · Highest stand"}
+              </span>
+            </div>
+            <div className="stand-meter" aria-hidden="true">
+              <i style={{ width: best ? (runs / best) * 100 + "%" : "0%" }} />
+            </div>
+            <div className="stand-total">
+              <strong>{runs} {runs === 1 ? "run" : "runs"}</strong>
+              <span>{balls} {balls === 1 ? "ball" : "balls"}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
