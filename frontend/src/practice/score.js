@@ -151,7 +151,7 @@ export function deliver(match, ball) {
   const charged = ["BYE", "LEG_BYE"].includes(extraType) ? 0 : total;
   const event = {
     ...ball,
-    sequence: match.events.length + 1,
+    sequence: ball.sequence ?? match.nextSequence ?? match.events.length + 1,
     overNumber: Math.floor(inn.legalBalls / 6) + 1,
     ballInOver: (inn.legalBalls % 6) + 1,
     striker: striker.player,

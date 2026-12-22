@@ -277,7 +277,7 @@ export function practiceApi(storage, personal = false) {
       return update(id, (m) => begin(m, body));
     },
     async recordBall(id, body, expected) {
-      return score(id, expected, (m) => deliver(m, body));
+      return score(id, expected, (m) => deliver(m, { ...body, sequence: m.nextSequence ?? m.events.length + 1 }));
     },
     async undoLastBall(id, expected) {
       return score(id, expected, undo);

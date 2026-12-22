@@ -205,3 +205,12 @@ it("isolates temporary match data from changes made by the caller", async () => 
   match.innings.pop();
   expect((await api.match(4)).innings).toHaveLength(2);
 });
+
+it("never reuses a withdrawn delivery number in local commentary", async () => {
+  const api = practiceApi();
+  const before = await api.match(4);
+  const undone = await api.undoLastBall(4);
+  const ball = before.events.at(-1);
+  await api.recordBall(4, ball);
+  expect((await api.commentary(4, 2)).events[0].sequence).toBe(undone.nextSequence);
+});
