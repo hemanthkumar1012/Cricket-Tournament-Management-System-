@@ -175,3 +175,11 @@ it("keeps the last saved squad when storage is full", async () => {
 it("does not mix both commentary feeds for an invalid innings", async () => {
   await expect(practiceApi().commentary(4, 3)).rejects.toThrow("innings");
 });
+
+it("rejects unknown toss decisions before committing a practice fixture", async () => {
+  const api = practiceApi();
+  const match = (await api.matches()).find(m => m.status === "SCHEDULED");
+  await expect(api.saveToss(match.id, { winnerTeamId: match.team1.id, decision: "FIELD" }))
+    .rejects.toThrow("bat or bowl");
+  expect(await api.match(match.id)).not.toHaveProperty("tossDecision");
+});

@@ -259,6 +259,7 @@ export function practiceApi(storage, personal = false) {
     async saveToss(id, body) {
       return update(id, (m) => {
         if (m.status !== "SCHEDULED") throw new Error("The match has already started.");
+        if (!["BAT", "BOWL"].includes(body.decision)) throw new Error("Choose whether to bat or bowl.");
         m.tossWinner = find([m.team1, m.team2], body.winnerTeamId);
         m.tossDecision = body.decision;
       });
