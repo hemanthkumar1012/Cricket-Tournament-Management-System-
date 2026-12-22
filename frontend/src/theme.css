@@ -540,7 +540,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .extras-buttons button { min-height: 43px; border: 1px solid #e2e9df; border-radius: 11px; color: #526355; background: #f9fbf8; font-size: 10px; font-weight: 950; }
 .extras-buttons button:hover { border-color: #b7ccb3; background: #eef6e9; }
 .extras-buttons .wicket-action { color: #a3433c; border-color: #f0d7d2; background: #fff5f3; }
-.scoring-extras { display: grid; grid-template-columns: .8fr .9fr 1.6fr; gap: 10px; padding: 15px; border: 1px solid #eaf0e7; border-radius: 14px; background: #fbfcf9; }
+.scoring-extras { display: grid; align-items: end; grid-template-columns: .8fr .9fr 1.6fr; gap: 10px; padding: 15px; border: 1px solid #eaf0e7; border-radius: 14px; background: #fbfcf9; }
 .scoring-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 15px; color: #9aa49a; font-size: 8px; }
 .wicket-modal { width: min(450px,100%); padding: 21px; border: 1px solid rgba(255,255,255,.4); border-radius: 20px; background: #fff; box-shadow: 0 30px 90px rgba(0,0,0,.2); }
 .wicket-modal > label { margin-top: 16px; }
@@ -637,7 +637,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .scoring-controls { padding: 16px; }
   .run-buttons { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
   .run-buttons button { min-height: 55px; }
-  .extras-buttons { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .extras-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .extras-buttons .wicket-action { grid-column: 1 / -1; }
   .scoring-extras { grid-template-columns: 1fr; padding: 12px; }
   .scoring-footer { align-items: flex-start; flex-direction: column; }

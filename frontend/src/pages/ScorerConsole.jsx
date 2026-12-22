@@ -247,11 +247,13 @@ function ScoringSession({ id, isAdmin }) {
           <label>Bowler<select disabled={saving || Boolean(current?.bowlerId)} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Select bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
         </div>
         <div className="scoring-controls">
-          <div className="control-heading"><span>RUNS OFF THE BAT</span><small>Tap once per delivery</small></div>
-          <button type="button" className="button button-soft" aria-pressed={shortcuts}
-            onClick={() => setShortcuts(value => !value)}>
-            Run keys 0–4 and 6 · {shortcuts ? "On" : "Off"}
-          </button>
+          <div className="control-heading">
+            <span>RUNS OFF THE BAT</span>
+            <button type="button" className="button button-soft" aria-pressed={shortcuts}
+              onClick={() => setShortcuts(value => !value)}>
+              Run keys 0–4 and 6 · {shortcuts ? "On" : "Off"}
+            </button>
+          </div>
           <div className="run-buttons">{[0, 1, 2, 3, 4, 6].map((runs) => <button key={runs} disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(runs)} className={runs === 4 || runs === 6 ? "boundary" : ""}>{runs}</button>)}</div>
           <div className="control-heading"><span>EXTRAS & WICKETS</span><small>One scoring action per ball</small></div>
           <div className="extras-buttons">
