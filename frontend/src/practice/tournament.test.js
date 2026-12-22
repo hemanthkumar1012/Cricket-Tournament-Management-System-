@@ -171,3 +171,7 @@ it("keeps the last saved squad when storage is full", async () => {
   await expect(api.createTeam({ name: "Hill XI", captain: "Uma" })).rejects.toThrow("storage");
   expect(await api.teams()).toEqual([]);
 });
+
+it("does not mix both commentary feeds for an invalid innings", async () => {
+  await expect(practiceApi().commentary(4, 3)).rejects.toThrow("innings");
+});

@@ -202,6 +202,7 @@ export function practiceApi(storage, personal = false) {
       return standings(teams, matches);
     },
     async commentary(id, innings) {
+      if (innings != null && ![1, 2].includes(innings)) throw new Error("Choose innings 1 or 2.");
       const {events,openers} = find(read().matches, id);
       const split = openers[1]?.offset ?? events.length;
       const selected = innings === 1 ? events.slice(0, split) : innings === 2 ? events.slice(split) : events;

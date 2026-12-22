@@ -191,6 +191,7 @@ class SecurityIntegrationTest {
         mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isConflict());
         mockMvc.perform(delete(path + "/balls/last?expected=1")).andExpect(status().isConflict());
+        mockMvc.perform(get(path + "/commentary?innings=3")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?innings=1")).andExpect(jsonPath("$.events.length()").value(1));
         mockMvc.perform(get(path + "/commentary?innings=2")).andExpect(jsonPath("$.events.length()").value(0));
         mockMvc.perform(delete(path + "/balls/last?expected=2")).andExpect(status().isOk())

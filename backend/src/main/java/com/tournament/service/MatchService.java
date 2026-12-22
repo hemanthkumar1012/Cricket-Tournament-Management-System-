@@ -317,6 +317,9 @@ public class MatchService {
     @Transactional(readOnly = true)
     public CommentaryView commentary(Long matchId, Integer number) {
         requireMatch(matchId);
+        if (number != null && (number < 1 || number > 2)) {
+            throw new IllegalArgumentException("Choose innings 1 or 2.");
+        }
         List<BallEvent> all = number == null ? balls.findTop100ByMatchIdOrderBySequenceDesc(matchId)
                 : balls.findTop100ByMatchIdAndInnings_NumberOrderBySequenceDesc(matchId, number);
         return new CommentaryView(all.stream().map(this::ballView).toList());
