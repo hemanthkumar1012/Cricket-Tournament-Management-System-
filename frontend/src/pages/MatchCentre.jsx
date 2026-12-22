@@ -83,16 +83,19 @@ export default function MatchCentre() {
     stream.onopen = () => { if (active) { failures = 0; setConnection("Connected"); } };
     const eventNames = ["snapshot", "ball", "wicket", "over_complete", "innings_complete", "match_complete", "undo"];
     const onUpdate = (event) => {
-      const request = ++revision;
+      if (!active) return;
       try {
         const updated = JSON.parse(event.data);
+        if (String(updated?.id) !== id || !Array.isArray(updated.innings)) throw new Error();
         if (active) {
+          revision++;
           apply(updated);
           setConnection("Connected");
         }
 
       } catch (err) {
-        if (active && request === revision) setError(err.message || "A live update could not be read");
+        setError("Could not read the live score. Checking the match again.");
+        load();
       }
     };
     eventNames.forEach((name) => stream.addEventListener(name, onUpdate));
