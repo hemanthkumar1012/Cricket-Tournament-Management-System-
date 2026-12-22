@@ -77,3 +77,10 @@
 .print-innings { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .print-innings textarea { width: 100%; padding: 12px; font-size: 16px; }
 .extras-detail { font-size: 14px; line-height: 1.7; color: #184639; }
+
+.over-chart { background: white; color: #134432; border: 1px solid var(--cp-line); padding: 0 18px; border-radius: 18px; }
+.over-chart summary { cursor: pointer; font-size: 16px; font-weight: 800; padding-block: 16px; }
+.over-chart ol { padding: 0; max-height: 320px; overflow: auto; }
+.over-chart li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding-block: 9px; font-size: 13px; }
+.over-chart li span + span { background: #ebf3ef; border-radius: 10px; }
+.over-chart i { display: block; height: 12px; border-radius: 10px; background: #157253; }

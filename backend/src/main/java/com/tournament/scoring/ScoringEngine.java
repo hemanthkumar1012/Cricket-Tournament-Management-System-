@@ -13,11 +13,13 @@ public class ScoringEngine {
 
     public record MatchResult(Team winner, String result) {}
 
+    public record OverScore(int number, int runs, int wickets, int legalBalls) {}
+
     public record Score(int runs, int wickets, int extras, int legalBalls, boolean completed,
                         double currentRunRate, Double requiredRunRate, Integer runsNeeded,
                         Integer ballsLeft, int partnershipRuns, int partnershipBalls,
                         List<BattingLine> battingCard, List<BowlingLine> bowlingCard,
-                        List<FallOfWicket> fallOfWickets, List<String> lastBalls, Map<ExtraType, Integer> extrasByType) {}
+                        List<FallOfWicket> fallOfWickets, List<String> lastBalls, Map<ExtraType, Integer> extrasByType, List<OverScore> overScores) {}
 
     private static final class Batter {
         final Player player;
@@ -46,6 +48,7 @@ public class ScoringEngine {
 
     public Score calculate(Innings innings, List<BallEvent> events, int oversLimit, int wicketsLimit) {
         int runs = 0, wickets = 0, extras = 0, legalBalls = 0;
+        List<OverScore> overScores = new ArrayList<>();
         Map<ExtraType, Integer> extrasByType = new EnumMap<>(ExtraType.class);
         int partnershipRuns = 0, partnershipBalls = 0;
         Map<Long, Batter> batters = new LinkedHashMap<>();
@@ -60,6 +63,12 @@ public class ScoringEngine {
             if (event.getExtraRuns() > 0) extrasByType.merge(event.getExtraType(), event.getExtraRuns(), Integer::sum);
             boolean legal = event.getExtraType() != ExtraType.WIDE && event.getExtraType() != ExtraType.NO_BALL;
             if (legal) legalBalls++;
+            int number = event.getOverNumber();
+            if (overScores.isEmpty() || overScores.getLast().number() != number)
+                overScores.add(new OverScore(number, 0, 0, 0));
+            OverScore current = overScores.getLast();
+            overScores.set(overScores.size() - 1, new OverScore(number, current.runs() + total,
+                    current.wickets() + (event.isWicket() ? 1 : 0), current.legalBalls() + (legal ? 1 : 0)));
 
             Batter striker = batters.computeIfAbsent(event.getStriker().getId(), id -> new Batter(event.getStriker()));
             Player partner = event.getNonStriker();
@@ -137,7 +146,7 @@ public class ScoringEngine {
                 .toList();
 
         return new Score(runs, wickets, extras, legalBalls, completed, crr, rrr, runsNeeded, ballsLeft,
-                partnershipRuns, partnershipBalls, battingCard, bowlingCard, fallOfWickets, List.copyOf(lastBalls), Map.copyOf(extrasByType));
+                partnershipRuns, partnershipBalls, battingCard, bowlingCard, fallOfWickets, List.copyOf(lastBalls), Map.copyOf(extrasByType), List.copyOf(overScores));
     }
 
     public static boolean isLegal(ExtraType type) {

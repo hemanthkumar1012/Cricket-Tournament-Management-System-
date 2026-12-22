@@ -493,7 +493,7 @@ public class MatchService {
                 inn.getCurrentNonStriker() == null ? null : inn.getCurrentNonStriker().getName(),
                 inn.getCurrentBowler() == null ? null : inn.getCurrentBowler().getId(),
                 inn.getCurrentBowler() == null ? null : inn.getCurrentBowler().getName(),
-                score.completed(), inn.getTarget(), previousBowler, score.extrasByType());
+                score.completed(), inn.getTarget(), previousBowler, score.extrasByType(), score.overScores());
     }
 
     private BallView ballView(BallEvent event) {

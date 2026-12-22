@@ -169,6 +169,14 @@ export default function MatchCentre() {
         <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>
       </div>}
       {current && <RunBreakdown innings={current} />}
+      {!!current?.overScores?.length && <details className="over-chart">
+        <summary>Runs per over · Innings {current.number}</summary>
+        <ol>{current.overScores.map(over => <li key={over.number}>
+          <span>Over {over.number}</span>
+          <span aria-hidden="true"><i style={{ width: 100 * over.runs / Math.max(1, ...current.overScores.map(o => o.runs)) + "%" }} /></span>
+          <b>{over.runs}/{over.wickets} · {over.legalBalls} of 6 balls</b>
+        </li>)}</ol>
+      </details>}
 
       {current && <div className="match-data-grid">
         <section className="surface-panel">
