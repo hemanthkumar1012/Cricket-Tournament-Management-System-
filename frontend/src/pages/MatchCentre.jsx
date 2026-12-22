@@ -20,6 +20,7 @@ export default function MatchCentre() {
   const { id } = useParams();
   const { isAdmin } = useAuth();
   const [match, setMatch] = useState(null);
+  const [query, setQuery] = useState("");
   const [over, setOver] = useState("");
   const [filter, setFilter] = useState("All");
   const [commentary, setCommentary] = useState([]);
@@ -128,12 +129,14 @@ export default function MatchCentre() {
     return () => { active = false; };
   }, [id, current?.number, match?.nextSequence, retry]);
 
-  useEffect(() => { setOver(""); setFilter("All"); setCommentary([]); }, [id, current?.number]);
+  useEffect(() => { setQuery(""); setOver(""); setFilter("All"); setCommentary([]); }, [id, current?.number]);
 
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error">{error}</div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
   const highlights = commentary.filter(event => {
+    if (query.trim() && ![event.striker, event.bowler, event.playerOut, event.commentary]
+      .some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))) return false;
     if (over && String(event.overNumber) !== over) return false;
     if (filter === "Wickets") return event.wicket;
     if (filter === "Boundaries") return [4, 6].includes(event.runsOffBat);
@@ -180,6 +183,7 @@ export default function MatchCentre() {
         <p>Most runs in an over · {Math.max(...current.overScores.map(o => o.runs))} (including extras)</p>
         <ol tabIndex={0} aria-label="Over scores">{current.overScores.map(over => <li key={over.number}>
           <button disabled={!commentary.some(ball => ball.overNumber === over.number)} aria-label={"Review over " + over.number} onClick={() => {
+            setQuery("");
             setFilter("All");
             setOver(String(over.number));
             document.getElementById("review-over")?.focus();
@@ -218,6 +222,8 @@ export default function MatchCentre() {
           <div className="panel-heading"><div><span className="section-kicker">BALL-BY-BALL</span><h3>Commentary {current && "· Innings " + current.number}</h3></div><span className="panel-step">LATEST FIRST</span></div>
           {feedError && <p role="alert">Could not refresh commentary. <button className="button button-soft" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
           {!!commentary.length && <div className="highlight-filter" role="group" aria-label="Filter recent deliveries">
+            <input type="search" className="directory-search" aria-label="Search recent commentary"
+              placeholder="Player or comment" value={query} onChange={event => setQuery(event.target.value)} />
             <select id="review-over" className="button button-soft" aria-label="Review deliveries by over" value={over}
               onChange={event => setOver(event.target.value)}>
               <option value="">All recent overs</option>
@@ -234,7 +240,7 @@ export default function MatchCentre() {
               <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} · {event.bowler}{event.playerOut ? " · " + event.playerOut + " out" : ""}</small></div>
             </article>)}
             {feedLoading && !commentary.length && <p role="status">Loading deliveries…</p>}
-            {!!commentary.length && !highlights.length && <button className="button button-soft" onClick={() => { setOver(""); setFilter("All"); }}>
+            {!!commentary.length && !highlights.length && <button className="button button-soft" onClick={() => { setQuery(""); setOver(""); setFilter("All"); }}>
               No matching deliveries. Clear filters
             </button>}
             {!feedLoading && !feedError && !commentary.length && <div className="empty-inline">Commentary will appear as the scorer enters deliveries.</div>}
