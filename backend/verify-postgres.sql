@@ -73,3 +73,8 @@ WITH deliveries AS (
 )
 SELECT id FROM deliveries
 WHERE over_number <> legal_before / 6 + 1 OR ball_in_over <> legal_before % 6 + 1;
+
+SELECT id FROM cricpulse.ball_events
+WHERE runs_off_bat NOT BETWEEN 0 AND 6 OR extra_runs NOT BETWEEN 0 AND 100
+   OR over_number NOT BETWEEN 1 AND 50 OR ball_in_over NOT BETWEEN 1 AND 6
+   OR sequence_number <= 0;

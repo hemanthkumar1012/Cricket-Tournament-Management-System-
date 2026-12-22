@@ -37,3 +37,7 @@ MySQL V5 and PostgreSQL V3 save the wicket limit at the start of each innings. E
 ### Delivery order
 
 Check an innings with a wide, a no-ball and a correction. The next legal ball must keep its original position after either extra. Missing sequence numbers after undo are valid. If the position check returns rows, compare the ordered source events before retrying the import. Do not renumber events as clients use those IDs to reconnect.
+
+### PostgreSQL V4
+
+The delivery check applies to new writes without scanning existing events. Review the bounds query on the isolated copy before validating the constraint. Stop the rehearsal if it reports a row. Preserve the source extract and restore the development snapshot from before V4. The default MySQL profile continues to use its own migration history and API validation.

@@ -20,10 +20,15 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(3, flyway.migrate().migrationsExecuted);
+            assertEquals(4, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
+            try (var check = sql.executeQuery("SELECT convalidated FROM pg_constraint "
+                    + "WHERE conrelid = 'ball_events'::regclass AND conname = 'ck_delivery_bounds'")) {
+                assertTrue(check.next());
+                assertFalse(check.getBoolean(1));
+            }
             sql.execute("INSERT INTO teams (team_name, captain) VALUES ('Stars', 'Asha'), ('Kings', 'Ravi')");
             sql.execute("INSERT INTO matches (team1_id, team2_id) VALUES (1, 2)");
             try (var rows = sql.executeQuery("SELECT next_sequence, status, cup_name FROM matches")) {
