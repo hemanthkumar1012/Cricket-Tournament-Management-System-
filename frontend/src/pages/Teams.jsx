@@ -15,6 +15,7 @@ export default function Teams() {
   const [failed, setFailed] = useState(false);
   const [form, setForm] = useState({ name: "", shortName: "", captain: "" });
   const [roleFilter, setRoleFilter] = useState("");
+  const [feedback, setFeedback] = useState({});
   const [playerForms, setPlayerForms] = useState({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -49,13 +50,15 @@ export default function Teams() {
   const addPlayer = async (event, teamId) => {
     event.preventDefault();
     const formValue = playerForms[teamId] || { name: "", role: "BATTER" };
-    if (!formValue.name.trim()) return;
+    const report = message => setFeedback(previous => ({ ...previous, [teamId]: message }));
+    if (!formValue.name.trim()) return report("Enter the player’s name.");
+    report("");
     setSaving(true); setError(""); setNotice("");
     try {
       await api.addPlayer(teamId, { name: formValue.name.trim(), role: formValue.role });
       setPlayerForms((current) => ({ ...current, [teamId]: { name: "", role: "BATTER" } }));
-      setNotice("Player added to squad."); await load();
-    } catch (err) { setError(err.message || "Unable to add player"); }
+      report(formValue.name.trim() + " joined the squad."); await load();
+    } catch (err) { report(err.message || "Could not add the player."); }
     finally { setSaving(false); }
   };
 
@@ -103,11 +106,12 @@ export default function Teams() {
             </div>
             {isAdmin && <form className="player-form" onSubmit={(event) => addPlayer(event, team.id)}>
               <label className="sr-only" htmlFor={"player-" + team.id}>Player name</label>
-              <input id={"player-" + team.id} required maxLength="120" placeholder="New player name" value={(playerForms[team.id]?.name) || ""} onChange={(e) => changePlayer(team.id, "name", e.target.value)} />
+              <input disabled={saving} id={"player-" + team.id} required maxLength="120" placeholder="New player name" value={(playerForms[team.id]?.name) || ""} onChange={(e) => changePlayer(team.id, "name", e.target.value)} />
               <label className="sr-only" htmlFor={"role-" + team.id}>Player role</label>
-              <select id={"role-" + team.id} value={(playerForms[team.id]?.role) || "BATTER"} onChange={(e) => changePlayer(team.id, "role", e.target.value)}>{roles.map((role) => <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}</select>
+              <select disabled={saving} id={"role-" + team.id} value={(playerForms[team.id]?.role) || "BATTER"} onChange={(e) => changePlayer(team.id, "role", e.target.value)}>{roles.map((role) => <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}</select>
               <button disabled={saving} aria-label={"Add player to " + team.name}>＋</button>
             </form>}
+            <div role="status">{feedback[team.id]}</div>
             {isAdmin && <SquadEntry team={team} onSaved={updated =>
               setTeams(rows => rows.map(row => row.id === updated.id ? updated : row))} />}
           </article>
