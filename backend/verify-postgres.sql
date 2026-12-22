@@ -42,3 +42,22 @@ WHERE m.status <> 'COMPLETED'
 -- Older innings may have no saved limit. Never infer historic squad sizes during import.
 SELECT id FROM cricpulse.innings WHERE wicket_limit IS NOT NULL
 AND (wicket_limit NOT BETWEEN 1 AND 10 OR wickets > wicket_limit);
+
+-- An imported innings must belong to the two sides in its fixture.
+SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON m.id = i.match_id
+WHERE i.batting_team_id = i.bowling_team_id
+   OR i.batting_team_id NOT IN (m.team1_id, m.team2_id)
+   OR i.bowling_team_id NOT IN (m.team1_id, m.team2_id)
+   OR i.innings_number NOT IN (1, 2);
+
+-- Player foreign keys alone cannot detect a player imported into the wrong squad.
+SELECT b.id FROM cricpulse.ball_events b
+JOIN cricpulse.innings i ON i.id = b.innings_id
+JOIN cricpulse.players s ON s.id = b.striker_id
+JOIN cricpulse.players n ON n.id = b.non_striker_id
+JOIN cricpulse.players p ON p.id = b.bowler_id
+WHERE b.striker_id = b.non_striker_id OR s.team_id <> i.batting_team_id
+   OR n.team_id <> i.batting_team_id OR p.team_id <> i.bowling_team_id
+   OR b.player_out_id NOT IN (b.striker_id, b.non_striker_id)
+   OR b.is_wicket <> (b.player_out_id IS NOT NULL)
+   OR b.is_wicket <> (b.dismissal_type IS NOT NULL);
