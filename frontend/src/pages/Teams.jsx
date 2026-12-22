@@ -13,6 +13,7 @@ export default function Teams() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [form, setForm] = useState({ name: "", shortName: "", captain: "" });
+  const [roleFilter, setRoleFilter] = useState("");
   const [playerForms, setPlayerForms] = useState({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -34,6 +35,7 @@ export default function Teams() {
       setForm({ name: "", shortName: "", captain: "" });
       setSearch("");
       setReady(false);
+      setRoleFilter("");
       setNotice("Team registered."); await load();
     } catch (err) { setError(err.message || "Unable to register team"); }
     finally { setSaving(false); }
@@ -57,7 +59,8 @@ export default function Teams() {
   };
 
   const term = search.trim().toLowerCase();
-  const visible = teams.filter(team => (!ready || team.players.length < 2) && [team.name, team.shortName, team.captain, ...(team.players || []).map(player => player.name)]
+  const byRole = team => team.players.filter(player => !roleFilter || player.role === roleFilter);
+  const visible = teams.filter(team => (!roleFilter || byRole(team).length) && (!ready || team.players.length < 2) && [team.name, team.shortName, team.captain, ...byRole(team).map(player => player.name)]
     .some(value => value?.toLowerCase().includes(term)));
 
   return (
@@ -80,6 +83,10 @@ export default function Teams() {
       <section className="content-section">
         <div className="section-heading"><div><span className="section-kicker">REGISTERED SIDES</span><h2>Tournament roster</h2><p>Squads are used for opening batters, bowling changes and wicket replacements.</p></div></div>
         <input className="directory-search" type="search" aria-label="Search squads" placeholder="Team, captain or player" value={search} onChange={e=>setSearch(e.target.value)} />
+        <select className="directory-search" aria-label="Player role filter" value={roleFilter} onChange={e => setRoleFilter(e.target.value)}>
+          <option value="">All roles</option>
+          {roles.map(role => <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}
+        </select>
         <button className="button button-soft" aria-pressed={ready} onClick={() => setReady(!ready)}>
           {ready ? "Show all squads" : "Show squads with fewer than two players"}
         </button>
@@ -89,7 +96,7 @@ export default function Teams() {
             <div className="team-panel-top"><span className="team-number">{String(teams.indexOf(team) + 1).padStart(2, "0")}</span><span className="count-pill">{team.players?.length || 0} players</span></div>
             <h3>{team.name}</h3><p>Captain · {team.captain}</p>
             {team.players.length < 2 && <p>Needs {2 - team.players.length} more {team.players.length ? "player" : "players"} to start.</p>}
-            <div className="squad-list">{(team.players || []).map((player) => <div key={player.id}><span>{player.name}</span><small>{player.role.replaceAll("_", " ")}</small></div>)}
+            <div className="squad-list">{byRole(team).map((player) => <div key={player.id}><span>{player.name}</span><small>{player.role.replaceAll("_", " ")}</small></div>)}
               {!team.players?.length && <small>No players added to this squad yet.</small>}
             </div>
             {isAdmin && <form className="player-form" onSubmit={(event) => addPlayer(event, team.id)}>
