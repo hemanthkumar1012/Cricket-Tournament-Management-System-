@@ -708,3 +708,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .team-panel .player-form :is(input,select,button) { min-height: 44px; min-width: 0; }
 .team-panel .player-form button { min-width: 44px; }
 .team-panel [role=status] { font-size: 14px; font-weight: 700; }
+
+.squad-directory .team-panel > p, .squad-directory .count-pill {
+  font-size: 13px;
+  color: #395746;
+  line-height: 1.5;
+}
+.squad-directory .button.button-soft, .squad-directory .squad-entry button.button {
+  min-height: 44px;
+  font-size: 14px;
+  white-space: normal;
+  max-width: 100%;
+}
+.squad-directory .team-panel-top { margin-bottom: 10px; }
+.squad-directory .squad-entry summary:focus-visible { outline: 2px solid #196f54; }

@@ -69,8 +69,8 @@ export default function Teams() {
     .some(value => value?.toLowerCase().includes(term)));
 
   return (
-    <div className="page-stack">
-      <div className="page-intro"><div><span className="section-kicker">COMPETITION ROSTERS</span><h2>Teams & squads</h2><p>Manage the sides competing in this tournament and their registered players.</p></div><span className="count-pill">{teams.length} teams</span></div>
+    <div className="page-stack squad-directory">
+      <div className="page-intro"><div><span className="section-kicker">COMPETITION ROSTERS</span><h2>Teams & squads</h2><p>Manage the sides competing in this tournament and their registered players.</p></div><span className="count-pill">{teams.length} {teams.length === 1 ? "team" : "teams"}</span></div>
       {loading && <p role="status">Loading squads…</p>}
       {failed && <p role="alert">Could not refresh the squads. <button className="button button-soft" onClick={load} disabled={loading}>Retry</button></p>}
       {error && <div role="alert" className="notice notice-error">{error}</div>}
@@ -98,7 +98,7 @@ export default function Teams() {
         {teams.length > 0 && !visible.length && <p role="status">No squad matches these filters.</p>}
         {teams.length ? <div className="team-grid">{visible.map((team) => (
           <article className="team-panel" key={team.id}>
-            <div className="team-panel-top"><span className="team-number">{String(teams.indexOf(team) + 1).padStart(2, "0")}</span><span className="count-pill">{team.players?.length || 0} players</span></div>
+            <div className="team-panel-top"><span className="team-number">{String(teams.indexOf(team) + 1).padStart(2, "0")}</span><span className="count-pill">{team.players?.length || 0} {team.players?.length === 1 ? "player" : "players"}</span></div>
             <Link className="button button-soft" to={"/fixtures?team=" + team.id}>Team fixtures</Link>
             <h3>{team.name}</h3><p>Captain · {team.captain}</p>
             {team.players.length < 2 && <p>Needs {2 - team.players.length} more {team.players.length ? "player" : "players"} to start.</p>}
