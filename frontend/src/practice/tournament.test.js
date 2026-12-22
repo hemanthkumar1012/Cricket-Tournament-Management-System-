@@ -193,3 +193,8 @@ it("rolls back a mixed squad and assigns distinct IDs on retry", async () => {
   const saved = await api.addSquad(team.id, [ram, { name: "Uma", role: "BOWLER" }]);
   expect(saved.players.map(p => p.id)).toEqual([1, 2]);
 });
+
+it("normalises optional team details like the server", async () => {
+  const team = await practiceApi().createTeam({ name: " New XI ", captain: " Uma ", shortName: " " });
+  expect(team).toMatchObject({ name: "New XI", captain: "Uma", shortName: null });
+});

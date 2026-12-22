@@ -232,7 +232,8 @@ export function practiceApi(storage, personal = false) {
         if (!name || !body.captain.trim()) throw new Error("Enter the team and captain names.");
         if (teams.some((team) => team.name.toLowerCase() === name.toLowerCase()))
           throw new Error("This team is already registered.");
-        const team = { ...body, id: teams.length + 1, name, players: [] };
+        const team = { id: teams.length + 1, name, players: [],
+          captain: body.captain.trim(), shortName: body.shortName?.trim() || null };
         teams.push(team);
         return team;
       });

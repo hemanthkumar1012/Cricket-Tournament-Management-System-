@@ -33,6 +33,7 @@ export default function Teams() {
     event.preventDefault();
     setSaving(true); setError(""); setNotice("");
     try {
+      if (!form.name.trim() || !form.captain.trim()) throw new Error("Enter the team and captain names.");
       await api.createTeam(form);
       setForm({ name: "", shortName: "", captain: "" });
       setSearch("");
