@@ -43,3 +43,9 @@ Check an innings with a wide, a no-ball and a correction. The next legal ball mu
 The delivery check applies to new writes without scanning existing events. Review the bounds query on the isolated copy before validating the constraint. Stop the rehearsal if it reports a row. Preserve the source extract and restore the development snapshot from before V4. The default MySQL profile continues to use its own migration history and API validation.
 
 For a small development database, start with one idle connection and a maximum of four per application instance. Set POSTGRES_POOL_SIZE to fit the development connection budget. Leave room for migration and admin sessions. Requests wait up to ten seconds for a connection.
+
+### Render startup checks
+
+On an isolated service, set DATABASE_URL to the external JDBC address and supply DATABASE_USERNAME and DATABASE_PASSWORD through the service environment. Only select the postgres profile for a verified PostgreSQL development project. Keep JWT_SECRET and ADMIN_PASSWORD_HASH in the secret store and set CORS_ORIGINS to the exact frontend origin.
+
+Check that GET /api/ready returns HTTP 204 from the API host before opening the frontend. HTML from the frontend host is not a database readiness response. A refused database connection requires checking the database endpoint and network access before changing the service plan.
