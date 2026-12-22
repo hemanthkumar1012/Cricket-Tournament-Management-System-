@@ -1,6 +1,5 @@
 .player-stats {
-  max-width: 960px;
-  margin: auto;
+  min-width: 0;
 }
 .player-stats header,
 .rank-controls,
@@ -32,13 +31,15 @@
   margin: 0;
 }
 .rank-controls {
-  justify-content: space-between;
-  margin: 22px 0;
+  margin: 20px 0 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .rank-controls div {
-  flex-wrap: wrap;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: 100%;
+  gap: 6px;
 }
 .rank-controls button,
 .rank-controls select {
@@ -47,7 +48,7 @@
   color: var(--cp-ink);
   font-weight: 800;
   border-radius: 24px;
-  padding: 0 clamp(10px, 2vw, 22px);
+  padding: 6px 12px;
   min-height: 44px;
   font-size: 14px;
   max-width: 100%;
@@ -143,6 +144,7 @@
     line-height: 28px;
     font-size: 13px;
   }
+  .rank-controls > button,
   .rank-controls select,
   .rank-controls div {
     width: 100%;
@@ -156,4 +158,16 @@
   .player-stats details a {
     padding-inline: 12px;
   }
+}
+
+.league-content .rank-controls .directory-search { flex: 1 1 220px; margin: 0; max-width: none; min-width: 0; }
+.rank-controls select { min-width: 0; flex: 1 1 175px; }
+@media (max-width: 850px) {
+  .rank-controls div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .rank-controls select { flex-basis: 100%; }
+}
+@media (max-width: 375px) {
+  .rank-controls div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

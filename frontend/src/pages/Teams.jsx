@@ -87,19 +87,22 @@ export default function Teams() {
 
       <section className="content-section">
         <div className="section-heading"><div><span className="section-kicker">REGISTERED SIDES</span><h2>Tournament roster</h2><p>Squads are used for opening batters, bowling changes and wicket replacements.</p></div></div>
-        <input className="directory-search" type="search" aria-label="Search squads" placeholder="Team, captain or player" value={search} onChange={e=>setSearch(e.target.value)} />
-        <select className="directory-search" aria-label="Player role filter" value={roleFilter} onChange={e => setRoleFilter(e.target.value)}>
-          <option value="">All roles</option>
-          {roles.map(role => <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}
-        </select>
-        <button className="button button-soft" aria-pressed={ready} onClick={() => setReady(!ready)}>
-          {ready ? "Show all squads" : "Show squads with fewer than two players"}
-        </button>
+        <div className="directory-filters" role="group" aria-label="Squad filters">
+          <input className="directory-search" type="search" aria-label="Search squads" placeholder="Team, captain or player" value={search} onChange={e=>setSearch(e.target.value)} />
+          <select className="directory-search" aria-label="Player role filter" value={roleFilter} onChange={e => setRoleFilter(e.target.value)}>
+            <option value="">All roles</option>
+            {roles.map(role => <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}
+          </select>
+          <button className="button button-soft" aria-pressed={ready} onClick={() => setReady(!ready)}>
+            {ready ? "Show all squads" : "Fewer than two players"}
+          </button>
+        </div>
         {teams.length > 0 && !visible.length && <p role="status">No squad matches these filters.</p>}
         {teams.length ? <div className="team-grid">{visible.map((team) => (
           <article className="team-panel" key={team.id}>
-            <div className="team-panel-top"><span className="team-number">{String(teams.indexOf(team) + 1).padStart(2, "0")}</span><span className="count-pill">{team.players?.length || 0} {team.players?.length === 1 ? "player" : "players"}</span></div>
-            <Link className="button button-soft" to={"/fixtures?team=" + team.id}>Team fixtures</Link>
+            <div className="team-panel-top"><span className="team-number">{String(teams.indexOf(team) + 1).padStart(2, "0")}</span>
+              <Link className="button button-soft" to={"/fixtures?team=" + team.id}>Team fixtures</Link>
+              <span className="count-pill">{team.players?.length || 0} {team.players?.length === 1 ? "player" : "players"}</span></div>
             <h3>{team.name}</h3><p>Captain · {team.captain}</p>
             {team.players.length < 2 && <p>Needs {2 - team.players.length} more {team.players.length ? "player" : "players"} to start.</p>}
             <div className="squad-list">{byRole(team).map((player) => <div key={player.id}><span>{player.name}</span><small>{player.role.replaceAll("_", " ")}</small></div>)}

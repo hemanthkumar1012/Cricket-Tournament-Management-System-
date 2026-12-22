@@ -39,7 +39,31 @@ dialog.wicket-modal:not([open]) { display: none; }
 @media(max-width:420px){
  .over-progress div{order:3;width:100%}
  .over-progress i{flex:1;height:7px;border-radius:6px}
- .scorer-console .extras-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
- .scorer-console .wicket-action{grid-column:span 2}
 }
 .extras-preview { font-size: 14px; font-weight: 700; color: #184630; margin: 12px 0; }
+
+.setup-panel { --inset: 21px; }
+.opening-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-inline: var(--inset);
+}
+.setup-panel .delivery-summary { padding-inline: var(--inset); }
+.setup-panel .washout-action { margin: 0 var(--inset) 18px; }
+@media (max-width: 1050px) {
+  .setup-panel { --inset: 16px; }
+  .setup-panel .setup-fields { padding-inline: var(--inset); }
+}
+@media (max-width: 680px) {
+  .opening-actions { flex-direction: column; }
+  .setup-panel .washout-action { width: calc(100% - 2 * var(--inset)); }
+}
+
+.scoring-panel .delivery-summary { padding-inline: 22px; }
+.scoring-panel .control-heading button[aria-pressed="true"] { background: #103d31; color: white; }
+@media (max-width: 680px) {
+  .scoring-panel .delivery-summary { padding-inline: 16px; }
+  .scoring-panel .control-heading button { flex: 1 0 auto; }
+  .scoring-panel .scoring-footer .button { width: 100%; }
+}

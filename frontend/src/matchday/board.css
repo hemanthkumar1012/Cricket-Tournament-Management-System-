@@ -134,6 +134,9 @@
 }
 .board-filters button,
 .board-match button {
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
   border: 0;
   background: #f3f6f4;
   color: #446158;
@@ -337,4 +340,10 @@
     font-size: 12px;
     padding: 10px;
   }
+}
+
+@media (max-width: 480px) {
+  .board-filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .board-filters button { grid-column: span 2; padding-inline: 4px; }
+  .board-filters button:nth-last-child(-n+2) { grid-column: span 3; }
 }

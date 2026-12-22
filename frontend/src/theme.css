@@ -327,6 +327,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 .fixture-card:hover { transform: translateY(-3px); border-color: #cadcc8; box-shadow: var(--cp-shadow-hover); }
+.fixture-card-static, .team-panel { display: flex; flex-direction: column; }
+.fixture-card-static .fixture-card-foot { margin-top: auto; }
+.fixture-card-static .fixture-actions > a { flex: 1 1 120px; }
+.fixture-card-static .fixture-teams { align-items: start; }
+.fixture-card-static .fixture-teams > span { align-self: center; }
 .fixture-card-static:hover { transform: none; }
 .fixture-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #99a399; font-size: 8px; font-weight: 850; letter-spacing: .05em; }
 .status-badge {
@@ -510,7 +515,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Live scorer console */
 .scorer-console { gap: 20px; }
 .setup-panel, .scoring-panel { padding-bottom: 4px; }
-.setup-fields { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); align-items: end; gap: 12px; padding: 17px 21px; }
+.setup-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 12px; padding: 17px 21px; }
 .setup-fields + .setup-fields { padding-top: 4px; }
 .setup-fields .notice { grid-column: 1 / -1; }
 .scoring-panel { padding-bottom: 0; }
@@ -535,7 +540,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .extras-buttons button { min-height: 43px; border: 1px solid #e2e9df; border-radius: 11px; color: #526355; background: #f9fbf8; font-size: 10px; font-weight: 950; }
 .extras-buttons button:hover { border-color: #b7ccb3; background: #eef6e9; }
 .extras-buttons .wicket-action { color: #a3433c; border-color: #f0d7d2; background: #fff5f3; }
-.scoring-extras { display: grid; grid-template-columns: .8fr .9fr 1.6fr; gap: 10px; padding: 15px; border: 1px solid #eaf0e7; border-radius: 14px; background: #fbfcf9; }
+.scoring-extras { display: grid; align-items: end; grid-template-columns: .8fr .9fr 1.6fr; gap: 10px; padding: 15px; border: 1px solid #eaf0e7; border-radius: 14px; background: #fbfcf9; }
 .scoring-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 15px; color: #9aa49a; font-size: 8px; }
 .wicket-modal { width: min(450px,100%); padding: 21px; border: 1px solid rgba(255,255,255,.4); border-radius: 20px; background: #fff; box-shadow: 0 30px 90px rgba(0,0,0,.2); }
 .wicket-modal > label { margin-top: 16px; }
@@ -571,7 +576,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .score-metrics { max-width: 600px; }
   .team-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .team-form .button { align-self: end; }
-  .setup-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .setup-fields { padding-inline: 16px; }
 }
 @media (max-width: 850px) {
   .app-main { margin-left: 0; }
@@ -632,7 +637,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .scoring-controls { padding: 16px; }
   .run-buttons { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
   .run-buttons button { min-height: 55px; }
-  .extras-buttons { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .extras-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .extras-buttons .wicket-action { grid-column: 1 / -1; }
   .scoring-extras { grid-template-columns: 1fr; padding: 12px; }
   .scoring-footer { align-items: flex-start; flex-direction: column; }
@@ -675,15 +680,29 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .fixture-card-static .fixture-card-foot { font-size: 13px; overflow-wrap: anywhere; }
 .fixture-card-static .fixture-teams strong { white-space: normal; overflow-wrap: anywhere; font-size: 13px; }
 
-.fixture-date, .fixture-date label {
+.directory-filters, .directory-filters label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   font-weight: 700;
 }
-.fixture-date { margin-block: 12px; }
-.fixture-date input { min-height: 44px; padding: 6px; max-width: 100%; font-size: 16px; }
+.directory-filters > strong { overflow-wrap: anywhere; }
+.directory-filters input[type="date"] {
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid #adbfb6;
+  background: white;
+  font-size: 16px;
+  min-width: 0;
+}
+.directory-filters .button { min-height: 46px; font-size: 14px; }
+.directory-filters .button[aria-pressed="true"] { background: #093b31; color: white; }
+@media (max-width: 620px) {
+  .directory-filters { flex-direction: column; align-items: stretch; }
+  .directory-filters input[type="date"] { flex: 1; }
+}
 
 .fixture-status button {
   min-height: 44px;
@@ -720,5 +739,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   white-space: normal;
   max-width: 100%;
 }
-.squad-directory .team-panel-top { margin-bottom: 10px; }
+.squad-directory .team-panel-top { flex-wrap: wrap; }
+.squad-directory .team-panel h3 { margin-top: 10px; }
+.squad-directory .squad-list { flex: 1; align-content: start; }
+.squad-directory .team-panel-top .button { padding-inline: 10px; }
+.squad-directory .team-panel-top .count-pill { margin-left: auto; }
 .squad-directory .squad-entry summary:focus-visible { outline: 2px solid #196f54; }
