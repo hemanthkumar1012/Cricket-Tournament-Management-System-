@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import SquadEntry from "./SquadEntry";
 import React, { useEffect, useState } from "react";
 import { api } from "../lib/api";
@@ -94,6 +95,7 @@ export default function Teams() {
         {teams.length ? <div className="team-grid">{visible.map((team) => (
           <article className="team-panel" key={team.id}>
             <div className="team-panel-top"><span className="team-number">{String(teams.indexOf(team) + 1).padStart(2, "0")}</span><span className="count-pill">{team.players?.length || 0} players</span></div>
+            <Link className="button button-soft" to={"/fixtures?team=" + team.id}>Team fixtures</Link>
             <h3>{team.name}</h3><p>Captain · {team.captain}</p>
             {team.players.length < 2 && <p>Needs {2 - team.players.length} more {team.players.length ? "player" : "players"} to start.</p>}
             <div className="squad-list">{byRole(team).map((player) => <div key={player.id}><span>{player.name}</span><small>{player.role.replaceAll("_", " ")}</small></div>)}

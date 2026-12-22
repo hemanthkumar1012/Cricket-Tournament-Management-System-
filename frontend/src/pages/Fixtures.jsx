@@ -3,7 +3,7 @@ import { roundName } from "../cup/draw";
 import { matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
 import useTournament from "../matchday/useTournament";
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -26,6 +26,8 @@ export default function Fixtures() {
   const { isAdmin } = useAuth();
   const { teams = [], matches, failed, refreshing, refresh } = useTournament(feeds);
   const [form, setForm] = useState({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
+  const [params, setParams] = useSearchParams();
+  const side = params.get("team");
   const [day, setDay] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
@@ -52,6 +54,7 @@ export default function Fixtures() {
   const { live, upcoming, results } = matchGroups(matches || []);
   const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED"].includes(m.status));
   const visible = [...live, ...upcoming, ...results, ...other]
+    .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
     .filter(match => !day || match.scheduledAt?.slice(0, 10) === day)
     .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : match.status === filter));
   return (
@@ -86,8 +89,9 @@ export default function Fixtures() {
         <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>setSearch(e.target.value)} />
         <div className="fixture-date">
           <label>Match date <input type="date" value={day} onChange={e => setDay(e.target.value)} /></label>
-          {(day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
-            setDay(""); setSearch(""); setFilter("ALL");
+          {side && <strong>{teams.find(team => String(team.id) === side)?.name || "Team #" + side}</strong>}
+          {(side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
+            setParams({}); setDay(""); setSearch(""); setFilter("ALL");
           }}>Clear filters</button>}
         </div>
         {!matches && refreshing && <p role="status">Loading fixtures…</p>}
