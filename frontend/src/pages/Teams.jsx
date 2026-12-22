@@ -87,7 +87,7 @@ export default function Teams() {
 
       <section className="content-section">
         <div className="section-heading"><div><span className="section-kicker">REGISTERED SIDES</span><h2>Tournament roster</h2><p>Squads are used for opening batters, bowling changes and wicket replacements.</p></div></div>
-        <div className="directory-filters" role="group" aria-label="Search squads">
+        <div className="directory-filters" role="group" aria-label="Squad filters">
           <input className="directory-search" type="search" aria-label="Search squads" placeholder="Team, captain or player" value={search} onChange={e=>setSearch(e.target.value)} />
           <select className="directory-search" aria-label="Player role filter" value={roleFilter} onChange={e => setRoleFilter(e.target.value)}>
             <option value="">All roles</option>

@@ -86,7 +86,7 @@ export default function Fixtures() {
         <div className="section-heading"><div><span className="section-kicker">THE MATCH LIST</span><h2>{({ ALL: "All matches", LIVE: "In progress", SCHEDULED: "Upcoming matches", COMPLETED: "Results" })[filter]}</h2></div>
           <div className="filter-pills fixture-status" role="group" aria-label="Match status">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
         </div>
-        <div className="directory-filters" role="group" aria-label="Search fixtures">
+        <div className="directory-filters" role="group" aria-label="Fixture filters">
           <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>setSearch(e.target.value)} />
           <label>Match date <input type="date" value={day} onChange={e => setDay(e.target.value)} /></label>
           {side && <strong>{teams.find(team => String(team.id) === side)?.name || "Team #" + side}</strong>}
