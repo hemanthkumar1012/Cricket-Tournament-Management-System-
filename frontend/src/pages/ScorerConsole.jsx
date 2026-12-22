@@ -244,12 +244,18 @@ export default function ScorerConsole() {
           <div className="run-buttons">{[0, 1, 2, 3, 4, 6].map((runs) => <button key={runs} disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(runs)} className={runs === 4 || runs === 6 ? "boundary" : ""}>{runs}</button>)}</div>
           <div className="control-heading"><span>EXTRAS & WICKETS</span><small>One scoring action per ball</small></div>
           <div className="extras-buttons">
-            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "WIDE")}>Wd</button>
-            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(Number(noBallRuns), "NO_BALL")}>Nb</button>
+            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "WIDE")} aria-label="Wide">Wd</button>
+            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(Number(noBallRuns), "NO_BALL")} aria-label="No-ball">Nb</button>
             <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "BYE")}>Bye</button>
-            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "LEG_BYE")}>LB</button>
+            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "LEG_BYE")} aria-label="Leg bye">LB</button>
             <button className="wicket-action" disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => { setError(""); setDelivery("NONE"); setCompleted("0"); setDismissalType("BOWLED"); setPlayerOutId(strikerId); setWicketOpen(true); }}>Wicket</button>
           </div>
+          <p className="extras-preview" role="status">
+            {Number.isInteger(Number(extraRuns)) && Number(extraRuns) >= 1 && Number(extraRuns) <= 100
+              ? "Wide +" + extraRuns + " · " + (Number(noBallRuns) && Number(extraRuns) > 1
+                ? "Set extras to 1 for no-ball bat runs" : "No-ball +" + (Number(extraRuns) + Number(noBallRuns)))
+              : "Enter extra runs from 1 to 100."}
+          </p>
           <div className="scoring-extras">
             <label>Extra runs (including penalty)<input disabled={saving} type="number" inputMode="numeric" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
             <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>

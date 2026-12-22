@@ -42,3 +42,4 @@ dialog.wicket-modal:not([open]) { display: none; }
  .scorer-console .extras-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
  .scorer-console .wicket-action{grid-column:span 2}
 }
+.extras-preview { font-size: 14px; font-weight: 700; color: #184630; margin: 12px 0; }
