@@ -26,6 +26,11 @@ public class RealtimeEventService {
         return emitter;
     }
 
+    public void closeMatchStream(Long matchId, SseEmitter emitter) {
+        removeMatch(matchId, emitter);
+        emitter.complete();
+    }
+
     public SseEmitter openStandingsStream() {
         SseEmitter emitter = new SseEmitter(0L);
         standingsEmitters.add(emitter);
