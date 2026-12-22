@@ -203,3 +203,5 @@ body {
 }
 .league-content .control-heading {flex-wrap:wrap}
 .league-content .match-centre .score-hero .button{min-height:44px;font-size:14px}
+.connecting { padding: 20px; line-height: 1.5; overflow-wrap: anywhere; }
+.connecting a, .connecting button.button { min-height: 44px; padding: 12px; font-size: 16px; }

@@ -76,34 +76,32 @@ const online = {
 
 export let api = online;
 
-// Choose a single data source before mounting the app. A failed live write must
-// never be retried against a local tournament.
-export async function connect() {
+// Only retry the readiness check. A scoring request must never be replayed.
+export async function connect(onRetry = () => {}) {
   if (location.protocol === "file:" || new URLSearchParams(location.search).has("practice")) {
     api = openPractice("");
     return;
   }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
-  try {
-    const [teams, matches] = await Promise.all(
-      ["teams", "matches"].map((feed) => request("/api/" + feed, { signal: controller.signal })),
-    );
-    if (!Array.isArray(teams) || !Array.isArray(matches))
-      throw new ApiError("Invalid tournament data");
-    if (
-      !teams.length &&
-      !matches.length &&
-      location.pathname === "/" &&
-      !location.search.includes("live=1")
-    )
-      api = openPractice("The live tournament has no teams yet.");
-  } catch {
-    if (location.pathname !== "/" || new URLSearchParams(location.search).get("live") === "1")
-      throw new ApiError("Could not reach the live tournament.");
-    api = openPractice("The live service is unavailable.");
-  } finally {
-    clearTimeout(timer);
-    controller.abort();
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) {
+      onRetry(attempt);
+      await new Promise(resolve => setTimeout(resolve, 5000 * attempt));
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(BASE_URL + "/api/ready", {
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      if (response.status === 204) return;
+      if (response.status < 500) break;
+    } catch {
+      if (navigator.onLine === false) break;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  throw new ApiError("Could not reach the live tournament.");
 }
