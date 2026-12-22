@@ -206,8 +206,14 @@ export default function ScorerConsole() {
           <label>Striker<select disabled={saving || editingToss || !match.tossWinner} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{player.name} · {player.role.replaceAll("_", " ")}</option>)}</select></label>
           <label>Non-striker<select disabled={saving || editingToss || !match.tossWinner} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
           <label>Opening bowler<select disabled={saving || editingToss || !match.tossWinner} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Choose bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+          <button type="button" className="button button-soft" disabled={saving || !strikerId || !nonStrikerId}
+            onClick={() => { setStrikerId(nonStrikerId); setNonStrikerId(strikerId); }}>Swap openers</button>
           <button className="button button-lime" disabled={editingToss || saving || shortSquads.length > 0 || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
         </div>
+        {battingTeam && bowlingTeam && <p className="delivery-summary">
+          {teamName(battingTeam)} batting · {teamName(bowlingTeam)} bowling
+          {secondInnings && current?.target ? " · Target " + current.target : ""}
+        </p>}
         {shortSquads.length > 0 && <p className="delivery-summary">Add at least two players to each of these teams before starting the match. {shortSquads.map(teamName).join(", ")} <Link className="button button-soft" to="/teams">Manage squads</Link></p>}
       </section> : match.status === "COMPLETED" ? <section className="score-hero"><span className="section-kicker">MATCH COMPLETED</span><h2>{match.result || "Final result"}</h2><Link className="button button-lime" to={"/matches/" + id}>View full scorecard →</Link></section> : null}
 
