@@ -9,6 +9,8 @@ export default function Teams() {
   const { isAdmin } = useAuth();
   const [search, setSearch] = useState("");
   const [teams, setTeams] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [form, setForm] = useState({ name: "", shortName: "", captain: "" });
   const [playerForms, setPlayerForms] = useState({});
   const [saving, setSaving] = useState(false);
@@ -16,8 +18,10 @@ export default function Teams() {
   const [notice, setNotice] = useState("");
 
   const load = async () => {
-    try { setTeams(await api.teams()); }
-    catch (err) { setError(err.message || "Unable to load teams"); }
+    setLoading(true);
+    try { setTeams(await api.teams()); setFailed(false); }
+    catch { setFailed(true); }
+    finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
 
@@ -57,7 +61,9 @@ export default function Teams() {
   return (
     <div className="page-stack">
       <div className="page-intro"><div><span className="section-kicker">COMPETITION ROSTERS</span><h2>Teams & squads</h2><p>Manage the sides competing in this tournament and their registered players.</p></div><span className="count-pill">{teams.length} teams</span></div>
-      {error && <div className="notice notice-error">{error}</div>}
+      {loading && <p role="status">Loading squads…</p>}
+      {failed && <p role="alert">Could not refresh the squads. <button className="button button-soft" onClick={load} disabled={loading}>Retry</button></p>}
+      {error && <div role="alert" className="notice notice-error">{error}</div>}
       {notice && <div className="notice notice-success">{notice}</div>}
       {isAdmin && <section className="surface-panel">
         <div className="panel-heading"><div><span className="section-kicker">ADMINISTRATION</span><h3>Register a team</h3></div><span className="panel-step">01 / ROSTER</span></div>
@@ -90,7 +96,7 @@ export default function Teams() {
             {isAdmin && <SquadEntry team={team} onSaved={updated =>
               setTeams(rows => rows.map(row => row.id === updated.id ? updated : row))} />}
           </article>
-        ))}</div> : <div className="empty-panel"><strong>No teams registered.</strong><span>Admins can add teams to start building the tournament.</span></div>}
+        ))}</div> : !failed && !loading && <div className="empty-panel"><strong>No teams registered.</strong><span>Admins can add teams to start building the tournament.</span></div>}
       </section>
     </div>
   );
