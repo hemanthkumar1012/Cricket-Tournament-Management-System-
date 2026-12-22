@@ -52,11 +52,11 @@ export default function Fixtures() {
   };
 
   const { live, upcoming, results } = matchGroups(matches || []);
-  const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED"].includes(m.status));
+  const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED", "ABANDONED"].includes(m.status));
   const visible = [...live, ...upcoming, ...results, ...other]
     .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
     .filter(match => !day || match.scheduledAt?.slice(0, 10) === day)
-    .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : match.status === filter));
+    .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
   return (
     <div className="page-stack">
       <div className="page-intro"><div><span className="section-kicker">MATCH DAY PLANNING</span><h2>Fixtures & results</h2><p>Browse the schedule, follow live games and open a match’s scorecard.</p></div><span className="count-pill">{matches?.length ?? "…"} {matches?.length === 1 ? "match" : "matches"}</span></div>

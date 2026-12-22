@@ -30,7 +30,7 @@ export function matchGroups(matches) {
     .filter((m) => m.status === "SCHEDULED")
     .sort((a, b) => byDate(a, b, false));
   const results = matches
-    .filter((m) => m.status === "COMPLETED")
+    .filter((m) => ["COMPLETED", "ABANDONED"].includes(m.status))
     .sort((a, b) => byDate(a, b, true));
   return { live, upcoming, results };
 }

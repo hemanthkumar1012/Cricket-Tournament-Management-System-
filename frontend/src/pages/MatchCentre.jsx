@@ -157,7 +157,7 @@ export default function MatchCentre() {
 
       {match.tossWinner && <p className="toss-summary">{teamName(match.tossWinner)} won the toss and chose to {match.tossDecision === "BAT" ? "bat" : "bowl"} first.</p>}
       <section className="score-hero" aria-live="polite" aria-atomic="true">
-        <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{match.status === "COMPLETED" ? "RESULT" : isLive ? "BALL-BY-BALL" : "FIXTURE"}</span></div>
+        <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{["ABANDONED", "COMPLETED"].includes(match.status) ? "RESULT" : isLive ? "BALL-BY-BALL" : "FIXTURE"}</span></div>
         {current ? <div className="score-main">
           <div><span className="score-team">{teamName(current.battingTeam)}</span><strong>{current.runs}<small>/{current.wickets}</small></strong><span className="score-overs">({current.overs} overs)</span></div>
           <div className="score-metrics">
@@ -166,7 +166,7 @@ export default function MatchCentre() {
             <span><small>TARGET</small><b>{current.target ?? "—"}</b></span>
             <span><small>NEED</small><b>{current.completed || current.runsNeeded == null ? "—" : current.runsNeeded + " off " + current.ballsLeft}</b></span>
           </div>
-        </div> : <div className="score-placeholder"><strong>{teamName(match.team1)} vs {teamName(match.team2)}</strong><span>Live score will appear when the scorer starts the innings.</span></div>}
+        </div> : <div className="score-placeholder"><strong>{teamName(match.team1)} vs {teamName(match.team2)}</strong>{match.status !== "ABANDONED" && <span>Live score will appear when the scorer starts the innings.</span>}</div>}
         {match.result && <div className="result-banner">{match.result}</div>}
         {isAdmin && match.status !== "COMPLETED" && match.status !== "ABANDONED" && <Link className="button button-lime" to={"/scorer/" + match.id}>Open scorer console →</Link>}
       </section>

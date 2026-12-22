@@ -7,6 +7,7 @@ import { isLive, scoreFor, startTime, teamName } from "./fixtures";
 function statusText(match) {
   if (match.status === "INNINGS_BREAK") return "Break";
   if (match.status === "LIVE") return "Live";
+  if (match.status === "ABANDONED") return "No result";
   if (match.status === "COMPLETED") return "Final";
   const time = startTime(match);
   return time === null

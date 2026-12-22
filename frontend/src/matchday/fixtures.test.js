@@ -42,3 +42,8 @@ it("matches a tournament name even when the two sides also play league games", (
   expect(matchesSearch({cupName:"Campus Cup"}, " campus ")).toBe(true);
   expect(matchesSearch({venue:"Oval"}, "campus")).toBe(false);
 });
+
+it("keeps matches without a result on the results board", () => {
+  const game = { status: "ABANDONED" };
+  expect(matchGroups([game]).results).toEqual([game]);
+});
