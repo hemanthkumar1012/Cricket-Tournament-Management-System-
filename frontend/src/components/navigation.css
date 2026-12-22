@@ -203,3 +203,14 @@ body {
 }
 .league-content .control-heading {flex-wrap:wrap}
 .league-content .match-centre .score-hero .button{min-height:44px;font-size:14px}
+
+.league-content .directory-filters .directory-search {
+  margin: 0;
+  flex: 1 1 230px;
+  max-width: none;
+  min-width: 0;
+}
+.league-content .directory-filters select.directory-search { flex: 0 1 220px; }
+@media (max-width: 620px) {
+  .league-content .directory-filters :is(input, select).directory-search { flex: none; }
+}

@@ -675,15 +675,29 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .fixture-card-static .fixture-card-foot { font-size: 13px; overflow-wrap: anywhere; }
 .fixture-card-static .fixture-teams strong { white-space: normal; overflow-wrap: anywhere; font-size: 13px; }
 
-.fixture-date, .fixture-date label {
+.directory-filters, .directory-filters label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   font-weight: 700;
 }
-.fixture-date { margin-block: 12px; }
-.fixture-date input { min-height: 44px; padding: 6px; max-width: 100%; font-size: 16px; }
+.directory-filters > strong { overflow-wrap: anywhere; }
+.directory-filters input[type="date"] {
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid #adbfb6;
+  background: white;
+  font-size: 16px;
+  min-width: 0;
+}
+.directory-filters .button { min-height: 46px; font-size: 14px; }
+.directory-filters .button[aria-pressed="true"] { background: #093b31; color: white; }
+@media (max-width: 620px) {
+  .directory-filters { flex-direction: column; align-items: stretch; }
+  .directory-filters input[type="date"] { flex: 1; }
+}
 
 .fixture-status button {
   min-height: 44px;
