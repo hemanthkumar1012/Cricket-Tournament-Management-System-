@@ -7,6 +7,7 @@ const roles = ["BATTER", "BOWLER", "ALL_ROUNDER", "WICKET_KEEPER"];
 
 export default function Teams() {
   const { isAdmin } = useAuth();
+  const [ready, setReady] = useState(false);
   const [search, setSearch] = useState("");
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +33,7 @@ export default function Teams() {
       await api.createTeam(form);
       setForm({ name: "", shortName: "", captain: "" });
       setSearch("");
+      setReady(false);
       setNotice("Team registered."); await load();
     } catch (err) { setError(err.message || "Unable to register team"); }
     finally { setSaving(false); }
@@ -55,7 +57,7 @@ export default function Teams() {
   };
 
   const term = search.trim().toLowerCase();
-  const visible = teams.filter(team => [team.name, team.shortName, team.captain, ...(team.players || []).map(player => player.name)]
+  const visible = teams.filter(team => (!ready || team.players.length < 2) && [team.name, team.shortName, team.captain, ...(team.players || []).map(player => player.name)]
     .some(value => value?.toLowerCase().includes(term)));
 
   return (
@@ -78,11 +80,15 @@ export default function Teams() {
       <section className="content-section">
         <div className="section-heading"><div><span className="section-kicker">REGISTERED SIDES</span><h2>Tournament roster</h2><p>Squads are used for opening batters, bowling changes and wicket replacements.</p></div></div>
         <input className="directory-search" type="search" aria-label="Search squads" placeholder="Team, captain or player" value={search} onChange={e=>setSearch(e.target.value)} />
-        {teams.length > 0 && !visible.length && <p role="status">No squad matches your search.</p>}
+        <button className="button button-soft" aria-pressed={ready} onClick={() => setReady(!ready)}>
+          {ready ? "Show all squads" : "Show squads with fewer than two players"}
+        </button>
+        {teams.length > 0 && !visible.length && <p role="status">No squad matches these filters.</p>}
         {teams.length ? <div className="team-grid">{visible.map((team) => (
           <article className="team-panel" key={team.id}>
             <div className="team-panel-top"><span className="team-number">{String(teams.indexOf(team) + 1).padStart(2, "0")}</span><span className="count-pill">{team.players?.length || 0} players</span></div>
             <h3>{team.name}</h3><p>Captain · {team.captain}</p>
+            {team.players.length < 2 && <p>Needs {2 - team.players.length} more {team.players.length ? "player" : "players"} to start.</p>}
             <div className="squad-list">{(team.players || []).map((player) => <div key={player.id}><span>{player.name}</span><small>{player.role.replaceAll("_", " ")}</small></div>)}
               {!team.players?.length && <small>No players added to this squad yet.</small>}
             </div>
