@@ -235,3 +235,24 @@ it("allows a pre-match washout only once", async () => {
   await expect(api.recordWashout(game.id, game.nextSequence)).rejects.toThrow("changed");
   expect((await api.match(game.id)).status).toBe("ABANDONED");
 });
+
+it("keeps each stand in its own innings and restores the pair after undo", async () => {
+  const api = practiceApi();
+  const [first, chase] = (await api.match(4)).innings;
+  const { strikerId, nonStrikerId, bowlerId } = chase;
+  const wide = { strikerId, nonStrikerId, bowlerId, runsOffBat: 0, extraType: "WIDE", extraRuns: 1 };
+  const result = await api.recordBall(4, {
+    ...wide, wicket: true, dismissalType: "STUMPED", playerOutId: strikerId,
+  });
+  expect(result.innings[0].partnerships).toEqual(first.partnerships);
+  expect(result.innings[1].partnerships).toEqual([
+    { ...chase.partnerships[0], runs: chase.runs + 1, balls: chase.legalBalls, broken: true },
+  ]);
+  const replacement = chase.battingTeam.players.find(p => ![strikerId, nonStrikerId].includes(p.id));
+  const next = await api.recordBall(4, { ...wide, strikerId: replacement.id, wicket: false });
+  expect(next.innings[1].partnerships[1]).toEqual({
+    first: replacement.name, second: chase.nonStriker, runs: 1, balls: 0, broken: false,
+  });
+  await api.undoLastBall(4);
+  expect((await api.undoLastBall(4)).innings[1].partnerships).toEqual(chase.partnerships);
+});
