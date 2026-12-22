@@ -214,3 +214,15 @@ it("never reuses a withdrawn delivery number in local commentary", async () => {
   await api.recordBall(4, ball);
   expect((await api.commentary(4, 2)).events[0].sequence).toBe(undone.nextSequence);
 });
+
+it("adds a wide to this over without moving the ball count and removes it on undo", async () => {
+  const api = practiceApi();
+  const before = (await api.match(4)).innings[1];
+  const { strikerId, nonStrikerId, bowlerId } = before;
+  const saved = await api.recordBall(4, { strikerId, nonStrikerId, bowlerId, runsOffBat: 0,
+    extraType: "WIDE", extraRuns: 1, wicket: false });
+  const over = before.overScores.at(-1);
+  expect(saved.innings[1].overScores.at(-1)).toEqual({ ...over, runs: over.runs + 1 });
+  expect(saved.innings[1].extrasByType.WIDE).toBe(1);
+  expect((await api.undoLastBall(4)).innings[1]).toEqual(before);
+});

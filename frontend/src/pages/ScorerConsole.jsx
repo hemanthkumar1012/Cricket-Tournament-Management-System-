@@ -211,6 +211,9 @@ export default function ScorerConsole() {
           <OverProgress innings={current} overs={match.oversPerInnings} />
           {chaseSummary(match) && <strong>{chaseSummary(match)}</strong>}
           <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}</span>
+          {!!current.overScores?.length && <strong>
+            {current.overScores.at(-1).legalBalls === 6 ? "Last over" : "This over"} · {current.overScores.at(-1).runs} runs · {current.overScores.at(-1).wickets} wickets
+          </strong>}
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
