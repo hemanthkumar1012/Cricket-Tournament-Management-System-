@@ -17,6 +17,15 @@ export function standings(teams, matches) {
       },
     ]),
   );
+  for (const match of matches) {
+    if (match.cupName || match.status !== "ABANDONED") continue;
+    for (const side of [match.team1, match.team2]) {
+      const row = rows.get(side.id);
+      row.played++;
+      row.tiedNoResult++;
+      row.points++;
+    }
+  }
   for (const match of matches.filter((m) => !m.cupName && m.status === "COMPLETED")) {
     for (const innings of match.innings) {
       const batting = rows.get(innings.battingTeam.id);

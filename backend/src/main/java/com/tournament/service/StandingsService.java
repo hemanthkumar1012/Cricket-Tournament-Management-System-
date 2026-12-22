@@ -54,6 +54,7 @@ public class StandingsService {
                 second.won++; second.wins++; second.points += 2; first.lost++;
             }
 
+            if (match.getStatus() == MatchStatus.ABANDONED) continue;
             for (Innings inn : innings.findByMatch_IdOrderByNumberAsc(match.getId())) {
                 long legalBalls = inn.getLegalBalls();
                 int wicketsLimit = inn.getWicketLimit() != null ? inn.getWicketLimit()
