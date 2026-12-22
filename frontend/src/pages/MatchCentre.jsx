@@ -20,6 +20,7 @@ export default function MatchCentre() {
   const { id } = useParams();
   const { isAdmin } = useAuth();
   const [match, setMatch] = useState(null);
+  const [over, setOver] = useState("");
   const [filter, setFilter] = useState("All");
   const [commentary, setCommentary] = useState([]);
   const [feedError, setFeedError] = useState(false);
@@ -124,17 +125,19 @@ export default function MatchCentre() {
     return () => { active = false; };
   }, [id, current, retry]);
 
-  useEffect(() => { setCommentary([]); }, [id, current?.number]);
+  useEffect(() => { setOver(""); setCommentary([]); }, [id, current?.number]);
 
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error">{error}</div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
   const highlights = commentary.filter(event => {
+    if (over && String(event.overNumber) !== over) return false;
     if (filter === "Wickets") return event.wicket;
     if (filter === "Boundaries") return [4, 6].includes(event.runsOffBat);
     if (filter === "Extras") return event.extraRuns > 0;
     return true;
   });
+  const peak = Math.max(1, ...(current?.overScores || []).map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
   return (
@@ -171,9 +174,14 @@ export default function MatchCentre() {
       {current && <RunBreakdown innings={current} />}
       {!!current?.overScores?.length && <details className="over-chart">
         <summary>Runs per over · Innings {current.number}</summary>
-        <ol>{current.overScores.map(over => <li key={over.number}>
-          <span>Over {over.number}</span>
-          <span aria-hidden="true"><i style={{ width: 100 * over.runs / Math.max(1, ...current.overScores.map(o => o.runs)) + "%" }} /></span>
+        <p>Most runs in an over · {Math.max(...current.overScores.map(o => o.runs))} (including extras)</p>
+        <ol tabIndex={0} aria-label="Over scores">{current.overScores.map(over => <li key={over.number}>
+          <button disabled={!commentary.some(ball => ball.overNumber === over.number)} aria-label={"Review over " + over.number} onClick={() => {
+            setFilter("All");
+            setOver(String(over.number));
+            document.getElementById("review-over")?.focus();
+          }}>Over {over.number}</button>
+          <span aria-hidden="true"><i style={{ width: 100 * over.runs / peak + "%" }} /></span>
           <b>{over.runs}/{over.wickets} · {over.legalBalls} of 6 balls</b>
         </li>)}</ol>
       </details>}
@@ -207,6 +215,12 @@ export default function MatchCentre() {
           <div className="panel-heading"><div><span className="section-kicker">BALL-BY-BALL</span><h3>Commentary {current && "· Innings " + current.number}</h3></div><span className="panel-step">LATEST FIRST</span></div>
           {feedError && <p role="alert">Could not refresh commentary. <button className="button button-soft" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
           {!!commentary.length && <div className="highlight-filter" role="group" aria-label="Filter recent deliveries">
+            <select id="review-over" className="button button-soft" aria-label="Review deliveries by over" value={over}
+              onChange={event => setOver(event.target.value)}>
+              <option value="">All recent overs</option>
+              {[...new Set(commentary.map(ball => ball.overNumber))].map(number =>
+                <option key={number} value={number}>Over {number}</option>)}
+            </select>
             {["All", "Boundaries", "Wickets", "Extras"].map(label =>
               <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
             <small role="status">Showing {highlights.length} of the last {commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>

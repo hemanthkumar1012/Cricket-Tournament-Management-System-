@@ -82,5 +82,6 @@
 .over-chart summary { cursor: pointer; font-size: 16px; font-weight: 800; padding-block: 16px; }
 .over-chart ol { padding: 0; max-height: 320px; overflow: auto; }
 .over-chart li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding-block: 9px; font-size: 13px; }
-.over-chart li span + span { background: #ebf3ef; border-radius: 10px; }
+.over-chart li > span { background: #ebf3ef; border-radius: 10px; }
 .over-chart i { display: block; height: 12px; border-radius: 10px; background: #157253; }
+.over-chart button { cursor: pointer; padding: 8px; min-height: 44px; background: #eef8f2; border-radius: 10px; color: #11402f; font-weight: 700; }
