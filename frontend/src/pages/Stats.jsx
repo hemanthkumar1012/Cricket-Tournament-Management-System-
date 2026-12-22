@@ -8,7 +8,7 @@ import { teamName } from "../matchday/fixtures";
 import "./stats.css";
 
 const feeds = ["matches"];
-const singular = { runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run" };
+const singular = { runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden" };
 const metrics = Object.keys(singular);
 
 export default function Stats() {
@@ -119,7 +119,7 @@ export default function Stats() {
               <span className="rank-figures">
                 <strong>{row.value}</strong>
                 <small>
-                  {metric === "wickets" ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
+                  {["wickets", "maidens"].includes(metric) ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
                 </small>
               </span>
               <ChevronDown size={18} aria-hidden="true" />

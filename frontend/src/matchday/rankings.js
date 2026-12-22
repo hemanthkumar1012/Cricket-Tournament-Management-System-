@@ -6,7 +6,7 @@ function deliveries(line) {
 }
 
 export function rankings(matches, metric, teamId = "") {
-  const bowling = metric === "wickets";
+  const bowling = ["wickets", "maidens"].includes(metric);
   const totals = new Map();
   for (const match of matches) {
     if (!["LIVE", "INNINGS_BREAK", "COMPLETED"].includes(match.status)) continue;

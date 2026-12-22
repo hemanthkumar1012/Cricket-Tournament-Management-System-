@@ -47,3 +47,10 @@ it("ranks individual innings separately from aggregate runs", () => {
   expect(rankings(games, "highest")[0].value).toBe(43);
   expect(rankings(games, "runs")[0].value).toBe(70);
 });
+
+it("includes wicketless bowlers in maiden rankings", () => {
+  const games = [{ status: "LIVE", innings: [{ bowlingTeam: { id: 1 },
+    bowlingCard: [{ playerId: 1, player: "Ram", runs: 4, legalBalls: 12, wickets: 0, maidens: 1 }],
+  }] }];
+  expect(rankings(games, "maidens")[0]).toMatchObject({ value: 1, rate: "2.00" });
+});
