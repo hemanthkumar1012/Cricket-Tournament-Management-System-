@@ -70,7 +70,13 @@ public class MatchController {
         }
         long lastSequence = parseSequence(lastEventId);
         if (lastSequence > 0) {
-            List<BallEvent> missed = matches.eventsAfter(id, lastSequence);
+            List<BallEvent> missed;
+            try {
+                missed = matches.eventsAfter(id, lastSequence);
+            } catch (RuntimeException error) {
+                realtime.closeMatchStream(id, emitter);
+                throw error;
+            }
             for (BallEvent ball : missed) {
                 String type = snapshot.status() == com.tournament.entity.MatchStatus.COMPLETED ? "match_complete"
                         : snapshot.status() == com.tournament.entity.MatchStatus.INNINGS_BREAK ? "innings_complete"
@@ -79,9 +85,11 @@ public class MatchController {
                             ? "over_complete" : "ball";
                 realtime.sendReplay(emitter, type, ball.getSequence(), snapshot);
             }
-            if (missed.isEmpty()) realtime.sendReplay(emitter, "snapshot", 0, snapshot);
+            if (missed.isEmpty() || missed.get(missed.size() - 1).getSequence() < snapshot.nextSequence() - 1) {
+                realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
+            }
         } else {
-            realtime.sendReplay(emitter, "snapshot", 0, snapshot);
+            realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
         }
         return emitter;
     }
