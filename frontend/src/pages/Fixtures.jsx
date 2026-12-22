@@ -14,7 +14,7 @@ function TeamScore({ match, team }) {
   const innings = scoreFor(match, team);
   return <div>
     <strong>{teamName(team)}</strong>
-    {innings && (match.status !== "INNINGS_BREAK" || innings.number === 1)
+    {innings
       ? <><b>{innings.runs}/{innings.wickets}</b><small>{innings.overs} overs</small></>
       : <b>—</b>}
   </div>;

@@ -47,3 +47,9 @@ it("keeps matches without a result on the results board", () => {
   const game = { status: "ABANDONED" };
   expect(matchGroups([game]).results).toEqual([game]);
 });
+
+it("does not show a zero score before the chase has started", () => {
+  const game = { status: "INNINGS_BREAK", innings: [{ number: 2, battingTeam: match.team1, runs: 0 }] };
+  expect(scoreFor(game, match.team1)).toBeNull();
+  expect(scoreFor({ ...game, status: "LIVE" }, match.team1).runs).toBe(0);
+});

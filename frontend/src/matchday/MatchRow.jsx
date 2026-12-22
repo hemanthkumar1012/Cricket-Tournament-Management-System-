@@ -50,7 +50,9 @@ export default function MatchRow({ match, saved, onToggle }) {
         <Side team={match.team1} match={match} />
         <Side team={match.team2} match={match} />
         <div className="match-caption">
-          {chaseSummary(match) || match.result || match.venue || "Match centre"}{" "}
+          {match.status === "INNINGS_BREAK" && match.innings?.[1]?.target
+            ? "Target " + match.innings[1].target
+            : chaseSummary(match) || match.result || match.venue || "Match centre"}{" "}
           <ChevronRight size={16} />
         </div>
       </Link>

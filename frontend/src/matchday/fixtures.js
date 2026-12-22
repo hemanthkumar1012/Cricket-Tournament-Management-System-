@@ -4,7 +4,8 @@ export function teamName(team) {
 
 export function scoreFor(match, team) {
   if (team?.id == null) return null;
-  return match.innings?.find((innings) => innings.battingTeam?.id === team.id) ?? null;
+  return match.innings?.find(innings => innings.battingTeam?.id === team.id &&
+    !(match.status === "INNINGS_BREAK" && innings.number === 2)) ?? null;
 }
 
 export function isLive(match) {
