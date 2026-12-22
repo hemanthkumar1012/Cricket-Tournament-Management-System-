@@ -16,7 +16,10 @@ export default function PointsTable() {
     let active = true;
     let revision = 0;
     let timer;
+    let busy = false;
     const load = async () => {
+      if (busy || (timer && document.hidden)) return;
+      busy = true;
       const request = ++revision;
       try {
         const data = await api.standings();
@@ -27,6 +30,8 @@ export default function PointsTable() {
         }
       } catch (err) {
         if (active && request === revision) setError(err.message || "Unable to load standings");
+      } finally {
+        busy = false;
       }
     };
     load();
@@ -42,18 +47,21 @@ export default function PointsTable() {
       if (!active || timer) return;
       setConnection("Checking every 15 seconds");
       timer = window.setInterval(load, 15000);
+      document.addEventListener("visibilitychange", load);
     };
     if (!window.EventSource) {
       poll();
       return () => {
         active = false;
         clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
       };
     }
     const stream = new EventSource(api.standingsStreamUrl());
     stream.onopen = () => {
       if (!active) return;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
       timer = null;
       setConnection("Live");
     };
@@ -76,6 +84,7 @@ export default function PointsTable() {
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
       stream.close();
     };
   }, [attempt]);
