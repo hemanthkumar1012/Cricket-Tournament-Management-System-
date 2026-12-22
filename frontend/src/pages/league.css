@@ -59,3 +59,13 @@
 .league-guide { padding: 0 16px; background: white; border-radius: 14px; }
 .league-guide summary { padding-block: 14px; font-weight: 800; cursor: pointer; }
 .league-guide p { line-height: 1.6; font-size: 14px; padding-bottom: 12px; }
+
+.league-points .standings-panel .directory-search {
+  margin: 16px 20px;
+  max-width: min(540px, calc(100% - 40px));
+}
+.league-points .standings-table :is(td, th):not(:nth-child(2)) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.league-points .standings-table :is(td, th):nth-child(2) { text-align: left; }
