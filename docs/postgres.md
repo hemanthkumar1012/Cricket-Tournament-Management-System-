@@ -41,3 +41,5 @@ Check an innings with a wide, a no-ball and a correction. The next legal ball mu
 ### PostgreSQL V4
 
 The delivery check applies to new writes without scanning existing events. Review the bounds query on the isolated copy before validating the constraint. Stop the rehearsal if it reports a row. Preserve the source extract and restore the development snapshot from before V4. The default MySQL profile continues to use its own migration history and API validation.
+
+For a small development database, start with one idle connection and a maximum of four per application instance. Set POSTGRES_POOL_SIZE to fit the development connection budget. Leave room for migration and admin sessions. Requests wait up to ten seconds for a connection.
