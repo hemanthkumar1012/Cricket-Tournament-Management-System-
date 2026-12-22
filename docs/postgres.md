@@ -33,3 +33,7 @@ Before enabling cup writes, take a development snapshot. If validation fails, st
 ### Wicket limits
 
 MySQL V5 and PostgreSQL V3 save the wicket limit at the start of each innings. Existing innings retain the roster-based calculation. On the isolated copy, check the validation query and compare standings before enabling scoring. For rollback, stop writes and restore the pre-rehearsal snapshot. Preserve any new scorecards for reconciliation first.
+
+### Delivery order
+
+Check an innings with a wide, a no-ball and a correction. The next legal ball must keep its original position after either extra. Missing sequence numbers after undo are valid. If the position check returns rows, compare the ordered source events before retrying the import. Do not renumber events as clients use those IDs to reconnect.

@@ -61,3 +61,15 @@ WHERE b.striker_id = b.non_striker_id OR s.team_id <> i.batting_team_id
    OR b.player_out_id NOT IN (b.striker_id, b.non_striker_id)
    OR b.is_wicket <> (b.player_out_id IS NOT NULL)
    OR b.is_wicket <> (b.dismissal_type IS NOT NULL);
+
+-- Reconstruct ball positions from legal deliveries. A correction can leave a sequence gap.
+WITH deliveries AS (
+    SELECT id, over_number, ball_in_over,
+           COUNT(*) FILTER (WHERE extra_type NOT IN ('WIDE', 'NO_BALL')) OVER (
+               PARTITION BY innings_id ORDER BY sequence_number
+               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+           ) AS legal_before
+    FROM cricpulse.ball_events
+)
+SELECT id FROM deliveries
+WHERE over_number <> legal_before / 6 + 1 OR ball_in_over <> legal_before % 6 + 1;
