@@ -53,3 +53,8 @@ it("does not show a zero score before the chase has started", () => {
   expect(scoreFor(game, match.team1)).toBeNull();
   expect(scoreFor({ ...game, status: "LIVE" }, match.team1).runs).toBe(0);
 });
+
+it("keeps an exact match reference separate from longer numbers", () => {
+  expect(matchesSearch(match, "#1")).toBe(false);
+  expect(matchesSearch(match, " #12 ")).toBe(true);
+});

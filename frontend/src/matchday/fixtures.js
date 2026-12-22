@@ -38,6 +38,7 @@ export function matchGroups(matches) {
 
 export function matchesSearch(match, query) {
   const term = query.trim().toLowerCase();
+  if (/^#\d+$/.test(term)) return String(match.id) === term.slice(1);
   return [
     match.team1?.shortName,
     match.team2?.shortName,
