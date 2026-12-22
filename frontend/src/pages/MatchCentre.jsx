@@ -23,6 +23,7 @@ export default function MatchCentre() {
   const [over, setOver] = useState("");
   const [filter, setFilter] = useState("All");
   const [commentary, setCommentary] = useState([]);
+  const [feedLoading, setFeedLoading] = useState(false);
   const [feedError, setFeedError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [pinnedInnings, setPinnedInnings] = useState(null);
@@ -118,14 +119,16 @@ export default function MatchCentre() {
   useEffect(() => {
     if (!current || String(match.id) !== id) return;
     let active = true;
+    setFeedLoading(true);
     setFeedError(false);
     api.commentary(id, current.number)
       .then(feed => { if (active) setCommentary(feed.events); })
-      .catch(() => { if (active) setFeedError(true); });
+      .catch(() => { if (active) setFeedError(true); })
+      .finally(() => { if (active) setFeedLoading(false); });
     return () => { active = false; };
-  }, [id, current, retry]);
+  }, [id, current?.number, match?.nextSequence, retry]);
 
-  useEffect(() => { setOver(""); setCommentary([]); }, [id, current?.number]);
+  useEffect(() => { setOver(""); setFilter("All"); setCommentary([]); }, [id, current?.number]);
 
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error">{error}</div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
@@ -230,7 +233,11 @@ export default function MatchCentre() {
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
               <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} · {event.bowler}{event.playerOut ? " · " + event.playerOut + " out" : ""}</small></div>
             </article>)}
-            {!feedError && !commentary.length && <div className="empty-inline">Commentary will appear as the scorer enters deliveries.</div>}
+            {feedLoading && !commentary.length && <p role="status">Loading deliveries…</p>}
+            {!!commentary.length && !highlights.length && <button className="button button-soft" onClick={() => { setOver(""); setFilter("All"); }}>
+              No matching deliveries. Clear filters
+            </button>}
+            {!feedLoading && !feedError && !commentary.length && <div className="empty-inline">Commentary will appear as the scorer enters deliveries.</div>}
           </div>
         </section>
         <section className="surface-panel">
