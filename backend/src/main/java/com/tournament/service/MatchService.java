@@ -510,7 +510,7 @@ public class MatchService {
                 inn.getCurrentNonStriker() == null ? null : inn.getCurrentNonStriker().getName(),
                 inn.getCurrentBowler() == null ? null : inn.getCurrentBowler().getId(),
                 inn.getCurrentBowler() == null ? null : inn.getCurrentBowler().getName(),
-                score.completed(), inn.getTarget(), previousBowler, score.extrasByType(), score.overScores());
+                score.completed(), inn.getTarget(), previousBowler, score.extrasByType(), score.overScores(), score.partnerships());
     }
 
     private BallView ballView(BallEvent event) {
