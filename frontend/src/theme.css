@@ -515,7 +515,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Live scorer console */
 .scorer-console { gap: 20px; }
 .setup-panel, .scoring-panel { padding-bottom: 4px; }
-.setup-fields { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); align-items: end; gap: 12px; padding: 17px 21px; }
+.setup-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 12px; padding: 17px 21px; }
 .setup-fields + .setup-fields { padding-top: 4px; }
 .setup-fields .notice { grid-column: 1 / -1; }
 .scoring-panel { padding-bottom: 0; }
@@ -576,7 +576,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .score-metrics { max-width: 600px; }
   .team-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .team-form .button { align-self: end; }
-  .setup-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .setup-fields { padding-inline: 16px; }
 }
 @media (max-width: 850px) {
   .app-main { margin-left: 0; }

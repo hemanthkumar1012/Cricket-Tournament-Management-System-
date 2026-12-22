@@ -211,6 +211,8 @@ function ScoringSession({ id, isAdmin }) {
           <label>Striker<select disabled={saving || editingToss || !match.tossWinner} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{player.name} · {player.role.replaceAll("_", " ")}</option>)}</select></label>
           <label>Non-striker<select disabled={saving || editingToss || !match.tossWinner} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
           <label>Opening bowler<select disabled={saving || editingToss || !match.tossWinner} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Choose bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+        </div>
+        <div className="opening-actions">
           <button type="button" className="button button-soft" disabled={saving || !strikerId || !nonStrikerId}
             onClick={() => { setStrikerId(nonStrikerId); setNonStrikerId(strikerId); }}>Swap openers</button>
           <button className="button button-lime" disabled={editingToss || saving || shortSquads.length > 0 || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
@@ -219,7 +221,7 @@ function ScoringSession({ id, isAdmin }) {
           {teamName(battingTeam)} batting · {teamName(bowlingTeam)} bowling
           {secondInnings && current?.target ? " · Target " + current.target : ""}
         </p>}
-        {!secondInnings && !match.cupName && <button className="button button-soft" disabled={saving} onClick={() => {
+        {!secondInnings && !match.cupName && <button className="button button-soft washout-action" disabled={saving} onClick={() => {
           if (window.confirm("Declare match #" + id + " a washout? Each side gets one point. This closes the fixture."))
             updateMatch(api.recordWashout(id, match.nextSequence), "Washout recorded.");
         }}>Declare washout</button>}
