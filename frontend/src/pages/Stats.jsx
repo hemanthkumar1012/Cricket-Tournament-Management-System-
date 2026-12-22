@@ -129,7 +129,7 @@ export default function Stats() {
               <ChevronDown size={18} aria-hidden="true" />
             </summary>
             {row.appearances.map((a) => (
-              <Link key={a.matchId} to={"/matches/" + a.matchId}>
+              <Link key={a.matchId} to={"/matches/" + a.matchId + "?innings=" + a.innings}>
                 #{a.matchId} vs {teamName(a.opponent)}{" "}
                 <b>
                   {a.value} {a.value === 1 ? singular[metric] : metric === "highest" ? "runs" : metric}

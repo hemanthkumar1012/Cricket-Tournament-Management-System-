@@ -3,7 +3,7 @@ import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import "./scorecard.css";
 import { api } from "../lib/api";
 import { ballTone, describeBall, formatRate } from "../lib/scoreFormat";
@@ -32,14 +32,21 @@ function MatchView({ id, isAdmin }) {
   const [feedLoading, setFeedLoading] = useState(false);
   const [feedError, setFeedError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [pinnedInnings, setPinnedInnings] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const requested = Number(params.get("innings"));
+  const pinnedInnings = match?.innings?.some(item => item.number === requested) ? requested : null;
+  const setPinnedInnings = number => {
+    const next = new URLSearchParams(params);
+    if (number) next.set("innings", String(number));
+    else next.delete("innings");
+    setParams(next, { replace: true });
+  };
   const selectedInnings = pinnedInnings ?? match?.currentInnings;
   const [connection, setConnection] = useState("Connecting");
   const [error, setError] = useState("");
 
   useEffect(() => {
     setFilter("All");
-    setPinnedInnings(null);
     setMatch(null);
     setCommentary([]);
     setError("");
@@ -49,7 +56,6 @@ function MatchView({ id, isAdmin }) {
     const apply = data => {
       latest = acceptUpdate(latest, data);
       setMatch(latest);
-      setPinnedInnings(value => latest.innings?.some(item => item.number === value) ? value : null);
       setError("");
     };
     let failures = 0;

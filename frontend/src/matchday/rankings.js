@@ -31,6 +31,7 @@ export function rankings(matches, metric, teamId = "") {
         row.balls += bowling ? deliveries(line) : line.balls;
         row.appearances.push({
           matchId: match.id,
+          innings: innings.number,
           opponent: bowling ? innings.battingTeam : innings.bowlingTeam,
           value,
         });
