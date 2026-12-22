@@ -183,3 +183,13 @@ it("rejects unknown toss decisions before committing a practice fixture", async 
     .rejects.toThrow("bat or bowl");
   expect(await api.match(match.id)).not.toHaveProperty("tossDecision");
 });
+
+it("rolls back a mixed squad and assigns distinct IDs on retry", async () => {
+  const api = practiceApi(undefined, true);
+  const team = await api.createTeam({ name: "Hill XI", captain: "Ram" });
+  const ram = { name: "Ram", role: "BATTER" };
+  await expect(api.addSquad(team.id, [ram, { ...ram, name: " " }])).rejects.toThrow("name");
+  expect((await api.team(team.id)).players).toHaveLength(0);
+  const saved = await api.addSquad(team.id, [ram, { name: "Uma", role: "BOWLER" }]);
+  expect(saved.players.map(p => p.id)).toEqual([1, 2]);
+});

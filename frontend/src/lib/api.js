@@ -54,6 +54,7 @@ const online = {
   teams: () => request("/api/teams"),
   team: (id) => request("/api/teams/" + id),
   createTeam: (body) => request("/api/teams", json("POST", body)),
+  addSquad: (id, players) => request("/api/teams/" + id + "/players/batch", json("POST", { players })),
   addPlayer: (teamId, body) => request("/api/teams/" + teamId + "/players", json("POST", body)),
   matches: () => request("/api/matches"),
   match: (id) => request("/api/matches/" + id),

@@ -170,6 +170,24 @@ export function practiceApi(storage, personal = false) {
       return match;
     });
   }
+  function register(id, players) {
+    return change(({ teams, matches }) => {
+      const team = find(teams, id);
+      if (!players?.length || players.length > 50) throw new Error("Add between 1 and 50 players.");
+      let nextId = Math.max(0, ...teams.flatMap(side => side.players.map(player => player.id)));
+      for (const player of players) {
+        const name = player.name?.trim();
+        if (!name || name.length > 120 || !["BATTER", "BOWLER", "ALL_ROUNDER", "WICKET_KEEPER"].includes(player.role))
+          throw new Error("Check each player’s name and role.");
+        team.players.push({ name, id: ++nextId, role: player.role });
+      }
+      for (const match of matches.filter(item => item.status === "SCHEDULED")) {
+        for (const key of ["team1", "team2", "tossWinner"])
+          if (match[key]?.id === team.id) match[key] = structuredClone(team);
+      }
+      return team;
+    });
+  }
   return {
     async createCup(body) {
       change(({ teams, matches }) => {
@@ -219,21 +237,11 @@ export function practiceApi(storage, personal = false) {
         return team;
       });
     },
-    async addPlayer(id, body) {
-      return change(({ teams, matches }) => {
-        const team = find(teams, id);
-        const player = {
-          ...body,
-          id: 1 + Math.max(0, ...teams.flatMap((t) => t.players.map((p) => p.id))),
-        };
-        team.players.push(player);
-        for (const m of matches.filter((m) => m.status === "SCHEDULED")) {
-          if (m.team1.id === team.id) m.team1 = team;
-          if (m.team2.id === team.id) m.team2 = team;
-          if (m.tossWinner?.id === team.id) m.tossWinner = team;
-        }
-        return player;
-      });
+    async addPlayer(id, player) {
+      return register(id, [player]).players.at(-1);
+    },
+    async addSquad(id, players) {
+      return register(id, players);
     },
     async createMatch(body) {
       return change(({ teams, matches }) => {

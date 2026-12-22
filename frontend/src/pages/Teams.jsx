@@ -1,3 +1,4 @@
+import SquadEntry from "./SquadEntry";
 import React, { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
@@ -86,6 +87,8 @@ export default function Teams() {
               <select id={"role-" + team.id} value={(playerForms[team.id]?.role) || "BATTER"} onChange={(e) => changePlayer(team.id, "role", e.target.value)}>{roles.map((role) => <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}</select>
               <button disabled={saving} aria-label={"Add player to " + team.name}>＋</button>
             </form>}
+            {isAdmin && <SquadEntry team={team} onSaved={updated =>
+              setTeams(rows => rows.map(row => row.id === updated.id ? updated : row))} />}
           </article>
         ))}</div> : <div className="empty-panel"><strong>No teams registered.</strong><span>Admins can add teams to start building the tournament.</span></div>}
       </section>
