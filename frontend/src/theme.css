@@ -327,6 +327,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 .fixture-card:hover { transform: translateY(-3px); border-color: #cadcc8; box-shadow: var(--cp-shadow-hover); }
+.fixture-card-static, .team-panel { display: flex; flex-direction: column; }
+.fixture-card-static .fixture-card-foot { margin-top: auto; }
+.fixture-card-static .fixture-actions > a { flex: 1 1 120px; }
+.fixture-card-static .fixture-teams { align-items: start; }
+.fixture-card-static .fixture-teams > span { align-self: center; }
 .fixture-card-static:hover { transform: none; }
 .fixture-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #99a399; font-size: 8px; font-weight: 850; letter-spacing: .05em; }
 .status-badge {
@@ -734,5 +739,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   white-space: normal;
   max-width: 100%;
 }
-.squad-directory .team-panel-top { margin-bottom: 10px; }
+.squad-directory .team-panel-top { flex-wrap: wrap; }
+.squad-directory .team-panel h3 { margin-top: 10px; }
+.squad-directory .squad-list { flex: 1; align-content: start; }
+.squad-directory .team-panel-top .button { padding-inline: 10px; }
+.squad-directory .team-panel-top .count-pill { margin-left: auto; }
 .squad-directory .squad-entry summary:focus-visible { outline: 2px solid #196f54; }
