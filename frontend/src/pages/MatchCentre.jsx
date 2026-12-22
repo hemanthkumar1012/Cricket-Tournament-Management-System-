@@ -41,7 +41,7 @@ function MatchView({ id, isAdmin }) {
     else next.delete("innings");
     setParams(next, { replace: true });
   };
-  const selectedInnings = pinnedInnings ?? match?.currentInnings;
+  const selectedInnings = match?.status === "INNINGS_BREAK" ? 1 : pinnedInnings ?? match?.currentInnings;
   const [connection, setConnection] = useState("Connecting");
   const [error, setError] = useState("");
 
@@ -173,7 +173,7 @@ function MatchView({ id, isAdmin }) {
 
       {match.tossWinner && <p className="toss-summary">{teamName(match.tossWinner)} won the toss and chose to {match.tossDecision === "BAT" ? "bat" : "bowl"} first.</p>}
       <section className="score-hero" aria-live="polite" aria-atomic="true">
-        <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{["ABANDONED", "COMPLETED"].includes(match.status) ? "RESULT" : isLive ? "BALL-BY-BALL" : "FIXTURE"}</span></div>
+        <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{["ABANDONED", "COMPLETED"].includes(match.status) ? "RESULT" : isLive ? "BALL-BY-BALL" : match.status === "INNINGS_BREAK" ? "INNINGS BREAK" : "FIXTURE"}</span></div>
         {current ? <div className="score-main">
           <div><span className="score-team">{teamName(current.battingTeam)}</span><strong>{current.runs}<small>/{current.wickets}</small></strong><span className="score-overs">({current.overs} overs)</span></div>
           <div className="score-metrics">
@@ -187,7 +187,10 @@ function MatchView({ id, isAdmin }) {
         {isAdmin && match.status !== "COMPLETED" && match.status !== "ABANDONED" && <Link className="button button-lime" to={"/scorer/" + match.id}>Open scorer console →</Link>}
       </section>
 
-      {match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} aria-pressed={selectedInnings === inning.number} onClick={() => setPinnedInnings(inning.number === match.currentInnings ? null : inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
+      {match.status === "INNINGS_BREAK" && <p className="notice notice-success" role="status">
+        Innings break · {teamName(match.team1.id === current?.battingTeam.id ? match.team2 : match.team1)} need {current?.runs + 1} to win.
+      </p>}
+      {match.status !== "INNINGS_BREAK" && match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} aria-pressed={selectedInnings === inning.number} onClick={() => setPinnedInnings(inning.number === match.currentInnings ? null : inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
 
       {current && <div className="print-innings">
         <CopyScore key={match.id + "-" + match.nextSequence} match={match} />

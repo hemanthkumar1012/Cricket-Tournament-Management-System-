@@ -8,7 +8,7 @@ export default function CopyScore({ match }) {
     (source.practice ? "Local match · " : "") + match.team1.name + " vs " + match.team2.name,
     ...match.innings.filter(inn => match.status !== "INNINGS_BREAK" || inn.number === 1)
       .map(inn => inn.battingTeam.name + " " + inn.runs + "/" + inn.wickets + " (" + inn.overs + " overs)"),
-    match.result || chaseSummary(match),
+    match.status === "INNINGS_BREAK" ? "Target " + (match.innings[0].runs + 1) : match.result || chaseSummary(match),
     !source.practice && location.origin + "/matches/" + match.id,
   ].filter(Boolean).join("\n");
 
