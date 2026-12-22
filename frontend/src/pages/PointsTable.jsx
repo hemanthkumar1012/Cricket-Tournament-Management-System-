@@ -7,6 +7,8 @@ import { api } from "../lib/api";
 export default function PointsTable() {
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState([]);
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const [connection, setConnection] = useState("Connecting");
   const [error, setError] = useState("");
 
@@ -19,6 +21,7 @@ export default function PointsTable() {
       try {
         const data = await api.standings();
         if (active && request === revision) {
+          setLoaded(true);
           setRows(data);
           setError("");
         }
@@ -57,7 +60,10 @@ export default function PointsTable() {
     stream.addEventListener("standings", (event) => {
       try {
         if (active) {
-          setRows(JSON.parse(event.data));
+          const latest = JSON.parse(event.data);
+          if (!Array.isArray(latest)) throw new Error();
+          setLoaded(true);
+          setRows(latest);
           revision++;
           setConnection("Live");
           setError("");
@@ -72,7 +78,7 @@ export default function PointsTable() {
       clearInterval(timer);
       stream.close();
     };
-  }, []);
+  }, [attempt]);
 
   const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
     .filter(row => row.team.toLowerCase().includes(query.trim().toLowerCase()));
@@ -91,7 +97,9 @@ export default function PointsTable() {
           <i /> {connection}
         </span>
       </div>
-      {error && <div className="notice notice-error">{error}</div>}
+      {error && <div className="notice notice-error" role="alert">{error}
+        <button className="button button-soft" onClick={() => { setError(""); setAttempt(n => n + 1); }}>Retry</button>
+      </div>}
       <section className="surface-panel standings-panel">
         <div className="panel-heading">
           <div>
@@ -158,7 +166,7 @@ export default function PointsTable() {
           </div>
         ) : (
           <div className="empty-panel">
-            Standings appear after the tournament has completed a match.
+            {loaded ? "Register teams to see the league table." : error ? "Standings unavailable." : "Loading standings…"}
           </div>
         )}
       </section>
