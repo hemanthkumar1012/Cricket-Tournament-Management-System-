@@ -16,9 +16,10 @@ export default function Stats() {
   const [metric, setMetric] = useState("runs");
   const [team, setTeam] = useState("");
   const list = useRef(null);
+  const [finalOnly, setFinalOnly] = useState(false);
   const [competition, setCompetition] = useState("");
   const cups = [...new Set(matches?.map((match) => match.cupName).filter(Boolean))];
-  const games = (matches || []).filter(
+  const games = (matches || []).filter(match => !finalOnly || match.status === "COMPLETED").filter(
     (match) =>
       !competition ||
       (competition === "league" ? !match.cupName : match.cupName === competition.slice(4)),
@@ -39,14 +40,14 @@ export default function Stats() {
       { duration: 0.24 },
     );
     return () => animation.cancel();
-  }, [metric, team, competition, ready]);
+  }, [metric, team, competition, finalOnly, ready]);
   return (
     <section className="player-stats">
       <header>
         <Trophy size={34} aria-hidden="true" />
         <div>
           <h1>Player rankings</h1>
-          <p>Includes live and completed innings. Select a player to see the scorecards.</p>
+          <p>{finalOnly ? "Completed matches only." : "Includes live and completed innings."} Select a player to see the scorecards.</p>
         </div>
       </header>
       <div className="rank-controls">
@@ -57,6 +58,9 @@ export default function Stats() {
             </button>
           ))}
         </div>
+        <button aria-pressed={finalOnly} onClick={() => setFinalOnly(value => !value)}>
+          Completed matches only
+        </button>
         {cups.length > 0 && (
           <select
             aria-label="Competition"
@@ -104,7 +108,7 @@ export default function Stats() {
             ? "Loading scorecards…"
             : ""}
       </p>
-      <div ref={list} key={metric + team + competition}>
+      <div ref={list} key={metric + team + competition + finalOnly}>
         {rows.map((row) => (
           <details key={row.id}>
             <summary>
