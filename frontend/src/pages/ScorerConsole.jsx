@@ -194,6 +194,7 @@ function ScoringSession({ id, isAdmin }) {
         </div>
       )}
 
+      {match.status === "ABANDONED" && <p role="status" className="notice notice-success">{match.result}</p>}
       {needsSetup ? <section className="surface-panel setup-panel">
         <div className="panel-heading"><div><span className="section-kicker">{secondInnings ? "SECOND INNINGS" : "MATCH SETUP"}</span><h3>{secondInnings ? "Set the chase" : "Toss & opening players"}</h3></div><span className="panel-step">SCORER SETUP</span></div>
         {!secondInnings && <div className="setup-fields">
@@ -218,6 +219,10 @@ function ScoringSession({ id, isAdmin }) {
           {teamName(battingTeam)} batting · {teamName(bowlingTeam)} bowling
           {secondInnings && current?.target ? " · Target " + current.target : ""}
         </p>}
+        {!secondInnings && !match.cupName && <button className="button button-soft" disabled={saving} onClick={() => {
+          if (window.confirm("Declare match #" + id + " a washout? Each side gets one point. This closes the fixture."))
+            updateMatch(api.recordWashout(id, match.nextSequence), "Washout recorded.");
+        }}>Declare washout</button>}
         {shortSquads.length > 0 && <p className="delivery-summary">Add at least two players to each of these teams before starting the match. {shortSquads.map(teamName).join(", ")} <Link className="button button-soft" to="/teams">Manage squads</Link></p>}
       </section> : match.status === "COMPLETED" ? <section className="score-hero"><span className="section-kicker">MATCH COMPLETED</span><h2>{match.result || "Final result"}</h2><Link className="button button-lime" to={"/matches/" + id}>View full scorecard →</Link></section> : null}
 

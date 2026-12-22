@@ -226,3 +226,12 @@ it("adds a wide to this over without moving the ball count and removes it on und
   expect(saved.innings[1].extrasByType.WIDE).toBe(1);
   expect((await api.undoLastBall(4)).innings[1]).toEqual(before);
 });
+
+it("allows a pre-match washout only once", async () => {
+  const api = practiceApi();
+  const fixture = (await api.matches()).find(m => m.status === "SCHEDULED");
+  const game = await api.match(fixture.id);
+  await api.recordWashout(game.id, game.nextSequence);
+  await expect(api.recordWashout(game.id, game.nextSequence)).rejects.toThrow("changed");
+  expect((await api.match(game.id)).status).toBe("ABANDONED");
+});

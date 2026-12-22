@@ -61,6 +61,7 @@ const online = {
   createCup: (body) => request("/api/cups", json("POST", body)),
   advanceCup: (body) => request("/api/cups/advance", json("POST", body)),
   createMatch: (body) => request("/api/matches", json("POST", body)),
+  recordWashout: (id, expected) => request("/api/matches/" + id + "/washout" + revision(expected), { method: "POST" }),
   saveToss: (id, body) => request("/api/matches/" + id + "/toss", json("POST", body)),
   startMatch: (id, body) => request("/api/matches/" + id + "/start", json("POST", body)),
   recordBall: (id, body, expected) =>

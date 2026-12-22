@@ -54,6 +54,23 @@ public class MatchService {
     }
 
     @Transactional
+    public MatchView recordWashout(Long id, Long expected) {
+        Match match = checkScore(id, expected);
+        if (match.getCupName() != null || match.getStatus() != MatchStatus.SCHEDULED)
+            throw new IllegalStateException("Only a league fixture awaiting play can be declared a washout.");
+        match.setStatus(MatchStatus.ABANDONED);
+        match.setResult("No result · Match abandoned before play");
+        long sequence = match.getNextSequence();
+        match.setNextSequence(sequence + 1);
+        MatchView response = view(match);
+        afterCommit(() -> {
+            realtime.publishMatch(id, "snapshot", sequence, response);
+            realtime.publishStandings(standings.calculate());
+        });
+        return response;
+    }
+
+    @Transactional
     public MatchView saveToss(Long matchId, TossRequest request) {
         Match match = matchForUpdate(matchId);
         if (match.getStatus() != MatchStatus.SCHEDULED) throw new IllegalStateException("The toss can only be recorded before a match starts");

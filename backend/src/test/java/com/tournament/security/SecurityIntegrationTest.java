@@ -158,6 +158,19 @@ class SecurityIntegrationTest {
         assertEquals(2, saved.get("players").size());
     }
 
+    @Test
+    @Transactional
+    void aWashoutCannotBeCountedTwiceOrStartedLater() {
+        Long a = teams.create(new TeamRequest("North", "N", "Ram")).id();
+        Long b = teams.create(new TeamRequest("South", "S", "Uma")).id();
+        MatchView game = matches.create(new MatchRequest(a, b, null, null, 10));
+        MatchView result = matches.recordWashout(game.id(), game.nextSequence());
+        assertNull(result.winner());
+        assertEquals(MatchStatus.ABANDONED, result.status());
+        assertThrows(IllegalStateException.class, () -> matches.recordWashout(game.id(), result.nextSequence()));
+        assertThrows(IllegalStateException.class, () -> matches.saveToss(game.id(), new TossRequest(a, TossDecision.BAT)));
+    }
+
     private long register(long team, String name) throws Exception {
         return create("/api/teams/" + team + "/players", java.util.Map.of(
                 "name", name, "role", "ALL_ROUNDER")).get("id").asLong();

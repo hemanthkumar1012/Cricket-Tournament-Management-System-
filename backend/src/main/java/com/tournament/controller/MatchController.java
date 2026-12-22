@@ -31,6 +31,11 @@ public class MatchController {
     @PostMapping
     public MatchView createMatch(@Valid @RequestBody MatchRequest request) { return matches.create(request); }
 
+    @PostMapping("/{id}/washout")
+    public MatchView recordWashout(@PathVariable Long id, @RequestParam Long expected) {
+        return matches.recordWashout(id, expected);
+    }
+
     @PostMapping("/{id}/toss")
     public MatchView saveToss(@PathVariable Long id, @Valid @RequestBody TossRequest request) {
         return matches.saveToss(id, request);

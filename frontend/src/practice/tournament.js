@@ -265,6 +265,14 @@ export function practiceApi(storage, personal = false) {
         return match;
       });
     },
+    async recordWashout(id, expected) {
+      return score(id, expected, match => {
+        if (match.cupName || match.status !== "SCHEDULED")
+          throw new Error("Only a league fixture awaiting play can be declared a washout.");
+        match.status = "ABANDONED";
+        match.result = "No result · Match abandoned before play";
+      });
+    },
     async saveToss(id, body) {
       return update(id, (m) => {
         if (m.status !== "SCHEDULED") throw new Error("The match has already started.");
