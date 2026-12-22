@@ -16,6 +16,7 @@ public final class ApiDtos {
                               @Size(max = 12) String shortName,
                               @NotBlank @Size(max = 120) String captain) {}
     public record PlayerRequest(@NotBlank @Size(max = 120) String name, @NotNull PlayerRole role) {}
+    public record SquadRequest(@NotEmpty @Size(max = 50) List<@NotNull @jakarta.validation.Valid PlayerRequest> players) {}
     public record PlayerView(Long id, String name, PlayerRole role) {}
     public record TeamView(Long id, String name, String shortName, String captain, List<PlayerView> players) {}
 

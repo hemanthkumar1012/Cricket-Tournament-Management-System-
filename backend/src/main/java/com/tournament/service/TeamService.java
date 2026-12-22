@@ -44,6 +44,15 @@ public class TeamService {
     }
 
     @Transactional
+    public TeamView addSquad(Long teamId, SquadRequest request) {
+        Team team = requireTeam(teamId);
+        List<Player> additions = request.players().stream()
+                .map(player -> new Player(player.name().strip(), player.role(), team)).toList();
+        players.saveAll(additions);
+        return view(team);
+    }
+
+    @Transactional
     public PlayerView addPlayer(Long teamId, PlayerRequest request) {
         Team team = requireTeam(teamId);
         Player player = players.save(new Player(request.name().trim(), request.role(), team));

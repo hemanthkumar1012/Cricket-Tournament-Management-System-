@@ -143,6 +143,21 @@ class SecurityIntegrationTest {
         return objectMapper.readTree(result.getResponse().getContentAsByteArray());
     }
 
+    @Test
+    @Transactional
+    @org.springframework.security.test.context.support.WithMockUser(roles = "ADMIN")
+    void invalidSquadEntryLeavesTheWholeTeamUnchanged() throws Exception {
+        Long id = teams.create(new TeamRequest("Park XI", "PX", "Ram")).id();
+        String path = "/api/teams/" + id + "/players/batch";
+        var batter = new PlayerRequest("Ram", PlayerRole.BATTER);
+        var invalid = new SquadRequest(java.util.List.of(batter, new PlayerRequest(" ", PlayerRole.BOWLER)));
+        mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(invalid))).andExpect(status().isBadRequest());
+        assertTrue(teams.findById(id).players().isEmpty());
+        var saved = create(path, new SquadRequest(java.util.List.of(batter, new PlayerRequest("Uma", PlayerRole.BOWLER))));
+        assertEquals(2, saved.get("players").size());
+    }
+
     private long register(long team, String name) throws Exception {
         return create("/api/teams/" + team + "/players", java.util.Map.of(
                 "name", name, "role", "ALL_ROUNDER")).get("id").asLong();
