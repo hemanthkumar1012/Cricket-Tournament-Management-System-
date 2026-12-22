@@ -25,6 +25,7 @@ class ScoringEngineTest {
 
         assertEquals(6, score.runs());
         assertEquals(List.of("Wd", "Nb+4"), score.lastBalls());
+        assertEquals(java.util.Map.of(ExtraType.WIDE, 1, ExtraType.NO_BALL, 1), score.extrasByType());
         assertEquals(2, score.extras());
         assertEquals(0, score.legalBalls());
         assertEquals(0.0, score.currentRunRate());

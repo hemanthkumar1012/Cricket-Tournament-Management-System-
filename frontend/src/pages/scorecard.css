@@ -76,3 +76,4 @@
 
 .print-innings { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .print-innings textarea { width: 100%; padding: 12px; font-size: 16px; }
+.extras-detail { font-size: 14px; line-height: 1.7; color: #184639; }

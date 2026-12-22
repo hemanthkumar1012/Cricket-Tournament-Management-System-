@@ -17,7 +17,7 @@ public class ScoringEngine {
                         double currentRunRate, Double requiredRunRate, Integer runsNeeded,
                         Integer ballsLeft, int partnershipRuns, int partnershipBalls,
                         List<BattingLine> battingCard, List<BowlingLine> bowlingCard,
-                        List<FallOfWicket> fallOfWickets, List<String> lastBalls) {}
+                        List<FallOfWicket> fallOfWickets, List<String> lastBalls, Map<ExtraType, Integer> extrasByType) {}
 
     private static final class Batter {
         final Player player;
@@ -46,6 +46,7 @@ public class ScoringEngine {
 
     public Score calculate(Innings innings, List<BallEvent> events, int oversLimit, int wicketsLimit) {
         int runs = 0, wickets = 0, extras = 0, legalBalls = 0;
+        Map<ExtraType, Integer> extrasByType = new EnumMap<>(ExtraType.class);
         int partnershipRuns = 0, partnershipBalls = 0;
         Map<Long, Batter> batters = new LinkedHashMap<>();
         Map<Long, Bowler> bowlers = new LinkedHashMap<>();
@@ -56,6 +57,7 @@ public class ScoringEngine {
             int total = event.getRunsOffBat() + event.getExtraRuns();
             runs += total;
             extras += event.getExtraRuns();
+            if (event.getExtraRuns() > 0) extrasByType.merge(event.getExtraType(), event.getExtraRuns(), Integer::sum);
             boolean legal = event.getExtraType() != ExtraType.WIDE && event.getExtraType() != ExtraType.NO_BALL;
             if (legal) legalBalls++;
 
@@ -135,7 +137,7 @@ public class ScoringEngine {
                 .toList();
 
         return new Score(runs, wickets, extras, legalBalls, completed, crr, rrr, runsNeeded, ballsLeft,
-                partnershipRuns, partnershipBalls, battingCard, bowlingCard, fallOfWickets, List.copyOf(lastBalls));
+                partnershipRuns, partnershipBalls, battingCard, bowlingCard, fallOfWickets, List.copyOf(lastBalls), Map.copyOf(extrasByType));
     }
 
     public static boolean isLegal(ExtraType type) {

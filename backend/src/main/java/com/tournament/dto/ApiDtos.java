@@ -50,7 +50,8 @@ public final class ApiDtos {
                               List<BattingLine> battingCard, List<BowlingLine> bowlingCard,
                               List<FallOfWicket> fallOfWickets, List<String> lastBalls,
                               Long strikerId, String striker, Long nonStrikerId, String nonStriker,
-                              Long bowlerId, String bowler, boolean completed, Integer target, Long previousBowler) {}
+                              Long bowlerId, String bowler, boolean completed, Integer target, Long previousBowler,
+                              java.util.Map<ExtraType, Integer> extrasByType) {}
     public record BallView(long sequence, int overNumber, int ballInOver, String striker,
                            String nonStriker, String bowler, int runsOffBat, ExtraType extraType,
                            int extraRuns, boolean wicket, DismissalType dismissalType,

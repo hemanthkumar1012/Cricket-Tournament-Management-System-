@@ -177,6 +177,9 @@ export default function MatchCentre() {
             {(current.battingCard || []).map((batter) => <tr key={batter.playerId}><td><strong>{batter.player}{batter.onStrike ? " *" : ""}</strong><small>{batter.howOut}</small></td><td>{batter.runs}</td><td>{batter.balls}</td><td>{batter.fours}</td><td>{batter.sixes}</td><td>{formatRate(batter.strikeRate)}</td></tr>)}
             {!current.battingCard?.length && <tr><td colSpan="6">No batting figures yet.</td></tr>}
           </tbody></table></div>
+          {current.extras > 0 && current.extrasByType && <p className="extras-detail">
+            Wides {current.extrasByType.WIDE || 0} · No-balls {current.extrasByType.NO_BALL || 0} · Byes {current.extrasByType.BYE || 0} · Leg byes {current.extrasByType.LEG_BYE || 0}
+          </p>}
           <div className="scorecard-foot"><span>Extras</span><strong>{current.extras}</strong><span>Total</span><strong>{current.runs}/{current.wickets}</strong></div>
         </section>
 

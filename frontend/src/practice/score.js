@@ -48,6 +48,7 @@ export function startInnings(match, selection) {
     lastBalls: [],
     wicketLimit: Math.min(10, battingTeam.players.length - 1),
     overCost: 0,
+    extrasByType: {},
   };
   for (const id of [strikerId, nonStrikerId]) batter(innings, id);
   updateChase(innings, match.oversPerInnings * 6);
@@ -164,6 +165,8 @@ export function deliver(match, ball) {
   inn.lastBalls = [...inn.lastBalls, event.label].slice(-12);
   inn.runs += total;
   inn.extras += extraRuns;
+  if (extraRuns && inn.extrasByType)
+    inn.extrasByType[extraType] = (inn.extrasByType[extraType] || 0) + extraRuns;
   inn.legalBalls += Number(legal);
   inn.overs = formatOvers(inn.legalBalls);
   inn.currentRunRate = rate(inn.runs, inn.legalBalls);
