@@ -146,7 +146,7 @@ export function practiceApi(storage, personal = false) {
       throw new Error("Could not save the change. Check the available browser storage and try again.");
     }
     state = next;
-    return result;
+    return structuredClone(result);
   }
   function find(list, id) {
     const item = list.find((item) => item.id === Number(id));
@@ -203,17 +203,17 @@ export function practiceApi(storage, personal = false) {
       });
     },
     async teams() {
-      return read().teams;
+      return structuredClone(read().teams);
     },
     async team(id) {
-      return find(read().teams, id);
+      return structuredClone(find(read().teams, id));
     },
     async matches() {
-      return read().matches;
+      return structuredClone(read().matches);
     },
     async match(id) {
       const match = find(read().matches, id);
-      return { ...match, nextSequence: match.nextSequence ?? match.events.length + 1 };
+      return { ...structuredClone(match), nextSequence: match.nextSequence ?? match.events.length + 1 };
     },
     async standings() {
       const { teams, matches } = read();
@@ -224,7 +224,7 @@ export function practiceApi(storage, personal = false) {
       const {events,openers} = find(read().matches, id);
       const split = openers[1]?.offset ?? events.length;
       const selected = innings === 1 ? events.slice(0, split) : innings === 2 ? events.slice(split) : events;
-      return { events: selected.slice(-100).reverse() };
+      return { events: structuredClone(selected.slice(-100).reverse()) };
     },
     async createTeam(body) {
       return change(({ teams }) => {

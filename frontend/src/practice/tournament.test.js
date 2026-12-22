@@ -198,3 +198,10 @@ it("normalises optional team details like the server", async () => {
   const team = await practiceApi().createTeam({ name: " New XI ", captain: " Uma ", shortName: " " });
   expect(team).toMatchObject({ name: "New XI", captain: "Uma", shortName: null });
 });
+
+it("isolates temporary match data from changes made by the caller", async () => {
+  const api = practiceApi();
+  const match = await api.match(4);
+  match.innings.pop();
+  expect((await api.match(4)).innings).toHaveLength(2);
+});
