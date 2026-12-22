@@ -4,12 +4,11 @@ CricPulse is a tournament-owned, ball-by-ball cricket scoring application. An ad
 
 ## Links
 
-- **Frontend:** deploy the repository to Vercel and add the resulting URL here.
-- **API:** deploy the Spring Boot service to Render and add the resulting URL here.
-- **Swagger UI:** `https://<your-render-service>/swagger-ui.html`
-- **OpenAPI JSON:** `https://<your-render-service>/v3/api-docs`
+- **Live app (Vercel):** https://cricket-tournament-ashen.vercel.app
+- **API (Render):** https://cricket-tournament-management-system-d1oh.onrender.com
+- **Swagger UI:** https://cricket-tournament-management-system-d1oh.onrender.com/swagger-ui.html
+- **OpenAPI JSON:** https://cricket-tournament-management-system-d1oh.onrender.com/v3/api-docs
 
-No public demo or production host is assumed by this repository. Replace these deployment placeholders after the services are provisioned.
 
 ## Product capabilities
 
