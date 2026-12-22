@@ -19,6 +19,11 @@ function BallChips({ balls }) {
 export default function MatchCentre() {
   const { id } = useParams();
   const { isAdmin } = useAuth();
+  return <MatchView key={id} id={id} isAdmin={isAdmin} />;
+}
+
+function MatchView({ id, isAdmin }) {
+  const [reload, setReload] = useState(0);
   const [match, setMatch] = useState(null);
   const [query, setQuery] = useState("");
   const [over, setOver] = useState("");
@@ -111,7 +116,7 @@ export default function MatchCentre() {
       if (poller) window.clearInterval(poller);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [id]);
+  }, [id, reload]);
 
   const current = useMemo(() => {
     if (!match?.innings?.length) return null;
@@ -135,7 +140,9 @@ export default function MatchCentre() {
   useEffect(() => { setQuery(""); setOver(""); setFilter("All"); setCommentary([]); }, [id, current?.number]);
 
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
-  if (!match) return <div className="page-stack"><div className="notice notice-error">{error}</div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
+  if (!match) return <div className="page-stack"><div className="notice notice-error" role="alert">{error}
+    <button className="button button-soft" onClick={() => setReload(n => n + 1)}>Retry</button>
+  </div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
   const highlights = commentary.filter(event => {
     if (query.trim() && ![event.striker, event.bowler, event.playerOut, event.commentary]
