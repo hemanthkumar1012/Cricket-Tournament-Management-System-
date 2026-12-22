@@ -4,6 +4,7 @@ import "./league.css";
 import { api } from "../lib/api";
 
 export default function PointsTable() {
+  const [query, setQuery] = useState("");
   const [rows, setRows] = useState([]);
   const [connection, setConnection] = useState("Connecting");
   const [error, setError] = useState("");
@@ -72,6 +73,8 @@ export default function PointsTable() {
     };
   }, []);
 
+  const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
+    .filter(row => row.team.toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <div className="page-stack league-points">
       <div className="page-intro">
@@ -96,11 +99,14 @@ export default function PointsTable() {
           </div>
           <span className="panel-step">{rows.length} SIDES</span>
         </div>
+        <input type="search" className="directory-search" aria-label="Find a team in the table"
+          placeholder="Find a team" value={query} onChange={e => setQuery(e.target.value)} />
+        {!!rows.length && !visible.length && <p role="status">No team matches your search.</p>}
         <ol className="mobile-points">
-          {rows.map((row, index) => (
+          {visible.map(row => (
             <li key={row.teamId}>
               <strong>
-                {index + 1}. {row.team}
+                {row.position}. {row.team}
               </strong>
               <b>{row.points} pts</b>
               <span>
@@ -126,11 +132,11 @@ export default function PointsTable() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, index) => (
+                {visible.map(row => (
                   <tr key={row.teamId}>
                     <td>
-                      <span className={"position-number " + (index === 0 ? "top" : "")}>
-                        {index + 1}
+                      <span className={"position-number " + (row.position === 1 ? "top" : "")}>
+                        {row.position}
                       </span>
                     </td>
                     <td>
