@@ -5,7 +5,7 @@ function deliveries(line) {
   return overs * 6 + balls;
 }
 
-export function rankings(matches, metric, teamId = "") {
+export function rankings(matches, metric, teamId = "", opponentId = "") {
   const bowling = ["wickets", "maidens", "bestWickets"].includes(metric);
   const totals = new Map();
   for (const match of matches) {
@@ -13,6 +13,8 @@ export function rankings(matches, metric, teamId = "") {
     for (const innings of match.innings || []) {
       const team = bowling ? innings.bowlingTeam : innings.battingTeam;
       if (!team || (teamId && String(team.id) !== teamId)) continue;
+      const opponent = bowling ? innings.battingTeam : innings.bowlingTeam;
+      if (opponentId && String(opponent?.id) !== opponentId) continue;
       const card = bowling ? innings.bowlingCard : innings.battingCard;
       for (const line of card || []) {
         const id = team.id + "-" + line.playerId;
@@ -35,7 +37,7 @@ export function rankings(matches, metric, teamId = "") {
         row.appearances.push({
           matchId: match.id,
           innings: innings.number,
-          opponent: bowling ? innings.battingTeam : innings.bowlingTeam,
+          opponent,
           value,
           runs: line.runs,
           balls: bowling ? deliveries(line) : line.balls,

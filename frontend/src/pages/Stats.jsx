@@ -31,8 +31,9 @@ export default function Stats() {
   for (const match of games) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
   }
+  const [opponent, setOpponent] = useState("");
   const [query, setQuery] = useState("");
-  const leaders = rankings(games, metric, team);
+  const leaders = rankings(games, metric, team, opponent);
   const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = rows.length > 0;
   useEffect(() => {
@@ -61,7 +62,7 @@ export default function Stats() {
             </button>
           ))}
         </div>
-        <button aria-pressed={finalOnly} onClick={() => setFinalOnly(value => !value)}>
+        <button aria-pressed={finalOnly} onClick={() => { setFinalOnly(value => !value); setOpponent(""); setTeam(""); }}>
           Completed matches only
         </button>
         {cups.length > 0 && (
@@ -71,6 +72,7 @@ export default function Stats() {
             onChange={(event) => {
               setCompetition(event.target.value);
               setTeam("");
+              setOpponent("");
             }}
           >
             <option value="">All competitions</option>
@@ -89,6 +91,10 @@ export default function Stats() {
               {teamName(side)}
             </option>
           ))}
+        </select>
+        <select aria-label="Filter by opponent" value={opponent} onChange={event => setOpponent(event.target.value)}>
+          <option value="">All opponents</option>
+          {[...teams.values()].map(side => <option key={side.id} value={side.id}>{teamName(side)}</option>)}
         </select>
         <input className="directory-search" type="search" aria-label="Search players"
           placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />

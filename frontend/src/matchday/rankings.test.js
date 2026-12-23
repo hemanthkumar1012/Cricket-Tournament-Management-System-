@@ -69,3 +69,12 @@ it("ranks the best single innings separately from total wickets", () => {
   expect(rankings(games, "bestWickets")[0].value).toBe(3);
   expect(rankings(games, "wickets")[0].value).toBe(5);
 });
+
+it("filters by the opposing side even when the player bowls", () => {
+  const { matches } = sampleTournament();
+  const { battingTeam, bowlingTeam } = matches[0].innings[0];
+  const rows = rankings(matches, "runs", String(battingTeam.id), String(bowlingTeam.id));
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.flatMap(row => row.appearances).every(a => a.opponent.id === bowlingTeam.id)).toBe(true);
+  expect(rankings(matches, "runs", String(battingTeam.id), String(battingTeam.id))).toEqual([]);
+});
