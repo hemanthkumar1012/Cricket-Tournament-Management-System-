@@ -1,3 +1,4 @@
+import { formatOvers } from "../lib/scoreFormat";
 import { Link } from "react-router-dom";
 import { source } from "../lib/source";
 import React, { useEffect, useState } from "react";
@@ -90,6 +91,8 @@ export default function PointsTable() {
     };
   }, [attempt]);
 
+  const [inspect, setInspect] = useState("");
+  const selected = rows.find(row => String(row.teamId) === inspect);
   const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
     .filter(row => row.team.toLowerCase().includes(query.trim().toLowerCase()));
   return (
@@ -180,6 +183,20 @@ export default function PointsTable() {
           </div>
         )}
       </section>
+      {rows.some(row => row.faced != null) && <section className="rate-check">
+        <label>Check a team’s net run rate
+          <select value={inspect} onChange={event => setInspect(event.target.value)}>
+            <option value="">Select a team</option>
+            {rows.map(row => <option key={row.teamId} value={row.teamId}>{row.team}</option>)}
+          </select>
+        </label>
+        {selected && <div role="status">
+          <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs</p>
+          <p>Conceded {selected.conceded} in {formatOvers(selected.bowled)} overs</p>
+          <strong>Net run rate {Number(selected.netRunRate).toFixed(3)}</strong>
+          <p>Overs include the full quota for all-out innings.</p>
+        </div>}
+      </section>}
       <details className="league-guide">
         <summary>How is net run rate calculated?</summary>
         <p>Subtract the runs conceded per over from the runs scored per over across all qualifying innings.

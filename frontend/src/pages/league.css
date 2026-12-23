@@ -69,3 +69,16 @@
   font-variant-numeric: tabular-nums;
 }
 .league-points .standings-table :is(td, th):nth-child(2) { text-align: left; }
+
+.rate-check { background: white; border-radius: 16px; padding: 18px; }
+.rate-check label { font-weight: 800; display: grid; gap: 10px; }
+.rate-check select {
+  min-height: 46px;
+  width: 100%;
+  max-width: 440px;
+  border: 1px solid var(--cp-line);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 16px;
+}
+.rate-check p { margin: 10px 0; font-size: 14px; }
