@@ -8,6 +8,10 @@ services:
     healthCheckPath: /api/ready
     autoDeploy: true
     envVars:
+      - key: DB_CONNECT_RETRIES
+        value: "2"
+      - key: DB_POOL_WAIT_MS
+        value: "5000"
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_USERNAME

@@ -49,3 +49,7 @@ For a small development database, start with one idle connection and a maximum o
 V5 to V8 check new rows and updates without scanning historical rows. Run the read-only verification script on the isolated copy before validating any existing data. Investigate deliveries recorded after a chase was won, the last wicket fell or the over limit was reached. A wide can win a match without increasing the legal ball count. For older innings without a saved wicket limit, check the original scorebook as well.
 
 If a check fails, retain the query results locally for reconciliation and repeat the rehearsal in a fresh database. Leave the MySQL source and its Flyway history unchanged.
+
+### Connection failures
+
+The Render blueprint allows two extra Flyway connection attempts and a five-second pool wait. These settings help with brief interruptions. Persistent connection refusals require checking the selected database host, port and network access. Never print the JDBC URL or credentials in logs. A successful readiness response now checks access to the match schema without reading a fixture.
