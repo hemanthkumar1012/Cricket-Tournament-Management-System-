@@ -27,7 +27,7 @@ function MatchView({ id, isAdmin }) {
   const [reload, setReload] = useState(0);
   const [match, setMatch] = useState(null);
   const [query, setQuery] = useState("");
-  const [over, setOver] = useState("");
+  const [review, setReview] = useState(null);
   const [filter, setFilter] = useState("All");
   const [commentary, setCommentary] = useState([]);
   const [feedLoading, setFeedLoading] = useState(false);
@@ -132,6 +132,14 @@ function MatchView({ id, isAdmin }) {
       || match.innings[match.innings.length - 1];
   }, [match, selectedInnings]);
 
+  const over = review?.innings === current?.number &&
+    current?.overScores?.some(item => item.number === review?.number) ? String(review.number) : "";
+  const setOver = value => setReview(value ? { innings: current.number, number: Number(value) } : null);
+
+  useEffect(() => {
+    if (review && !over) setReview(null);
+  }, [review, over]);
+
   useEffect(() => {
     if (!current || String(match.id) !== id) return;
     let active = true;
@@ -146,7 +154,7 @@ function MatchView({ id, isAdmin }) {
 
   useEffect(() => { setCommentary([]); }, [over]);
 
-  useEffect(() => { setQuery(""); setOver(""); setFilter("All"); setCommentary([]); }, [id, current?.number]);
+  useEffect(() => { setQuery(""); setFilter("All"); setCommentary([]); }, [id, current?.number]);
 
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error" role="alert">{error}
