@@ -65,5 +65,6 @@ public final class ApiDtos {
                             Integer cupAttempt, Long advancedTo, long nextSequence) {}
     public record CommentaryView(List<BallView> events) {}
     public record StandingsRow(Long teamId, String team, int played, int won, int lost,
-                               int tiedNoResult, int points, double netRunRate) {}
+                               int tiedNoResult, int points, double netRunRate,
+                               long scored, long faced, long conceded, long bowled) {}
 }

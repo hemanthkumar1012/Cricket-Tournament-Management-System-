@@ -81,7 +81,8 @@ public class StandingsService {
                     double concededRate = t.ballsBowled == 0 ? 0 : t.runsConceded * 6.0 / t.ballsBowled;
                     double nrr = Math.round((scoredRate - concededRate) * 1000.0) / 1000.0;
                     return new StandingsRow(team.getId(), team.getName(), t.played, t.won,
-                            t.lost, t.tiedNoResult, t.points, nrr);
+                            t.lost, t.tiedNoResult, t.points, nrr,
+                            t.runsScored, t.ballsFaced, t.runsConceded, t.ballsBowled);
                 })
                 .sorted(Comparator.comparingInt(StandingsRow::points).reversed()
                         .thenComparing(StandingsRow::netRunRate, Comparator.reverseOrder())
