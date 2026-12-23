@@ -43,3 +43,9 @@ Check an innings with a wide, a no-ball and a correction. The next legal ball mu
 The delivery check applies to new writes without scanning existing events. Review the bounds query on the isolated copy before validating the constraint. Stop the rehearsal if it reports a row. Preserve the source extract and restore the development snapshot from before V4. The default MySQL profile continues to use its own migration history and API validation.
 
 For a small development database, start with one idle connection and a maximum of four per application instance. Set POSTGRES_POOL_SIZE to fit the development connection budget. Leave room for migration and admin sessions. Requests wait up to ten seconds for a connection.
+
+### Checking deliveries after import
+
+V5 to V8 check new rows and updates without scanning historical rows. Run the read-only verification script on the isolated copy before validating any existing data. Investigate deliveries recorded after a chase was won, the last wicket fell or the over limit was reached. A wide can win a match without increasing the legal ball count. For older innings without a saved wicket limit, check the original scorebook as well.
+
+If a check fails, retain the query results locally for reconciliation and repeat the rehearsal in a fresh database. Leave the MySQL source and its Flyway history unchanged.

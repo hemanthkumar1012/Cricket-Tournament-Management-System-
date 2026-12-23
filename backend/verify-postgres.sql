@@ -113,3 +113,18 @@ SELECT id FROM cricpulse.ball_events WHERE NOT (
                    OR (extra_type = 'WIDE' AND extra_runs = 1 AND dismissal_type = 'STUMPED')))))
     )
 );
+
+-- Check the first event that should have ended play, including a chase won off a wide.
+WITH progress AS (
+    SELECT b.id, i.target, i.wicket_limit, m.overs_per_innings,
+           SUM(b.runs_off_bat + b.extra_runs) OVER prior AS runs_before,
+           COUNT(*) FILTER (WHERE b.is_wicket) OVER prior AS wickets_before,
+           COUNT(*) FILTER (WHERE b.extra_type NOT IN ('WIDE', 'NO_BALL')) OVER prior AS balls_before
+    FROM cricpulse.ball_events b
+    JOIN cricpulse.innings i ON i.id = b.innings_id
+    JOIN cricpulse.matches m ON m.id = i.match_id
+    WINDOW prior AS (PARTITION BY i.id ORDER BY b.sequence_number
+                     ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
+)
+SELECT id FROM progress WHERE runs_before >= target OR balls_before >= overs_per_innings * 6
+    OR wickets_before >= COALESCE(wicket_limit, 10);
