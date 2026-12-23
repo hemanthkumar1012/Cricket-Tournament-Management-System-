@@ -29,3 +29,15 @@ it("credits a stumping on a wide without advancing the over", async () => {
   });
   expect(match.innings[1]).toMatchObject({ wickets: 1, runs: 14, legalBalls: 7, extras: 1 });
 });
+
+it("rejects a run-out once the winning runs have been completed", async () => {
+  const api = practiceApi();
+  const inn = (await api.match(4)).innings[1];
+  const { strikerId, nonStrikerId, bowlerId } = inn;
+  await api.recordBall(4, { strikerId, nonStrikerId, bowlerId, runsOffBat: 6,
+    extraType: "NONE", extraRuns: 0, wicket: false });
+  await expect(api.recordBall(4, { strikerId, nonStrikerId, bowlerId, wicket: true,
+    playerOutId: strikerId, dismissalType: "RUN_OUT", ...dismissalScore("RUN_OUT", "NONE", 4),
+  })).rejects.toThrow("winning run");
+  expect((await api.match(4)).innings[1].wickets).toBe(0);
+});

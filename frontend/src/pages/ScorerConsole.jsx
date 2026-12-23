@@ -183,6 +183,9 @@ function ScoringSession({ id, isAdmin }) {
   const team2Name = teamName(match.team2);
   const needsSetup = match.status === "SCHEDULED" || match.status === "INNINGS_BREAK";
   const shortSquads = [match.team1, match.team2].filter(team => selectPlayers(team).length < 2);
+  const dismissal = dismissalScore(dismissalType, delivery, completed);
+  const reachesTarget = current?.target != null &&
+    current.runs + dismissal.extraRuns + dismissal.runsOffBat >= current.target;
   const figures = current?.bowlingCard?.find(line => String(line.playerId) === bowlerId);
   const activeBowler = current?.bowler || bowlingPlayers.find((player) => String(player.id) === bowlerId)?.name;
 
@@ -319,7 +322,10 @@ function ScoringSession({ id, isAdmin }) {
         <label>Batter who is out<select disabled={saving || dismissalType !== "RUN_OUT"} value={playerOutId} onChange={(e) => setPlayerOutId(e.target.value)}><option value={strikerId}>{battingPlayers.find((p) => String(p.id) === strikerId)?.name || "Striker"}</option>{dismissalType === "RUN_OUT" && nonStrikerId && <option value={nonStrikerId}>{battingPlayers.find((p) => String(p.id) === nonStrikerId)?.name || "Non-striker"}</option>}</select></label>
         <DismissalRuns type={dismissalType} delivery={delivery} runs={completed}
           onDelivery={setDelivery} onRuns={setCompleted} />
-        <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving}>Confirm wicket</button></div>
+        {reachesTarget && <p role="alert">
+          The winning run ends the chase. Cancel this dismissal and record the runs without a wicket.
+        </p>}
+        <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving || reachesTarget}>Confirm wicket</button></div>
       </form></dialog>
     </div>
   );
