@@ -25,7 +25,9 @@ export function rankings(matches, metric, teamId = "") {
           balls: 0,
           appearances: [],
         };
-        const value = metric === "highest" ? line.runs : line[metric];
+        let value = line[metric];
+        if (metric === "highest") value = line.runs;
+        if (metric === "boundaryRuns") value = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
         row.value = metric === "highest" ? Math.max(row.value, value) : row.value + value;
         row.runs += line.runs;
         row.balls += bowling ? deliveries(line) : line.balls;

@@ -54,3 +54,10 @@ it("includes wicketless bowlers in maiden rankings", () => {
   }] }];
   expect(rankings(games, "maidens")[0]).toMatchObject({ value: 1, rate: "2.00" });
 });
+
+it("counts the runs from fours and sixes without counting extras", () => {
+  const innings = { battingTeam: { id: 1 }, battingCard: [
+    { playerId: 1, player: "Asha", runs: 23, balls: 8, fours: 2, sixes: 2 },
+  ] };
+  expect(rankings([{ status: "LIVE", innings: [innings] }], "boundaryRuns")[0].value).toBe(20);
+});
