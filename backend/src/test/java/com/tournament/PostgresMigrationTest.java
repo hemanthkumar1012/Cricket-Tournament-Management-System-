@@ -20,7 +20,7 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(7, flyway.migrate().migrationsExecuted);
+            assertEquals(8, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
@@ -65,6 +65,10 @@ class PostgresMigrationTest {
                     + "VALUES (1, 1, 1, 1, 1, 1, 2, 3, 'NO_BALL', 1, 4)");
             assertEquals("23514", assertThrows(SQLException.class, () ->
                     sql.execute("UPDATE ball_events SET extra_type = 'WIDE'")).getSQLState());
+
+            sql.execute("UPDATE ball_events SET is_wicket = true, player_out_id = 2, dismissal_type = 'RUN_OUT'");
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE ball_events SET dismissal_type = 'BOWLED'")).getSQLState());
         }
     }
 }
