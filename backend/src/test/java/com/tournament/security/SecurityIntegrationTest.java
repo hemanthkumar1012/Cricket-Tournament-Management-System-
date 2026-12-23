@@ -76,7 +76,12 @@ class SecurityIntegrationTest {
                 false, null, null, null));
         MatchView dot = matches.recordBall(id, new BallRequest(dev, anu, raj, 0, ExtraType.NONE, 0,
                 false, null, null, null));
+        assertEquals(6, matches.commentary(id, 1, 1).events().size());
+        var second = matches.commentary(id, 1, 2).events();
+        assertEquals(2, second.size());
+        assertEquals(ExtraType.WIDE, second.getLast().extraType());
         MatchView wide = matches.undoLastBall(id, dot.nextSequence());
+        assertEquals(1, matches.commentary(id, 1, 2).events().size());
         assertEquals(raj, wide.innings().get(0).bowlerId());
         InningsView over = matches.undoLastBall(id, wide.nextSequence()).innings().get(0);
         assertNull(over.bowlerId());
@@ -204,6 +209,10 @@ class SecurityIntegrationTest {
         mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isConflict());
         mockMvc.perform(delete(path + "/balls/last?expected=1")).andExpect(status().isConflict());
+        mockMvc.perform(get(path + "/commentary?over=1")).andExpect(status().isBadRequest());
+        mockMvc.perform(get(path + "/commentary?innings=1&over=51")).andExpect(status().isBadRequest());
+        mockMvc.perform(get(path + "/commentary?innings=1&over=1"))
+                .andExpect(jsonPath("$.events.length()").value(1));
         mockMvc.perform(get(path + "/commentary?innings=3")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?innings=1")).andExpect(jsonPath("$.events.length()").value(1));
         mockMvc.perform(get(path + "/commentary?innings=2")).andExpect(jsonPath("$.events.length()").value(0));

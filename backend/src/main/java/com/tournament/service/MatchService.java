@@ -332,10 +332,17 @@ public class MatchService {
     }
 
     @Transactional(readOnly = true)
-    public CommentaryView commentary(Long matchId, Integer number) {
-        requireMatch(matchId);
+    public CommentaryView commentary(Long matchId, Integer number, Integer over) {
+        Match match = requireMatch(matchId);
         if (number != null && (number < 1 || number > 2)) {
             throw new IllegalArgumentException("Choose innings 1 or 2.");
+        }
+        if (over != null) {
+            if (number == null || over < 1 || over > match.getOversPerInnings()) {
+                throw new IllegalArgumentException("Choose an innings and an over within the match limit.");
+            }
+            var events = balls.findByMatchIdAndInnings_NumberAndOverNumberOrderBySequenceDesc(matchId, number, over);
+            return new CommentaryView(events.stream().map(this::ballView).toList());
         }
         List<BallEvent> all = number == null ? balls.findTop100ByMatchIdOrderBySequenceDesc(matchId)
                 : balls.findTop100ByMatchIdAndInnings_NumberOrderBySequenceDesc(matchId, number);
