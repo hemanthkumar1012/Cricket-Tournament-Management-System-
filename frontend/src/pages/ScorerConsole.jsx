@@ -155,8 +155,12 @@ function ScoringSession({ id, isAdmin }) {
     await submitBall(score.runsOffBat, score.extraType, true, score.extraRuns);
   };
 
+  const lastInnings = match?.innings?.findLast(item => item.lastBalls?.length);
   const undo = async () => {
-    if (!window.confirm("Undo the most recent delivery? The scorecard will be recalculated.")) return;
+    if (!lastInnings) return;
+    const label = lastInnings.lastBalls.at(-1);
+    if (!window.confirm("Undo " + label + " from innings " + lastInnings.number +
+      " at " + lastInnings.runs + "/" + lastInnings.wickets + "? The scorecard will be recalculated.")) return;
     await updateMatch(api.undoLastBall(id, match.nextSequence), "Last delivery undone.");
   };
 
@@ -190,7 +194,7 @@ function ScoringSession({ id, isAdmin }) {
 
       {!match.advancedTo && ["COMPLETED", "INNINGS_BREAK"].includes(match.status) && (
         <div className="scoring-footer">
-          <button className="button button-soft" disabled={saving} onClick={undo}>Undo last ball</button>
+          <button className="button button-soft" disabled={saving || !lastInnings} onClick={undo}>Undo last ball</button>
           <span>Correct the final delivery and recalculate the score.</span>
         </div>
       )}
@@ -281,7 +285,7 @@ function ScoringSession({ id, isAdmin }) {
             <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 5, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
             <label>Commentary (optional)<input disabled={saving} maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" /></label>
           </div>
-          <div className="scoring-footer"><button className="button button-soft" disabled={saving} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
+          <div className="scoring-footer"><button className="button button-soft" disabled={saving || !lastInnings} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
         </div>
         </fieldset>
       </section>}
