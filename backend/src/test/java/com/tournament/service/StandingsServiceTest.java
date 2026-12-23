@@ -35,6 +35,7 @@ class StandingsServiceTest {
         completed.setWinner(firstTeam);
 
         Innings first = new Innings();
+        first.setMatch(completed);
         first.setNumber(1);
         first.setBattingTeam(firstTeam);
         first.setBowlingTeam(secondTeam);
@@ -43,6 +44,7 @@ class StandingsServiceTest {
         first.setLegalBalls(87);
 
         Innings second = new Innings();
+        second.setMatch(completed);
         second.setNumber(2);
         second.setBattingTeam(secondTeam);
         second.setBowlingTeam(firstTeam);
@@ -52,7 +54,7 @@ class StandingsServiceTest {
 
         when(teams.findAll()).thenReturn(List.of(firstTeam, secondTeam));
         when(matches.findAll()).thenReturn(List.of(completed));
-        when(innings.findByMatch_IdOrderByNumberAsc(null)).thenReturn(List.of(first, second));
+        when(innings.findByMatch_StatusAndMatch_CupNameIsNull(MatchStatus.COMPLETED)).thenReturn(List.of(first, second));
         when(players.countByTeam_Id(1L)).thenReturn(11L);
         when(players.countByTeam_Id(2L)).thenReturn(11L);
     }

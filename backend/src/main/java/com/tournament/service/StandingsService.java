@@ -11,7 +11,7 @@ import java.util.*;
 @Service
 public class StandingsService {
     private static final class Totals {
-        int played, won, lost, tiedNoResult, points, wins;
+        int played, won, lost, tiedNoResult, points;
         long runsScored, ballsFaced, runsConceded, ballsBowled;
     }
 
@@ -49,28 +49,29 @@ public class StandingsService {
                 first.points++;
                 second.points++;
             } else if (match.getWinner().getId().equals(match.getTeam1().getId())) {
-                first.won++; first.wins++; first.points += 2; second.lost++;
+                first.won++; first.points += 2; second.lost++;
             } else {
-                second.won++; second.wins++; second.points += 2; first.lost++;
+                second.won++; second.points += 2; first.lost++;
             }
+        }
 
-            if (match.getStatus() == MatchStatus.ABANDONED) continue;
-            for (Innings inn : innings.findByMatch_IdOrderByNumberAsc(match.getId())) {
-                long legalBalls = inn.getLegalBalls();
-                int wicketsLimit = inn.getWicketLimit() != null ? inn.getWicketLimit()
-                        : ScoringEngine.wicketLimit(players.countByTeam_Id(inn.getBattingTeam().getId()));
-                if (inn.getWickets() >= wicketsLimit) legalBalls = (long) match.getOversPerInnings() * 6L;
-
-                Totals batting = totals.get(inn.getBattingTeam().getId());
-                Totals bowling = totals.get(inn.getBowlingTeam().getId());
-                if (batting != null) {
-                    batting.runsScored += inn.getRuns();
-                    batting.ballsFaced += legalBalls;
-                }
-                if (bowling != null) {
-                    bowling.runsConceded += inn.getRuns();
-                    bowling.ballsBowled += legalBalls;
-                }
+        Map<Long, Integer> limits = new HashMap<>();
+        for (Innings inn : innings.findByMatch_StatusAndMatch_CupNameIsNull(MatchStatus.COMPLETED)) {
+            Match match = inn.getMatch();
+            long legalBalls = inn.getLegalBalls();
+            int wicketsLimit = inn.getWicketLimit() != null ? inn.getWicketLimit()
+                    : limits.computeIfAbsent(inn.getBattingTeam().getId(),
+                        id -> ScoringEngine.wicketLimit(players.countByTeam_Id(id)));
+            if (inn.getWickets() >= wicketsLimit) legalBalls = (long) match.getOversPerInnings() * 6L;
+            Totals batting = totals.get(inn.getBattingTeam().getId());
+            Totals bowling = totals.get(inn.getBowlingTeam().getId());
+            if (batting != null) {
+                batting.runsScored += inn.getRuns();
+                batting.ballsFaced += legalBalls;
+            }
+            if (bowling != null) {
+                bowling.runsConceded += inn.getRuns();
+                bowling.ballsBowled += legalBalls;
             }
         }
 
