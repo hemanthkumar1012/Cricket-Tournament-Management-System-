@@ -32,6 +32,7 @@ function MatchView({ id, isAdmin }) {
   const [commentary, setCommentary] = useState([]);
   const [feedLoading, setFeedLoading] = useState(false);
   const [feedError, setFeedError] = useState(false);
+  const [oldestFirst, setOldestFirst] = useState(false);
   const [retry, setRetry] = useState(0);
   const [params, setParams] = useSearchParams();
   const requested = Number(params.get("innings"));
@@ -173,6 +174,7 @@ function MatchView({ id, isAdmin }) {
     if (filter === "Extras") return event.extraRuns > 0;
     return true;
   });
+  if (oldestFirst) highlights.reverse();
   const peak = Math.max(1, ...(current?.overScores || []).map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
@@ -253,7 +255,8 @@ function MatchView({ id, isAdmin }) {
 
       <div className="match-data-grid secondary">
         <section className="surface-panel">
-          <div className="panel-heading"><div><span className="section-kicker">BALL-BY-BALL</span><h3>Commentary {current && "· Innings " + current.number}</h3></div><span className="panel-step">LATEST FIRST</span></div>
+          <div className="panel-heading"><div><span className="section-kicker">BALL-BY-BALL</span><h3>Commentary {current && "· Innings " + current.number}</h3></div><button className="button button-soft feed-order" aria-pressed={oldestFirst}
+            onClick={() => setOldestFirst(value => !value)}>{oldestFirst ? "Oldest first ↑" : "Latest first ↓"}</button></div>
           {feedError && <p role="alert">Could not refresh commentary. <button className="button button-soft" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
           {(!!current?.overScores?.length || !!commentary.length) && <div className="highlight-filter" role="group" aria-label="Filter recent deliveries">
             <input type="search" className="directory-search" aria-label="Search recent commentary"
@@ -269,7 +272,7 @@ function MatchView({ id, isAdmin }) {
             <small role="status">{over && "Over " + over + " · "}Showing {highlights.length} of {!over && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
           </div>}
           <div className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
-            {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (index === 0 ? "commentary-new" : "")}>
+            {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (!oldestFirst && index === 0 ? "commentary-new" : "")}>
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
               <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} facing {event.bowler}{event.nonStriker && " · Non-striker " + event.nonStriker}</small></div>
             </article>)}
