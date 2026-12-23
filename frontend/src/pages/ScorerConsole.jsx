@@ -165,7 +165,7 @@ function ScoringSession({ id, isAdmin }) {
   };
 
   useEffect(() => {
-    if (locked || !shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
+    if (!strikerId || !nonStrikerId || !bowlerId || locked || !shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
     function onKey(event) {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
           event.target.closest?.("input, select, textarea, [contenteditable]")) return;
@@ -274,6 +274,10 @@ function ScoringSession({ id, isAdmin }) {
               Run keys 0–6 · {shortcuts ? "On" : "Off"}
             </button>
           </div>
+          {(!strikerId || !nonStrikerId || !bowlerId) && <p className="next-player" role="status">
+            {(!strikerId || !nonStrikerId) && "Select the incoming batter. "}
+            {!bowlerId && "Select the next bowler."}
+          </p>}
           <div className="run-buttons">{[0, 1, 2, 3, 4, 5, 6].map((runs) => <button key={runs} disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(runs)} className={runs === 4 || runs === 6 ? "boundary" : ""}>{runs}</button>)}</div>
           <div className="control-heading"><span>EXTRAS & WICKETS</span><small>One scoring action per ball</small></div>
           <div className="extras-buttons">

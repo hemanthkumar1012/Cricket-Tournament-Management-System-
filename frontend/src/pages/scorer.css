@@ -74,3 +74,5 @@ dialog.wicket-modal:not([open]) { display: none; }
 .score-entry:disabled { background: #f2f5f4; }
 
 .setup-check { margin: 8px 0; color: #355346; font-size: 14px; }
+
+.next-player { background: #fff3cf; color: #5a420b; border-radius: 10px; padding: 12px; font-size: 14px; }
