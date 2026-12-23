@@ -123,6 +123,13 @@ function ScoringSession({ id, isAdmin }) {
     await updateMatch(api.startMatch(id, { strikerId: Number(strikerId), nonStrikerId: Number(nonStrikerId), bowlerId: Number(bowlerId) }), "Innings started.");
   };
 
+  function resetDelivery() {
+    setExtraRuns("1");
+    setNoBallRuns("0");
+    setCommentary("");
+    setWicketOpen(false);
+  }
+
   const submitBall = async (runsOffBat, extraType = "NONE", wicket = false, extrasInput = extraRuns) => {
     if (!strikerId || !nonStrikerId || !bowlerId) { setError("Choose the current batters and bowler before entering a ball."); return; }
     const extras = extraType === "NONE" ? 0 : Number(extrasInput);
@@ -142,11 +149,7 @@ function ScoringSession({ id, isAdmin }) {
       commentary: commentary.trim() || null
     };
     const saved = await updateMatch(api.recordBall(id, payload, match.nextSequence), wicket ? "Wicket recorded." : "Delivery recorded.");
-    if (!saved) return;
-    setExtraRuns("1");
-    setNoBallRuns("0");
-    setCommentary("");
-    setWicketOpen(false);
+    if (saved) resetDelivery();
   };
 
   const submitWicket = async (event) => {
@@ -162,7 +165,9 @@ function ScoringSession({ id, isAdmin }) {
     const label = lastInnings.lastBalls.at(-1);
     if (!window.confirm("Undo " + label + " from innings " + lastInnings.number +
       " at " + lastInnings.runs + "/" + lastInnings.wickets + "? The scorecard will be recalculated.")) return;
-    await updateMatch(api.undoLastBall(id, match.nextSequence), "Last delivery undone.");
+    if (await updateMatch(api.undoLastBall(id, match.nextSequence), "Last delivery undone.")) {
+      resetDelivery();
+    }
   };
 
   useEffect(() => {
@@ -202,7 +207,9 @@ function ScoringSession({ id, isAdmin }) {
     <div className="page-stack scorer-console">
       {match.cupName && <Link className="cup-back" to={"/cup?name="+encodeURIComponent(match.cupName)}>← {match.cupName} · View draw</Link>}
       <div className="page-intro"><div><span className="section-kicker">SCORER / MATCH #{match.id}</span><h2>Scorer console</h2><p>{team1Name} vs {team2Name} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"} per innings</p></div><Link to={"/matches/" + match.id} className="button button-soft">Public match centre ↗</Link></div>
-      {error && !wicketOpen && <div role="alert" className="notice notice-error">{error} <button type="button" className="button button-soft" disabled={saving} onClick={() => updateMatch(api.match(id), "Score refreshed.")}>Refresh score</button></div>}
+      {error && !wicketOpen && <div role="alert" className="notice notice-error">{error} <button type="button" className="button button-soft" disabled={saving} onClick={async () => {
+        if (await updateMatch(api.match(id), "Score refreshed.")) resetDelivery();
+      }}>Refresh score</button></div>}
       {notice && <div role="status" className="notice notice-success">{notice}</div>}
 
       {!match.advancedTo && ["COMPLETED", "INNINGS_BREAK"].includes(match.status) && (
