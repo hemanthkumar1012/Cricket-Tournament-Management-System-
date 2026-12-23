@@ -183,3 +183,5 @@
 }
 .over-review strong { grid-column: 1 / -1; font-size: 14px; }
 .over-review button:disabled { opacity: .55; }
+
+.over-chart .chart-mode[aria-pressed="true"] { color: white; background: #085843; }

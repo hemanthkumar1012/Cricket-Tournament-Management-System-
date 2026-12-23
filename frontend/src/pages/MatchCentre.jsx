@@ -2,6 +2,7 @@ import { acceptUpdate } from "../matchday/updates";
 import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import Partnerships from "./Partnerships";
+import { overSeries } from "../matchday/overSeries";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -28,6 +29,7 @@ function MatchView({ id, isAdmin }) {
   const [match, setMatch] = useState(null);
   const [query, setQuery] = useState("");
   const [review, setReview] = useState(null);
+  const [cumulative, setCumulative] = useState(false);
   const [filter, setFilter] = useState("All");
   const [commentary, setCommentary] = useState([]);
   const [feedLoading, setFeedLoading] = useState(false);
@@ -176,7 +178,8 @@ function MatchView({ id, isAdmin }) {
   });
   if (oldestFirst) highlights.reverse();
   const reviewed = current?.overScores?.find(item => String(item.number) === over);
-  const peak = Math.max(1, ...(current?.overScores || []).map(over => over.runs));
+  const chart = overSeries(current?.overScores || [], cumulative);
+  const peak = Math.max(1, ...chart.map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
   return (
@@ -218,7 +221,10 @@ function MatchView({ id, isAdmin }) {
       {!!current?.overScores?.length && <details className="over-chart">
         <summary>Runs per over · Innings {current.number}</summary>
         <p>Most runs in an over · {Math.max(...current.overScores.map(o => o.runs))} (including extras)</p>
-        <ol tabIndex={0} aria-label="Over scores">{current.overScores.map(over => <li key={over.number}>
+        <button className="chart-mode" aria-pressed={cumulative} onClick={() => setCumulative(!cumulative)}>
+          Cumulative score
+        </button>
+        <ol tabIndex={0} aria-label="Over scores">{chart.map(over => <li key={over.number}>
           <button aria-label={"Review over " + over.number} onClick={() => {
             setQuery("");
             setFilter("All");
