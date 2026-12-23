@@ -61,3 +61,11 @@ it("counts the runs from fours and sixes without counting extras", () => {
   ] };
   expect(rankings([{ status: "LIVE", innings: [innings] }], "boundaryRuns")[0].value).toBe(20);
 });
+
+it("ranks the best single innings separately from total wickets", () => {
+  const games = [2, 3].map((wickets, id) => ({ id, status: "COMPLETED", innings: [{
+    bowlingTeam: { id: 1 }, bowlingCard: [{ playerId: 1, player: "Dev", wickets, runs: 18, legalBalls: 12 }],
+  }] }));
+  expect(rankings(games, "bestWickets")[0].value).toBe(3);
+  expect(rankings(games, "wickets")[0].value).toBe(5);
+});

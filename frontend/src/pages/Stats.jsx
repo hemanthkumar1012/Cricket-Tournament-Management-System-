@@ -8,8 +8,9 @@ import { teamName } from "../matchday/fixtures";
 import "./stats.css";
 
 const feeds = ["matches"];
-const singular = { runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run" };
-const labels = { highest: "Highest score", boundaryRuns: "Boundary runs" };
+const singular = { runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run", bestWickets: "wicket" };
+const labels = { highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
+const metricUnit = key => key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
 const metrics = Object.keys(singular);
 
 export default function Stats() {
@@ -102,9 +103,9 @@ export default function Stats() {
       <p role="status">
         {matches
           ? ready
-            ? (metric === "highest" ? "Highest individual score" : "Most " + (labels[metric] || metric).toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
+            ? (metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + (labels[metric] || metric).toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
             : leaders.length ? "No player matches your search."
-            : metric === "highest" ? "No runs recorded yet." : "No " + (labels[metric] || metric).toLowerCase() + " recorded yet."
+            : metric === "highest" ? "No runs recorded yet." : "No " + metricUnit(metric) + " recorded yet."
           : refreshing
             ? "Loading scorecards…"
             : ""}
@@ -124,7 +125,7 @@ export default function Stats() {
               <span className="rank-figures">
                 <strong>{row.value}</strong>
                 <small>
-                  {["wickets", "maidens"].includes(metric) ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
+                  {["wickets", "maidens", "bestWickets"].includes(metric) ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
                 </small>
               </span>
               <ChevronDown size={18} aria-hidden="true" />
@@ -133,7 +134,7 @@ export default function Stats() {
               <Link key={a.matchId} to={"/matches/" + a.matchId + "?innings=" + a.innings}>
                 #{a.matchId} vs {teamName(a.opponent)}{" "}
                 <b>
-                  {a.value} {a.value === 1 ? singular[metric] : labels[metric] ? "runs" : metric}
+                  {a.value} {a.value === 1 ? singular[metric] : metricUnit(metric)}
                 </b>
               </Link>
             ))}
