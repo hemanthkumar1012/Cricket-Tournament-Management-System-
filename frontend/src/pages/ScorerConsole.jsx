@@ -209,6 +209,11 @@ function ScoringSession({ id, isAdmin }) {
             setEditingToss(true);
             setStrikerId(""); setNonStrikerId(""); setBowlerId("");
           }}>Correct toss</button>}
+          {editingToss && <button className="button button-soft" disabled={saving} onClick={() => {
+            applyMatch(match);
+            setEditingToss(false);
+            setError("");
+          }}>Keep saved toss</button>}
           {(!match.tossWinner || editingToss) && <button className="button button-dark" disabled={saving} onClick={saveToss}>Save toss →</button>}
           {match.tossWinner && !editingToss && <span className="notice notice-success">Toss recorded · {teamName(match.tossWinner)} chose to {match.tossDecision?.toLowerCase()}.</span>}
         </div>}
