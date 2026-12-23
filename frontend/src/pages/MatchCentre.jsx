@@ -162,7 +162,8 @@ function MatchView({ id, isAdmin }) {
   </div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
   const highlights = commentary.filter(event => {
-    if (query.trim() && ![event.striker, event.bowler, event.playerOut, event.commentary]
+    if (query.trim() && ![event.striker, event.nonStriker, event.bowler, event.playerOut, event.commentary,
+      describeBall(event), event.dismissalType?.replaceAll("_", " "), event.label]
       .some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))) return false;
     if (over && String(event.overNumber) !== over) return false;
     if (filter === "Wickets") return event.wicket;
@@ -254,7 +255,7 @@ function MatchView({ id, isAdmin }) {
           {feedError && <p role="alert">Could not refresh commentary. <button className="button button-soft" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
           {(!!current?.overScores?.length || !!commentary.length) && <div className="highlight-filter" role="group" aria-label="Filter recent deliveries">
             <input type="search" className="directory-search" aria-label="Search recent commentary"
-              placeholder="Player or comment" value={query} onChange={event => setQuery(event.target.value)} />
+              placeholder="Player, dismissal or comment" value={query} onChange={event => setQuery(event.target.value)} />
             <select id="review-over" className="button button-soft" aria-label="Review deliveries by over" value={over}
               onChange={event => setOver(event.target.value)}>
               <option value="">All recent overs</option>
@@ -268,7 +269,7 @@ function MatchView({ id, isAdmin }) {
           <div className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
             {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (index === 0 ? "commentary-new" : "")}>
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
-              <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} · {event.bowler}{event.playerOut ? " · " + event.playerOut + " out" : ""}</small></div>
+              <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} facing {event.bowler}{event.nonStriker && " · Non-striker " + event.nonStriker}{event.playerOut ? " · " + event.playerOut + " out" : ""}</small></div>
             </article>)}
             {feedLoading && !commentary.length && <p role="status">Loading deliveries…</p>}
             {!!commentary.length && !highlights.length && <button className="button button-soft" onClick={() => { setQuery(""); setOver(""); setFilter("All"); }}>
