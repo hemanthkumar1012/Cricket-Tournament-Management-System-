@@ -267,3 +267,12 @@ it("can review an opening over after it leaves the recent feed", async () => {
   expect((await api.commentary(1, 1, 1)).events.map(ball => ball.sequence)).toEqual([6, 5, 4, 3, 2, 1]);
   await expect(api.commentary(1, 1, 21)).rejects.toThrow("over");
 });
+
+it("rotates strike for five runs without crediting a boundary", async () => {
+  const api = practiceApi();
+  const { strikerId, nonStrikerId, bowlerId } = (await api.match(4)).innings[1];
+  const game = await api.recordBall(4, { strikerId, nonStrikerId, bowlerId, runsOffBat: 5,
+    extraType: "NONE", extraRuns: 0, wicket: false });
+  expect(game.innings[1].strikerId).toBe(nonStrikerId);
+  expect(game.innings[1].runs).toBe(18);
+});
