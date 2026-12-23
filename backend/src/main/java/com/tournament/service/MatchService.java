@@ -318,9 +318,12 @@ public class MatchService {
     public List<MatchView> findAll() {
         Map<Long, TeamView> squads = teamService.findAll().stream()
                 .collect(java.util.stream.Collectors.toMap(TeamView::id, side -> side));
+        var byMatch = innings.findAll().stream().collect(java.util.stream.Collectors.groupingBy(
+                inn -> inn.getMatch().getId()));
         return matches.findAll().stream()
-                .sorted(Comparator.comparing(Match::getScheduledAt, Comparator.nullsLast(Comparator.naturalOrder())))
-                .map(match -> view(match, squads)).toList();
+                .sorted(Comparator.comparing(Match::getScheduledAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Match::getId))
+                .map(match -> view(match, squads, byMatch.getOrDefault(match.getId(), List.of()))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -482,11 +485,11 @@ public class MatchService {
         Map<Long, TeamView> sides = Map.of(
                 match.getTeam1().getId(), teamService.findById(match.getTeam1().getId()),
                 match.getTeam2().getId(), teamService.findById(match.getTeam2().getId()));
-        return view(match, sides);
+        return view(match, sides, innings.findByMatch_IdOrderByNumberAsc(match.getId()));
     }
 
-    private MatchView view(Match match, Map<Long, TeamView> sides) {
-        List<InningsView> inningViews = innings.findByMatch_IdOrderByNumberAsc(match.getId()).stream()
+    private MatchView view(Match match, Map<Long, TeamView> sides, List<Innings> records) {
+        List<InningsView> inningViews = records.stream().sorted(Comparator.comparingInt(Innings::getNumber))
                 .map(inn -> inningsView(inn, sides)).toList();
         return new MatchView(match.getId(), sides.get(match.getTeam1().getId()),
                 sides.get(match.getTeam2().getId()), match.getVenue(), match.getScheduledAt(),
