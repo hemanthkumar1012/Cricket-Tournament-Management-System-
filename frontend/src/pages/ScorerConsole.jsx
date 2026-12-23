@@ -183,6 +183,7 @@ function ScoringSession({ id, isAdmin }) {
   const team2Name = teamName(match.team2);
   const needsSetup = match.status === "SCHEDULED" || match.status === "INNINGS_BREAK";
   const shortSquads = [match.team1, match.team2].filter(team => selectPlayers(team).length < 2);
+  const figures = current?.bowlingCard?.find(line => String(line.playerId) === bowlerId);
   const activeBowler = current?.bowler || bowlingPlayers.find((player) => String(player.id) === bowlerId)?.name;
 
   return (
@@ -251,6 +252,7 @@ function ScoringSession({ id, isAdmin }) {
           {!!current.overScores?.length && <strong>
             {current.overScores.at(-1).legalBalls === 6 ? "Last over" : "This over"} · {current.overScores.at(-1).runs} runs · {current.overScores.at(-1).wickets} wickets
           </strong>}
+          {figures && <span>Bowling · {figures.player} · {figures.wickets}/{figures.runs} in {figures.overs} overs</span>}
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
