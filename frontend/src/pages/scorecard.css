@@ -171,3 +171,15 @@
 
 .match-centre .feed-order { min-height: 44px; font-size: 14px; }
 .match-centre .secondary .panel-heading { flex-wrap: wrap; gap: 8px; }
+
+.over-review {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  background: #edf7ee;
+  border-radius: 12px;
+  padding: 12px;
+}
+.over-review strong { grid-column: 1 / -1; font-size: 14px; }
+.over-review button:disabled { opacity: .55; }

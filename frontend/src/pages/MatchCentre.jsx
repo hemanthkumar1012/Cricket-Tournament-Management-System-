@@ -175,6 +175,7 @@ function MatchView({ id, isAdmin }) {
     return true;
   });
   if (oldestFirst) highlights.reverse();
+  const reviewed = current?.overScores?.find(item => String(item.number) === over);
   const peak = Math.max(1, ...(current?.overScores || []).map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
@@ -269,7 +270,13 @@ function MatchView({ id, isAdmin }) {
             </select>
             {["All", "Boundaries", "Wickets", "Extras", "Dot balls", "Sixes"].map(label =>
               <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
-            <small role="status">{over && "Over " + over + " · "}Showing {highlights.length} of {!over && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
+            {reviewed && <div className="over-review">
+              <strong>Over {over} · {reviewed.runs}/{reviewed.wickets} · {reviewed.legalBalls} of 6 balls</strong>
+              <button disabled={reviewed.number === 1} onClick={() => setOver(reviewed.number - 1)}>Previous over</button>
+              <button disabled={reviewed.number === current.overScores.length}
+                onClick={() => setOver(reviewed.number + 1)}>Next over</button>
+            </div>}
+            <small role="status">Showing {highlights.length} of {!over && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
           </div>}
           <div className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
             {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (!oldestFirst && index === 0 ? "commentary-new" : "")}>
