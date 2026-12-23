@@ -69,6 +69,7 @@
 }
 .match-centre .highlight-filter .directory-search {
   grid-column: span 2;
+  max-width: none;
   margin: 0;
   min-width: 0;
 }
