@@ -3,6 +3,7 @@ import { animate } from "motion/mini";
 import { ChevronDown, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import useTournament from "../matchday/useTournament";
+import { formatOvers } from "../lib/scoreFormat";
 import { rankings } from "../matchday/rankings";
 import { teamName } from "../matchday/fixtures";
 import "./stats.css";
@@ -132,7 +133,11 @@ export default function Stats() {
             </summary>
             {row.appearances.map((a) => (
               <Link key={a.matchId} to={"/matches/" + a.matchId + "?innings=" + a.innings}>
-                #{a.matchId} vs {teamName(a.opponent)}{" "}
+                <span>#{a.matchId} vs {teamName(a.opponent)}
+                  <small>{a.wickets != null
+                    ? a.wickets + "/" + a.runs + " in " + formatOvers(a.balls) + " overs"
+                    : a.runs + " off " + a.balls + (a.howOut ? " · " + a.howOut : "")}</small>
+                </span>
                 <b>
                   {a.value} {a.value === 1 ? singular[metric] : metricUnit(metric)}
                 </b>

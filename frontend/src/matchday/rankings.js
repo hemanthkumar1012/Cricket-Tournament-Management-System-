@@ -37,6 +37,10 @@ export function rankings(matches, metric, teamId = "") {
           innings: innings.number,
           opponent: bowling ? innings.battingTeam : innings.bowlingTeam,
           value,
+          runs: line.runs,
+          balls: bowling ? deliveries(line) : line.balls,
+          wickets: line.wickets,
+          howOut: line.howOut,
         });
         totals.set(id, row);
       }
