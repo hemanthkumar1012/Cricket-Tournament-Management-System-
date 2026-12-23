@@ -1,5 +1,7 @@
 package com.tournament;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.UUID;
@@ -69,6 +71,16 @@ class PostgresMigrationTest {
             sql.execute("UPDATE ball_events SET is_wicket = true, player_out_id = 2, dismissal_type = 'RUN_OUT'");
             assertEquals("23514", assertThrows(SQLException.class, () ->
                     sql.execute("UPDATE ball_events SET dismissal_type = 'BOWLED'")).getSQLState());
+
+            sql.execute("UPDATE innings SET runs = 5, extras = 1, wickets = 1 WHERE id = 1");
+            sql.execute("UPDATE matches SET next_sequence = 2 WHERE id = 1");
+            String audit = Files.readString(Path.of("verify-postgres.sql")).replace("cricpulse.", schema + ".");
+            assertTrue(sql.execute(audit));
+            do {
+                try (var violations = sql.getResultSet()) {
+                    assertFalse(violations.next(), "The imported scorecard failed a reconciliation check");
+                }
+            } while (sql.getMoreResults());
         }
     }
 }
