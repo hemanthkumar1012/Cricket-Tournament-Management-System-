@@ -137,12 +137,14 @@ function MatchView({ id, isAdmin }) {
     let active = true;
     setFeedLoading(true);
     setFeedError(false);
-    api.commentary(id, current.number)
+    api.commentary(id, current.number, over ? Number(over) : undefined)
       .then(feed => { if (active) setCommentary(feed.events); })
       .catch(() => { if (active) setFeedError(true); })
       .finally(() => { if (active) setFeedLoading(false); });
     return () => { active = false; };
-  }, [id, current?.number, match?.nextSequence, retry]);
+  }, [id, current?.number, match?.nextSequence, retry, over]);
+
+  useEffect(() => { setCommentary([]); }, [over]);
 
   useEffect(() => { setQuery(""); setOver(""); setFilter("All"); setCommentary([]); }, [id, current?.number]);
 
@@ -203,7 +205,7 @@ function MatchView({ id, isAdmin }) {
         <summary>Runs per over · Innings {current.number}</summary>
         <p>Most runs in an over · {Math.max(...current.overScores.map(o => o.runs))} (including extras)</p>
         <ol tabIndex={0} aria-label="Over scores">{current.overScores.map(over => <li key={over.number}>
-          <button disabled={!commentary.some(ball => ball.overNumber === over.number)} aria-label={"Review over " + over.number} onClick={() => {
+          <button aria-label={"Review over " + over.number} onClick={() => {
             setQuery("");
             setFilter("All");
             setOver(String(over.number));
@@ -242,18 +244,18 @@ function MatchView({ id, isAdmin }) {
         <section className="surface-panel">
           <div className="panel-heading"><div><span className="section-kicker">BALL-BY-BALL</span><h3>Commentary {current && "· Innings " + current.number}</h3></div><span className="panel-step">LATEST FIRST</span></div>
           {feedError && <p role="alert">Could not refresh commentary. <button className="button button-soft" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
-          {!!commentary.length && <div className="highlight-filter" role="group" aria-label="Filter recent deliveries">
+          {(!!current?.overScores?.length || !!commentary.length) && <div className="highlight-filter" role="group" aria-label="Filter recent deliveries">
             <input type="search" className="directory-search" aria-label="Search recent commentary"
               placeholder="Player or comment" value={query} onChange={event => setQuery(event.target.value)} />
             <select id="review-over" className="button button-soft" aria-label="Review deliveries by over" value={over}
               onChange={event => setOver(event.target.value)}>
               <option value="">All recent overs</option>
-              {[...new Set(commentary.map(ball => ball.overNumber))].map(number =>
+              {(current?.overScores?.map(item => item.number).reverse() ?? [...new Set(commentary.map(ball => ball.overNumber))]).map(number =>
                 <option key={number} value={number}>Over {number}</option>)}
             </select>
             {["All", "Boundaries", "Wickets", "Extras"].map(label =>
               <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
-            <small role="status">Showing {highlights.length} of the last {commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
+            <small role="status">{over && "Over " + over + " · "}Showing {highlights.length} of {!over && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
           </div>}
           <div className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
             {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (index === 0 ? "commentary-new" : "")}>
