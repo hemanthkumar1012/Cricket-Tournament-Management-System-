@@ -72,3 +72,5 @@ dialog.wicket-modal:not([open]) { display: none; }
 .scorer-lock[aria-pressed="true"] { background: #124534; color: white; }
 .score-entry { margin: 0; padding: 0; border: 0; min-width: 0; }
 .score-entry:disabled { background: #f2f5f4; }
+
+.setup-check { margin: 8px 0; color: #355346; font-size: 14px; }

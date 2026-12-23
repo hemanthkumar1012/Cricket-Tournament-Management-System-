@@ -222,10 +222,14 @@ function ScoringSession({ id, isAdmin }) {
           <label>Non-striker<select disabled={saving || editingToss || !match.tossWinner} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
           <label>Opening bowler<select disabled={saving || editingToss || !match.tossWinner} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Choose bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
         </div>
+        {match.tossWinner && !editingToss && <p className="setup-check" role="status">
+          {!strikerId || !nonStrikerId ? "Select both opening batters." :
+            !bowlerId ? "Choose the opening bowler." : "Opening players selected."}
+        </p>}
         <div className="opening-actions">
           <button type="button" className="button button-soft" disabled={saving || !strikerId || !nonStrikerId}
             onClick={() => { setStrikerId(nonStrikerId); setNonStrikerId(strikerId); }}>Swap openers</button>
-          <button className="button button-lime" disabled={editingToss || saving || shortSquads.length > 0 || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
+          <button className="button button-lime" disabled={!strikerId || !nonStrikerId || !bowlerId || editingToss || saving || shortSquads.length > 0 || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
         </div>
         {battingTeam && bowlingTeam && <p className="delivery-summary">
           {teamName(battingTeam)} batting · {teamName(bowlingTeam)} bowling
