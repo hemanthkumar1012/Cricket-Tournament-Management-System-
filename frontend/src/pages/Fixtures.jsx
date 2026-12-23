@@ -28,6 +28,8 @@ export default function Fixtures() {
   const [form, setForm] = useState({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
   const [params, setParams] = useSearchParams();
   const side = params.get("team");
+  const competition = params.get("competition") || "";
+  const cups = [...new Set(matches?.map(match => match.cupName).filter(Boolean))];
   const day = params.get("date") || "";
   const search = params.get("q") || "";
   const status = params.get("status");
@@ -62,6 +64,7 @@ export default function Fixtures() {
   const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED", "ABANDONED"].includes(m.status));
   const visible = [...live, ...upcoming, ...results, ...other]
     .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
+    .filter(match => !competition || (competition === "league" ? !match.cupName : "cup:" + match.cupName === competition))
     .filter(match => !day || fixtureDay(match) === day)
     .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
   return (
@@ -101,7 +104,13 @@ export default function Fixtures() {
             <option value="">All teams</option>
             {teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
           </select>
-          {(side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
+          {(cups.length > 0 || competition) && <select className="directory-search" aria-label="Fixture competition"
+            value={competition} onChange={event => changeFilter("competition", event.target.value)}>
+            <option value="">All competitions</option>
+            <option value="league">League only</option>
+            {cups.map(name => <option key={name} value={"cup:" + name}>{name}</option>)}
+          </select>}
+          {(competition || side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
               setParams({}, { replace: true });
             }}>Clear filters</button>}
         </div>
