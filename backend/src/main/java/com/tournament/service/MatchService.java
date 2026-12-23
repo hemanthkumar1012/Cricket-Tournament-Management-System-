@@ -280,15 +280,12 @@ public class MatchService {
         }
 
         List<Innings> matchInnings = innings.findByMatch_IdOrderByNumberAsc(matchId);
-        for (Innings item : matchInnings) {
-            Score score = calculate(item);
-            applyScore(item, score);
-            item.setCompleted(score.completed());
-        }
+        Score corrected = calculate(affected);
+        applyScore(affected, corrected);
+        affected.setCompleted(corrected.completed());
 
-        List<Innings> refreshed = innings.findByMatch_IdOrderByNumberAsc(matchId);
-        Innings first = refreshed.get(0);
-        Innings second = refreshed.size() > 1 ? refreshed.get(1) : null;
+        Innings first = matchInnings.getFirst();
+        Innings second = matchInnings.size() > 1 ? matchInnings.get(1) : null;
         if (!first.isCompleted() && second != null
                 && balls.findByInnings_IdOrderBySequenceAsc(second.getId()).isEmpty()) {
             innings.delete(second);
