@@ -20,7 +20,7 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(6, flyway.migrate().migrationsExecuted);
+            assertEquals(7, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
@@ -57,6 +57,14 @@ class PostgresMigrationTest {
                     sql.execute("UPDATE innings SET extras = 2 WHERE id = 1")).getSQLState());
             assertEquals("23514", assertThrows(SQLException.class, () ->
                     sql.execute("UPDATE innings SET wicket_limit = 2, wickets = 3 WHERE id = 1")).getSQLState());
+
+            sql.execute("INSERT INTO players (name, player_role, team_id) VALUES "
+                    + "('Asha', 'BATTER', 1), ('Maya', 'BATTER', 1), ('Ravi', 'BOWLER', 2)");
+            sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
+                    + "ball_in_over, striker_id, non_striker_id, bowler_id, extra_type, extra_runs, runs_off_bat) "
+                    + "VALUES (1, 1, 1, 1, 1, 1, 2, 3, 'NO_BALL', 1, 4)");
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE ball_events SET extra_type = 'WIDE'")).getSQLState());
         }
     }
 }

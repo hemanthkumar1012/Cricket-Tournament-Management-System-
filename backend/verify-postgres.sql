@@ -95,3 +95,9 @@ SELECT id FROM cricpulse.innings WHERE NOT (
     AND ((innings_number = 1 AND target IS NULL) OR
          (innings_number = 2 AND target IS NOT NULL AND target > 0))
 );
+
+SELECT id FROM cricpulse.ball_events WHERE NOT (
+    (extra_type = 'NONE' AND extra_runs = 0)
+    OR (extra_type IN ('WIDE', 'BYE', 'LEG_BYE') AND runs_off_bat = 0 AND extra_runs > 0)
+    OR (extra_type = 'NO_BALL' AND extra_runs > 0 AND (runs_off_bat = 0 OR extra_runs = 1))
+);
