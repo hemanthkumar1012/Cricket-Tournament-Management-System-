@@ -1,0 +1,148 @@
+"""Run after npm run portable with Playwright for Python and Chromium installed."""
+
+import os
+from datetime import date, timedelta
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+APP = (Path(__file__).resolve().parents[1] / "dist/CricPulse.html").as_uri()
+
+
+def exercise(browser, width):
+    page = browser.new_page(
+        viewport={"width": width, "height": 390 if width == 844 else 850},
+        has_touch=width < 1000,
+        reduced_motion="reduce" if width == 390 else "no-preference",
+        offline=True,
+    )
+    page.set_default_timeout(5000)
+    page.on("dialog", lambda dialog: dialog.accept())
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+
+    def open_page(route):
+        page.goto(APP + "#/" + route)
+
+    def tap(control):
+        if width < 1000:
+            control.tap()
+        else:
+            control.click()
+
+    def button(label):
+        tap(page.get_by_role("button", name=label, exact=True))
+
+    def check(name, selector):
+        element = page.locator(selector).first
+        element.wait_for()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, name)
+        if folder := os.getenv("SCREENSHOTS"):
+            element.screenshot(path=Path(folder) / f"{name}{width}.png")
+
+    scheduled = (date.today() + timedelta(days=30)).isoformat() + "T09:00"
+    open_page("cup")
+    page.locator('.cup-fields input[name=name]').fill("College Shield")
+    page.locator('.cup-fields input[name=venue]').fill("Campus Oval")
+    page.locator('.cup-fields input[name=start]').fill(scheduled)
+    for index in range(4):
+        tap(page.locator(".cup-seeds button").nth(index))
+    button("Preview draw")
+    button("Create cup")
+    page.get_by_text("College Shield", exact=True).first.wait_for()
+    open_page("fixtures")
+    page.get_by_label("Fixture competition").select_option(label="College Shield")
+    expect(page.locator(".fixture-card")).to_have_count(2)
+    check("filters", ".directory-filters")
+    button("Clear filters")
+    page.get_by_label("Fixtures by team").select_option(label="Vizag Waves")
+    page.get_by_label("Search fixtures").fill("#4")
+    expect(page.locator(".fixture-card")).to_have_count(1)
+    tap(page.locator('a[href="#/matches/4"]').first)
+    page.locator(".score-main").wait_for()
+    page.go_back()
+    expect(page.get_by_label("Search fixtures")).to_have_value("#4")
+    button("Clear filters")
+    form = page.locator(".fixture-form")
+    form.locator("select").nth(0).select_option(index=1)
+    form.locator("select").nth(1).select_option(index=2)
+    form.locator('input[type="datetime-local"]').fill(scheduled)
+    page.locator(".board-warning").first.wait_for()
+    check("fixture", ".fixture-form")
+
+    open_page("scorer/5")
+    button("Save toss →")
+    button("Correct toss")
+    button("Keep saved toss")
+    setup = page.locator(".setup-fields select")
+    for index, option in [(2, 1), (3, 2), (4, 1)]:
+        setup.nth(index).select_option(index=option)
+    button("Swap openers")
+    check("setup", ".setup-panel")
+    assert page.locator(".setup-check").bounding_box()["x"] >= page.locator(".setup-panel").bounding_box()["x"] + 14
+    button("Start match →")
+    expect(page.get_by_role("button", name="↶ Undo last ball")).to_be_disabled()
+    button("Run keys 0–6 · Off")
+    button("Lock scoring")
+    page.keyboard.press("5")
+    expect(page.get_by_role("button", name="5", exact=True)).to_be_disabled()
+    button("Unlock scoring")
+    page.keyboard.press("5")
+    expect(page.locator(".scoring-topline")).to_contain_text("5/0")
+    page.get_by_label("No-ball bat runs").select_option("5")
+    button("No-ball")
+    expect(page.locator(".scoring-topline")).to_contain_text("11/0")
+    check("controls", ".scoring-controls")
+    button("↶ Undo last ball")
+    expect(page.get_by_label("No-ball bat runs")).to_have_value("0")
+
+    open_page("scorer/4")
+    button("6")
+    button("Wicket")
+    page.get_by_label("Dismissal type").select_option("RUN_OUT")
+    page.get_by_label("Runs completed before the run-out").fill("4")
+    expect(page.get_by_role("button", name="Confirm wicket")).to_be_disabled()
+    check("wicket", ".wicket-modal")
+    button("Cancel")
+    open_page("matches/4")
+    page.locator(".over-chart summary").press("Enter")
+    button("Cumulative score")
+    check("chart", ".over-chart")
+    button("Review over 1")
+    button("Next over")
+    button("Sixes")
+    expect(page.locator(".commentary-row")).to_have_count(1)
+    check("review", ".highlight-filter")
+    search = page.get_by_label("Search recent commentary").bounding_box()
+    menu = page.get_by_label("Review deliveries by over").bounding_box()
+    if search["y"] < menu["y"] - 10:
+        assert abs(search["width"] - menu["width"]) < 2
+    button("Previous over")
+    button("All")
+    page.get_by_label("Search recent commentary").fill("unmatched")
+    button("No matching deliveries. Clear filters")
+    page.locator(".table-scroll").first.press("ArrowRight")
+
+    open_page("standings")
+    page.get_by_label("Only teams with a result").check()
+    page.locator(".rate-check select").select_option(index=1)
+    expect(page.locator(".rate-check")).to_contain_text("Conceded")
+    check("table", ".rate-check")
+    open_page("stats")
+    button("Wickets in an innings")
+    button("Boundary runs")
+    page.locator(".player-stats summary").first.press("Enter")
+    check("stats", ".player-stats")
+    page.get_by_label("Filter by opponent").select_option(index=1)
+    button("Completed matches only")
+    assert not errors, errors
+    page.close()
+    print(width, "passed")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        for size in (320, 390, 768, 844, 1366, 1920):
+            exercise(browser, size)
+        browser.close()
