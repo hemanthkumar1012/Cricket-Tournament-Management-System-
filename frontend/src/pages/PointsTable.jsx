@@ -91,9 +91,11 @@ export default function PointsTable() {
     };
   }, [attempt]);
 
+  const [playedOnly, setPlayedOnly] = useState(false);
   const [inspect, setInspect] = useState("");
   const selected = rows.find(row => String(row.teamId) === inspect);
   const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
+    .filter(row => !playedOnly || row.played > 0)
     .filter(row => row.team.toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <div className="page-stack league-points">
@@ -123,7 +125,11 @@ export default function PointsTable() {
         </div>
         <input type="search" className="directory-search" aria-label="Find a team in the table"
           placeholder="Find a team" value={query} onChange={e => setQuery(e.target.value)} />
-        {!!rows.length && !visible.length && <p role="status">No team matches your search.</p>}
+        <label className="played-filter">
+          <input type="checkbox" checked={playedOnly} onChange={event => setPlayedOnly(event.target.checked)} />
+          Only teams with a result
+        </label>
+        {!!rows.length && !visible.length && <p role="status">No teams match these filters.</p>}
         <ol className="mobile-points">
           {visible.map(row => (
             <li key={row.teamId}>
@@ -138,7 +144,7 @@ export default function PointsTable() {
             </li>
           ))}
         </ol>
-        {rows.length ? (
+        {visible.length ? (
           <div className="table-scroll" role="region" aria-label="League points" tabIndex={0}>
             <table className="standings-table">
               <thead>
@@ -177,7 +183,7 @@ export default function PointsTable() {
               </tbody>
             </table>
           </div>
-        ) : (
+        ) : !rows.length && (
           <div className="empty-panel">
             {loaded ? "Register teams to see the league table." : error ? "Standings unavailable." : "Loading standings…"}
           </div>
