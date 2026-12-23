@@ -498,10 +498,10 @@ public class MatchService {
     }
 
     private InningsView inningsView(Innings inn, Map<Long, TeamView> sides) {
-        Long previousBowler = inn.getCurrentBowler() == null && inn.getLegalBalls() > 0
-                ? balls.findTopByInnings_IdOrderBySequenceDesc(inn.getId()).map(ball -> ball.getBowler().getId()).orElse(null)
-                : null;
-        Score score = calculate(inn);
+        List<BallEvent> events = balls.findByInnings_IdOrderBySequenceAsc(inn.getId());
+        Long previousBowler = inn.getCurrentBowler() == null && !events.isEmpty()
+                ? events.getLast().getBowler().getId() : null;
+        Score score = engine.calculate(inn, events, inn.getMatch().getOversPerInnings(), inningsLimit(inn));
         return new InningsView(inn.getId(), inn.getNumber(), sides.get(inn.getBattingTeam().getId()),
                 sides.get(inn.getBowlingTeam().getId()), score.runs(), score.wickets(),
                 ScoringEngine.overs(score.legalBalls()), score.legalBalls(), score.extras(),
