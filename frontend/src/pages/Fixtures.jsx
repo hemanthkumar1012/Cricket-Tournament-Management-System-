@@ -96,7 +96,11 @@ export default function Fixtures() {
         <div className="directory-filters" role="group" aria-label="Fixture filters">
           <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>changeFilter("q", e.target.value)} />
           <label>Match date <input type="date" value={day} onChange={e => changeFilter("date", e.target.value)} /></label>
-          {side && <strong>{teams.find(team => String(team.id) === side)?.name || "Team #" + side}</strong>}
+          <select className="directory-search" aria-label="Fixtures by team" value={side || ""}
+            onChange={event => changeFilter("team", event.target.value)}>
+            <option value="">All teams</option>
+            {teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+          </select>
           {(side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
               setParams({}, { replace: true });
             }}>Clear filters</button>}
