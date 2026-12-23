@@ -28,9 +28,16 @@ export default function Fixtures() {
   const [form, setForm] = useState({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
   const [params, setParams] = useSearchParams();
   const side = params.get("team");
-  const [day, setDay] = useState("");
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("ALL");
+  const day = params.get("date") || "";
+  const search = params.get("q") || "";
+  const status = params.get("status");
+  const filter = ["LIVE", "SCHEDULED", "COMPLETED"].includes(status) ? status : "ALL";
+  function changeFilter(key, value) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -84,14 +91,14 @@ export default function Fixtures() {
 
       <section className="content-section">
         <div className="section-heading"><div><span className="section-kicker">THE MATCH LIST</span><h2>{({ ALL: "All matches", LIVE: "In progress", SCHEDULED: "Upcoming matches", COMPLETED: "Results" })[filter]}</h2></div>
-          <div className="filter-pills fixture-status" role="group" aria-label="Match status">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
+          <div className="filter-pills fixture-status" role="group" aria-label="Match status">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => changeFilter("status", value === "ALL" ? "" : value)}>{text}</button>)}</div>
         </div>
         <div className="directory-filters" role="group" aria-label="Fixture filters">
-          <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>setSearch(e.target.value)} />
-          <label>Match date <input type="date" value={day} onChange={e => setDay(e.target.value)} /></label>
+          <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>changeFilter("q", e.target.value)} />
+          <label>Match date <input type="date" value={day} onChange={e => changeFilter("date", e.target.value)} /></label>
           {side && <strong>{teams.find(team => String(team.id) === side)?.name || "Team #" + side}</strong>}
           {(side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
-              setParams({}); setDay(""); setSearch(""); setFilter("ALL");
+              setParams({}, { replace: true });
             }}>Clear filters</button>}
         </div>
         {!matches && refreshing && <p role="status">Loading fixtures…</p>}
