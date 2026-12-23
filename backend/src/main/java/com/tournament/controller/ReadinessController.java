@@ -3,22 +3,23 @@ package com.tournament.controller;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.CacheControl;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.tournament.repository.MatchRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class ReadinessController {
-    private final JdbcTemplate database;
+    private final MatchRepository matches;
 
-    public ReadinessController(JdbcTemplate database) {
-        this.database = database;
+    public ReadinessController(MatchRepository matches) {
+        this.matches = matches;
     }
 
     @GetMapping("/api/ready")
     public ResponseEntity<Void> ready() {
         try {
-            database.queryForList("SELECT next_sequence FROM matches WHERE 1 = 0");
+            // Use Hibernate’s configured schema, including the private PostgreSQL schema.
+            matches.existsById(0L);
             return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
         } catch (DataAccessException unavailable) {
             return ResponseEntity.status(503).cacheControl(CacheControl.noStore()).build();
