@@ -256,3 +256,14 @@ it("keeps each stand in its own innings and restores the pair after undo", async
   await api.undoLastBall(4);
   expect((await api.undoLastBall(4)).innings[1].partnerships).toEqual(chase.partnerships);
 });
+
+it("can review an opening over after it leaves the recent feed", async () => {
+  const events = Array.from({ length: 120 }, (_, index) => ({
+    sequence: index + 1, overNumber: Math.floor(index / 6) + 1,
+  }));
+  const match = { id: 1, events, oversPerInnings: 20, openers: [{ offset: 0 }] };
+  const api = practiceApi({ getItem: () => JSON.stringify({ matches: [match] }) });
+  expect((await api.commentary(1, 1)).events).toHaveLength(100);
+  expect((await api.commentary(1, 1, 1)).events.map(ball => ball.sequence)).toEqual([6, 5, 4, 3, 2, 1]);
+  await expect(api.commentary(1, 1, 21)).rejects.toThrow("over");
+});
