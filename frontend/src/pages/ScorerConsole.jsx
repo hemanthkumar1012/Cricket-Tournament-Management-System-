@@ -23,6 +23,7 @@ export default function ScorerConsole() {
 }
 
 function ScoringSession({ id, isAdmin }) {
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [match, setMatch] = useState(null);
   const [tossWinnerId, setTossWinnerId] = useState("");
   const [tossDecision, setTossDecision] = useState("BAT");
@@ -61,7 +62,7 @@ function ScoringSession({ id, isAdmin }) {
       .then(data => { if (active) applyMatch(data); })
       .catch(err => { if (active) setError(err.message || "Unable to load match"); });
     return () => { active = false; };
-  }, [id, applyMatch]);
+  }, [id, applyMatch, loadAttempt]);
 
   useEffect(() => {
     if (wicketOpen) wicketDialog.current.showModal();
@@ -177,7 +178,15 @@ function ScoringSession({ id, isAdmin }) {
 
   if (!isAdmin) return <div className="empty-panel">Administrator access is required.</div>;
   if (!match && !error) return <div className="empty-panel">Opening scorer console…</div>;
-  if (!match) return <div className="page-stack"><div className="notice notice-error">{error}</div><Link className="text-link" to="/fixtures">← Back to fixtures</Link></div>;
+  if (!match) return <div className="page-stack">
+    <div className="notice notice-error" role="alert">{error}
+      <button className="button button-soft" onClick={() => {
+        setError("");
+        setLoadAttempt(value => value + 1);
+      }}>Retry match</button>
+    </div>
+    <Link className="text-link" to="/fixtures">← Back to fixtures</Link>
+  </div>;
 
   const team1Name = teamName(match.team1);
   const team2Name = teamName(match.team2);
