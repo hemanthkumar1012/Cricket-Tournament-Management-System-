@@ -88,6 +88,29 @@ class SecurityIntegrationTest {
         assertEquals(ram, over.previousBowler());
     }
 
+    @Test
+    @Transactional
+    void undoAllowsTheIncomingBatterToBeCorrectedAfterANonStrikerRunOut() {
+        Long home = teams.create(new TeamRequest("Town XI", "TXI", "Anu")).id();
+        Long away = teams.create(new TeamRequest("Fort XI", "FXI", "Ram")).id();
+        Long anu = teams.addPlayer(home, new PlayerRequest("Anu", PlayerRole.BATTER)).id();
+        Long dev = teams.addPlayer(home, new PlayerRequest("Dev", PlayerRole.BATTER)).id();
+        Long maya = teams.addPlayer(home, new PlayerRequest("Maya", PlayerRole.BATTER)).id();
+        Long raj = teams.addPlayer(away, new PlayerRequest("Raj", PlayerRole.BOWLER)).id();
+        teams.addPlayer(away, new PlayerRequest("Ram", PlayerRole.BATTER));
+        Long id = matches.create(new MatchRequest(home, away, "Park", null, 2)).id();
+        matches.saveToss(id, new TossRequest(home, TossDecision.BAT));
+        matches.start(id, new StartMatchRequest(anu, dev, raj));
+        matches.recordBall(id, new BallRequest(anu, dev, raj, 0, ExtraType.NONE, 0,
+                true, DismissalType.RUN_OUT, dev, null));
+        MatchView next = matches.recordBall(id, new BallRequest(anu, maya, raj, 1, ExtraType.NONE, 0,
+                false, null, null, null));
+        var corrected = matches.undoLastBall(id, next.nextSequence()).innings().getFirst();
+        assertEquals(anu, corrected.strikerId());
+        assertNull(corrected.nonStrikerId());
+        assertEquals(1, corrected.wickets());
+    }
+
     @Autowired ObjectMapper objectMapper;
 
     @DynamicPropertySource

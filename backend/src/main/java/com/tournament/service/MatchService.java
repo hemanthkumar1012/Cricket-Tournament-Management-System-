@@ -274,10 +274,18 @@ public class MatchService {
         boolean wasCompleted = match.getStatus() == MatchStatus.COMPLETED;
         balls.delete(removed);
         balls.flush();
-        if (startsOver && balls.findTopByInnings_IdOrderBySequenceDesc(affected.getId())
-                .map(previous -> previous.getOverNumber() < removed.getOverNumber()).orElse(false)) {
-            affected.setCurrentBowler(null);
-        }
+        balls.findTopByInnings_IdOrderBySequenceDesc(affected.getId()).ifPresent(previous -> {
+            if (startsOver && previous.getOverNumber() < removed.getOverNumber()) {
+                affected.setCurrentBowler(null);
+            }
+            // The incoming batter was chosen for the delivery that has just been undone.
+            if (previous.isWicket()) {
+                Long survivor = previous.getPlayerOut().getId().equals(previous.getStriker().getId())
+                        ? previous.getNonStriker().getId() : previous.getStriker().getId();
+                if (survivor.equals(removed.getStriker().getId())) affected.setCurrentNonStriker(null);
+                else affected.setCurrentStriker(null);
+            }
+        });
 
         List<Innings> matchInnings = innings.findByMatch_IdOrderByNumberAsc(matchId);
         Score corrected = calculate(affected);
