@@ -1,6 +1,6 @@
 import { chaseSummary } from "../matchday/chase";
 import { roundName } from "../cup/draw";
-import { fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
+import { simultaneousFixture, fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
 import useTournament from "../matchday/useTournament";
 import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -44,6 +44,7 @@ export default function Fixtures() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const clash = simultaneousFixture(matches || [], form);
   const schedule = async (event) => {
     event.preventDefault();
     if (form.team1Id === form.team2Id) { setError("Choose two different teams."); return; }
@@ -79,6 +80,9 @@ export default function Fixtures() {
       </div>}
       {isAdmin && <section className="surface-panel">
         <div className="panel-heading"><div><span className="section-kicker">ADMINISTRATION</span><h3>Create a fixture</h3></div><span className="panel-step">02 / SCHEDULE</span></div>
+        {clash && <p className="board-warning" role="status">
+          Check fixture #{clash.id}. A team or the ground is already booked for this start time.
+        </p>}
         <form className="fixture-form" onSubmit={schedule}>
           {teams.length < 2 && !refreshing && !failed.includes("teams") && <p>
             Add at least two teams to schedule a match. <Link className="button button-soft" to="/teams">Manage teams</Link>
@@ -87,7 +91,7 @@ export default function Fixtures() {
           <label>Team two<select required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option disabled={String(team.id) === form.team1Id} key={team.id} value={team.id}>{team.name}</option>)}</select></label>
           <label>Venue<input value={form.venue} maxLength="180" onChange={(e) => setForm({ ...form, venue: e.target.value })} placeholder="Ground / venue" /></label>
           <label>Scheduled at<input type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
-          <label>Overs per innings<input type="number" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
+          <label>Overs per innings<input type="number" required inputMode="numeric" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
           <button className="button button-dark" disabled={saving || teams.length < 2}>{saving ? "Scheduling…" : "Create fixture"} <span>＋</span></button>
         </form>
       </section>}

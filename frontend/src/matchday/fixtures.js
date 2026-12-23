@@ -57,3 +57,14 @@ export function fixtureDay(match) {
   const pad = number => String(number).padStart(2, "0");
   return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-");
 }
+
+export function simultaneousFixture(matches, form) {
+  if (!form.scheduledAt) return null;
+  const teams = [Number(form.team1Id), Number(form.team2Id)];
+  const venue = form.venue.trim().toLowerCase();
+  return matches.find(match =>
+    match.status !== "ABANDONED" && startTime(match) === Date.parse(form.scheduledAt) &&
+    (teams.includes(match.team1.id) || teams.includes(match.team2.id) ||
+      (venue && match.venue?.trim().toLowerCase() === venue)),
+  );
+}
