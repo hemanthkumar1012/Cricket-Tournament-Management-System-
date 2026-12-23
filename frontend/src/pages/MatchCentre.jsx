@@ -166,6 +166,8 @@ function MatchView({ id, isAdmin }) {
       describeBall(event), event.dismissalType?.replaceAll("_", " "), event.label]
       .some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))) return false;
     if (over && String(event.overNumber) !== over) return false;
+    if (filter === "Dot balls") return event.runsOffBat + event.extraRuns === 0;
+    if (filter === "Sixes") return event.runsOffBat === 6;
     if (filter === "Wickets") return event.wicket;
     if (filter === "Boundaries") return [4, 6].includes(event.runsOffBat);
     if (filter === "Extras") return event.extraRuns > 0;
@@ -262,7 +264,7 @@ function MatchView({ id, isAdmin }) {
               {(current?.overScores?.map(item => item.number).reverse() ?? [...new Set(commentary.map(ball => ball.overNumber))]).map(number =>
                 <option key={number} value={number}>Over {number}</option>)}
             </select>
-            {["All", "Boundaries", "Wickets", "Extras"].map(label =>
+            {["All", "Boundaries", "Wickets", "Extras", "Dot balls", "Sixes"].map(label =>
               <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
             <small role="status">{over && "Over " + over + " · "}Showing {highlights.length} of {!over && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
           </div>}

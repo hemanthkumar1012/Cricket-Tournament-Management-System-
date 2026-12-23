@@ -62,7 +62,7 @@
 
 .highlight-filter {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 8px;
   padding: 16px;
@@ -73,7 +73,7 @@
   min-width: 0;
 }
 .highlight-filter select.button {
-  grid-column: span 2;
+  grid-column: span 1;
   min-width: 0;
   min-height: 46px;
   font-size: 16px;
@@ -87,6 +87,7 @@
 .match-centre .scorecard-table :is(td, th):first-child { text-align: left; }
 @media (max-width: 1200px) {
   .highlight-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .highlight-filter select.button { grid-column: 1 / -1; }
 }
 @media (max-width: 500px) {
   .print-innings button.button { width: 100%; }
