@@ -39,6 +39,7 @@ function ScoringSession({ id, isAdmin }) {
   const [completed, setCompleted] = useState("0");
   const [playerOutId, setPlayerOutId] = useState("");
   const [editingToss, setEditingToss] = useState(false);
+  const [locked, setLocked] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -160,7 +161,7 @@ function ScoringSession({ id, isAdmin }) {
   };
 
   useEffect(() => {
-    if (!shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
+    if (locked || !shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
     function onKey(event) {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
           event.target.closest?.("input, select, textarea, [contenteditable]")) return;
@@ -241,6 +242,12 @@ function ScoringSession({ id, isAdmin }) {
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
         </div>
+        <button type="button" className="button button-soft scorer-lock" disabled={saving}
+          aria-pressed={locked} onClick={() => setLocked(!locked)}>
+          {locked ? "Unlock scoring" : "Lock scoring"}
+        </button>
+        <fieldset className="score-entry" disabled={locked}>
+          <legend className="sr-only">Record a delivery</legend>
         <div className="scoring-players">
           <label>Striker<select disabled={saving || Boolean(current?.strikerId)} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{batterLabel(player, current)}</option>)}</select></label>
           <label>Non-striker<select disabled={saving || Boolean(current?.nonStrikerId)} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{batterLabel(player, current)}</option>)}</select></label>
@@ -276,6 +283,7 @@ function ScoringSession({ id, isAdmin }) {
           </div>
           <div className="scoring-footer"><button className="button button-soft" disabled={saving} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
         </div>
+        </fieldset>
       </section>}
 
       <dialog ref={wicketDialog} className="wicket-modal" aria-label="Record a dismissal"
