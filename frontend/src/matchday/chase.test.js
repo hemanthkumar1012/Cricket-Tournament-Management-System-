@@ -21,3 +21,8 @@ it("hides chase calculations when the innings ends or data is missing", () => {
   expect(chaseSummary({ ...chase(6, 1), status: "COMPLETED" })).toBeNull();
   expect(chaseSummary({ status: "LIVE" })).toBeNull();
 });
+
+it("shows the target at the break even before the chase has openers", () => {
+  const first = { number: 1, bowlingTeam: { name: "Kings" }, runs: 125 };
+  expect(chaseSummary({ status: "INNINGS_BREAK", innings: [first] })).toBe("Kings need 126 to win");
+});

@@ -1,6 +1,11 @@
 import { teamName } from "./fixtures";
 
 export function chaseSummary(match) {
+  if (match.status === "INNINGS_BREAK") {
+    const first = match.innings?.find(item => item.number === 1);
+    if (!first?.bowlingTeam) return null;
+    return teamName(first.bowlingTeam) + " need " + (first.runs + 1) + " to win";
+  }
   if (match.status !== "LIVE") return null;
   const innings = match.innings?.find((item) => item.number === match.currentInnings);
   if (!innings) return null;
