@@ -8,6 +8,17 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class TournamentApplication {
     public static void main(String[] args) {
-        SpringApplication.run(TournamentApplication.class, args);
+        SpringApplication app = new SpringApplication(TournamentApplication.class);
+        app.addInitializers(context -> checkDatabase(context.getEnvironment()));
+        app.run(args);
+    }
+
+    static void checkDatabase(org.springframework.core.env.Environment environment) {
+        if (!environment.containsProperty("RENDER_SERVICE_ID")) return;
+        String url = environment.getProperty("spring.datasource.url", "");
+        if (url.isBlank() || url.matches("(?i)jdbc:(mysql|postgresql)://(localhost|127[.]0[.]0[.]1|\\[::1\\])([:/?].*)?")) {
+            throw new IllegalStateException("Set DATABASE_URL to the external database JDBC URL on Render. "
+                    + "Check DATABASE_USERNAME and DATABASE_PASSWORD before starting CricPulse.");
+        }
     }
 }
