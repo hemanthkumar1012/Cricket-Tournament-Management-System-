@@ -10,11 +10,13 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   padding: 24px 0;
+  box-shadow: var(--cp-shadow);
 }
 .league-totals div {
   display: grid;
   grid-template-columns: 54px 1fr;
-  padding-left: clamp(18px, 4vw, 62px);
+  min-width: 0;
+  padding: 0 clamp(14px, 2.5vw, 30px);
   align-items: center;
   border-left: 1px solid var(--cp-line);
 }
@@ -36,16 +38,20 @@
   border-radius: 15px;
 }
 .league-totals div:first-child svg {
-  background: #ffebe8;
-  color: #bc3933;
+  background: #e3f5eb;
+  color: #16644b;
 }
 .league-totals div:nth-child(2) svg {
   background: #e5efff;
   color: #3763a9;
 }
-.league-totals div:last-child svg {
+.league-totals div:nth-child(3) svg {
   background: #f1ebff;
   color: #7752b2;
+}
+.league-totals div:last-child svg {
+  background: #fff1d9;
+  color: #9a641a;
 }
 .league-totals dd {
   grid-area: 1/2;
@@ -53,17 +59,19 @@
   line-height: 1.05;
   font-weight: 800;
   margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 .matchday-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
   gap: 22px;
-  align-items: start;
+  align-items: stretch;
 }
 .match-board,
 .league-leaders {
   padding: 24px;
   min-width: 0;
+  box-shadow: var(--cp-shadow);
 }
 .board-heading,
 .match-caption,
@@ -149,8 +157,9 @@
   gap: 5px;
 }
 .board-filters button[aria-pressed="true"] {
-  background: #0b372c;
+  background: var(--cp-green-deep);
   color: white;
+  box-shadow: 0 5px 14px rgba(9, 40, 27, .16);
 }
 .board-filters button:hover,
 .board-match button:hover {
@@ -278,10 +287,20 @@
 }
 .league-leaders tbody tr {
   border-bottom: 1px solid var(--cp-line);
+  transition: background .18s ease;
+}
+.league-leaders tbody tr:hover {
+  background: #f7faf5;
+}
+.league-leaders tbody tr:first-child th,
+.league-leaders tbody tr:first-child td:first-child {
+  color: var(--cp-green);
+  font-weight: 900;
 }
 .league-leaders td:last-child {
   font-weight: 800;
-  color: #10583c;
+  color: var(--cp-green);
+  font-variant-numeric: tabular-nums;
 }
 .board-empty {
   font-size: 14px;
@@ -296,7 +315,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .league-totals div {
-    padding-left: 14px;
+    padding-inline: clamp(14px, 3vw, 28px);
+  }
+  .league-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 20px;
+  }
+  .league-totals div:nth-child(3) {
+    border-left: 0;
   }
 }
 @media (max-width: 680px) {
@@ -339,6 +365,9 @@
   .board-filters button {
     font-size: 12px;
     padding: 10px;
+  }
+  .board-heading h2 {
+    font-size: 20px;
   }
 }
 
