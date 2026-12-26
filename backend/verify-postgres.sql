@@ -21,7 +21,14 @@ WHERE chase.innings_number = 2
 SELECT m.id FROM cricpulse.matches m
 LEFT JOIN cricpulse.matches next_match ON next_match.id = m.advanced_to
 WHERE m.advanced_to IS NOT NULL AND
-    (next_match.cup_name IS DISTINCT FROM m.cup_name OR
+    (m.status <> 'COMPLETED' OR next_match.cup_name IS DISTINCT FROM m.cup_name OR
+     next_match.overs_per_innings <> m.overs_per_innings OR
+     m.scheduled_at IS NULL OR next_match.scheduled_at IS NULL OR next_match.scheduled_at <= m.scheduled_at OR
+     next_match.cup_attempt IS DISTINCT FROM
+       CASE WHEN m.winner_id IS NULL THEN m.cup_attempt + 1 ELSE 1 END OR
+     (m.winner_id IS NULL AND (next_match.team1_id <> m.team1_id OR next_match.team2_id <> m.team2_id)) OR
+     (m.winner_id IS NOT NULL AND m.winner_id IS DISTINCT FROM
+       CASE WHEN m.cup_slot % 2 = 0 THEN next_match.team1_id ELSE next_match.team2_id END) OR
      next_match.cup_slot IS DISTINCT FROM
        CASE WHEN m.winner_id IS NULL THEN m.cup_slot ELSE m.cup_slot / 2 END);
 

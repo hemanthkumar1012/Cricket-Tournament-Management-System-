@@ -58,6 +58,20 @@ class PostgresMigrationTest {
             assertEquals("23514", assertThrows(SQLException.class, () ->
                     sql.execute("UPDATE matches SET toss_decision = 'BAT' WHERE id = 1")).getSQLState());
 
+            String audit = Files.readString(Path.of("verify-postgres.sql")).replace("cricpulse.", schema + ".");
+            int linkStart = audit.indexOf("SELECT m.id FROM " + schema + ".matches");
+            String links = audit.substring(linkStart, audit.indexOf(';', linkStart));
+            sql.execute("UPDATE matches SET scheduled_at = timestamp '2027-01-01' + cup_attempt * interval '1 day'");
+            sql.execute("UPDATE matches SET status = 'COMPLETED', advanced_to = "
+                    + "(SELECT id FROM matches WHERE cup_attempt = 2) WHERE cup_attempt = 1");
+            try (var valid = sql.executeQuery(links)) {
+                assertFalse(valid.next());
+            }
+            sql.execute("UPDATE matches SET cup_attempt = 3 WHERE cup_attempt = 2");
+            try (var invalid = sql.executeQuery(links)) {
+                assertTrue(invalid.next());
+            }
+
             sql.execute("INSERT INTO innings (match_id, innings_number, batting_team_id, bowling_team_id) "
                     + "VALUES (1, 1, 1, 2)");
             assertEquals("23514", assertThrows(SQLException.class, () ->
@@ -79,7 +93,7 @@ class PostgresMigrationTest {
 
             sql.execute("UPDATE innings SET runs = 5, extras = 1, wickets = 1 WHERE id = 1");
             sql.execute("UPDATE matches SET next_sequence = 2 WHERE id = 1");
-            String audit = Files.readString(Path.of("verify-postgres.sql")).replace("cricpulse.", schema + ".");
+            sql.execute("UPDATE matches SET cup_attempt = 2 WHERE cup_attempt = 3");
             assertTrue(sql.execute(audit));
             do {
                 try (var violations = sql.getResultSet()) {
