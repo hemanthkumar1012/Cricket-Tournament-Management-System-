@@ -96,7 +96,17 @@ export default function Teams() {
           <button className="button button-soft" aria-pressed={ready} onClick={() => setReady(!ready)}>
             {ready ? "Show all squads" : "Fewer than two players"}
           </button>
+          {(roleFilter || search || ready) && (
+            <button className="button button-soft" onClick={() => {
+              setRoleFilter("");
+              setSearch("");
+              setReady(false);
+            }}>Clear filters</button>
+          )}
         </div>
+        {visible.length > 0 && <p role="status">
+          Showing {visible.length} of {teams.length} {teams.length === 1 ? "team" : "teams"}
+        </p>}
         {teams.length > 0 && !visible.length && <p role="status">No squad matches these filters.</p>}
         {teams.length ? <div className="team-grid">{visible.map((team) => (
           <article className="team-panel" key={team.id}>
