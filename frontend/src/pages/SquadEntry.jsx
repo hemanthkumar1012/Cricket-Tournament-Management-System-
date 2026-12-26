@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { parseSquad } from "./squad";
+import { parseSquad, repeatedNames } from "./squad";
 import { api } from "../lib/api";
 
 export default function SquadEntry({ team, onSaved }) {
@@ -8,6 +8,7 @@ export default function SquadEntry({ team, onSaved }) {
   const [busy, setBusy] = useState(false);
   const { players, errors } = parseSquad(text);
 
+  const repeated = repeatedNames(players, team.players);
   async function save(event) {
     event.preventDefault();
     if (busy || errors.length || !players.length) return;
@@ -33,6 +34,9 @@ export default function SquadEntry({ team, onSaved }) {
       </label>
       <p>After the name, add | and a role (batter, bowler, wicket keeper or all rounder).
         A player without a role is added as an all rounder.</p>
+      {repeated.length > 0 && (
+        <p role="status">Repeated names · {repeated.join(", ")}. Check that these are different players before saving.</p>
+      )}
       <div role="status">
         {errors.map(message => <p key={message}>{message}</p>)}
         {status}

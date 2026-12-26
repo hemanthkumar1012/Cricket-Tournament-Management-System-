@@ -17,3 +17,15 @@ export function parseSquad(text) {
   if (players.length > 50) errors.push("Add up to 50 players at a time.");
   return { players, errors };
 }
+
+export function repeatedNames(players, squad) {
+  const key = player => player.name.toLowerCase().trim().replace(/\s+/g, " ");
+  const seen = new Set(squad.map(key));
+  const repeated = new Map();
+  for (const player of players) {
+    const name = key(player);
+    if (seen.has(name)) repeated.set(name, player.name);
+    seen.add(name);
+  }
+  return [...repeated.values()];
+}
