@@ -126,6 +126,19 @@ def exercise(browser, width):
     button("↶ Undo last ball")
     expect(page.get_by_label("No-ball bat runs")).to_have_value("0")
 
+    button("Wide")
+    button("No-ball")
+    button("Wicket")
+    page.get_by_label("Dismissal type").select_option("RUN_OUT")
+    button("Confirm wicket")
+    expect(page.locator(".scoring-topline")).to_contain_text("7/1")
+    open_page("matches/5")
+    for label, outcome in [("Wides", "Wide"), ("No-balls", "No-ball"), ("Run-outs", "run out")]:
+        button(label)
+        expect(page.locator(".commentary-row")).to_have_count(1)
+        expect(page.locator(".commentary-row")).to_contain_text(outcome)
+    check("dismissal", ".highlight-filter")
+
     open_page("scorer/4")
     button("6")
     button("Wicket")
