@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { animate } from "motion/mini";
 import { ChevronDown, Trophy } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import useTournament from "../matchday/useTournament";
 import { formatOvers } from "../lib/scoreFormat";
 import { rankings, isBowlingMetric } from "../matchday/rankings";
@@ -16,11 +16,13 @@ const metrics = Object.keys(singular);
 
 export default function Stats() {
   const { matches, failed, refresh, refreshing } = useTournament(feeds);
-  const [metric, setMetric] = useState("runs");
-  const [team, setTeam] = useState("");
+  const [params, setParams] = useSearchParams();
+  const initialMetric = params.get("metric");
+  const [metric, setMetric] = useState(metrics.includes(initialMetric) ? initialMetric : "runs");
+  const [team, setTeam] = useState(params.get("team") || "");
   const list = useRef(null);
-  const [finalOnly, setFinalOnly] = useState(false);
-  const [competition, setCompetition] = useState("");
+  const [finalOnly, setFinalOnly] = useState(params.get("completed") === "1");
+  const [competition, setCompetition] = useState(params.get("competition") || "");
   const cups = [...new Set(matches?.map((match) => match.cupName).filter(Boolean))];
   const games = (matches || []).filter(match => !finalOnly || match.status === "COMPLETED").filter(
     (match) =>
@@ -31,8 +33,18 @@ export default function Stats() {
   for (const match of games) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
   }
-  const [opponent, setOpponent] = useState("");
-  const [query, setQuery] = useState("");
+  const [opponent, setOpponent] = useState(params.get("opponent") || "");
+  const [query, setQuery] = useState(params.get("q") || "");
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (metric !== "runs") next.set("metric", metric);
+    if (team) next.set("team", team);
+    if (opponent) next.set("opponent", opponent);
+    if (competition) next.set("competition", competition);
+    if (finalOnly) next.set("completed", "1");
+    if (query) next.set("q", query);
+    if (params.toString() !== next.toString()) setParams(next, { replace: true });
+  }, [metric, team, opponent, competition, finalOnly, query, params, setParams]);
   const leaders = rankings(games, metric, team, opponent);
   const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = rows.length > 0;
