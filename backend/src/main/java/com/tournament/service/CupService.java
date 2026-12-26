@@ -99,6 +99,9 @@ public class CupService {
 
     private Match save(String name, int slot, int attempt, Team home, Team away,
                        String venue, LocalDateTime start, int overs) {
+        if (matches.countClashes(start, List.of(home.getId(), away.getId()), venue.strip()) > 0) {
+            throw new IllegalArgumentException("A team or the ground is already booked for this start time.");
+        }
         Match fixture = new Match();
         fixture.assignCup(name, slot, attempt);
         fixture.setTeam1(home);

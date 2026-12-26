@@ -54,6 +54,18 @@ class CupServiceTest {
         verifyNoInteractions(matches);
     }
 
+    @Test
+    void aGroundClashLeavesBothResultsUnlocked() {
+        Match left = completed(7, 2);
+        Match right = completed(5, 3);
+        when(matches.countClashes(start.plusDays(1), List.of(7L, 5L), "Park")).thenReturn(1L);
+        assertThrows(IllegalArgumentException.class, () ->
+                cups.advance(new AdvanceRequest(List.of(5L, 7L), " Park ", start.plusDays(1))));
+        assertNull(left.getAdvancedTo());
+        assertNull(right.getAdvancedTo());
+        verify(matches, never()).save(any());
+    }
+
     private Match completed(long id, int slot) {
         Match m = new Match();
         m.assignCup("SVU", slot, 1);
