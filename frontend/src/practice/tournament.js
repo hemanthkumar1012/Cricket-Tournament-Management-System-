@@ -218,7 +218,7 @@ export function practiceApi(storage, personal = false) {
         const sources = matchIds.map((id) => find(matches, id));
         if (expected && sources.some((game, i) => expected[i] !== (game.nextSequence ?? game.events.length + 1)))
           throw new Error("A qualifying score has changed. Refresh the draw before scheduling.");
-        const next = addFixture(matches, nextFixture(sources, venue, start));
+        const next = addFixture(matches, nextFixture(sources, venue, start, matches));
         for (const game of sources) game.advancedTo = next.id;
       });
     },

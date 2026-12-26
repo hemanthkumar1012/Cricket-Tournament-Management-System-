@@ -123,3 +123,11 @@ it("requires a dated result before a replay can be scheduled", () => {
   tie.scheduledAt = null;
   expect(() => nextFixture([tie], "Oval", start)).toThrow("after");
 });
+
+it("reports a clash in the second pairing before adding either fixture", async () => {
+  const api = practiceApi();
+  await api.createMatch({ team1Id: 1, team2Id: 3, venue: "Park", oversPerInnings: 5,
+    scheduledAt: "2027-01-08T10:00" });
+  await expect(api.createCup(setup)).rejects.toThrow("match #7");
+  expect(await api.matches()).toHaveLength(7);
+});

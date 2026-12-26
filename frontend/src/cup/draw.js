@@ -1,3 +1,13 @@
+import { simultaneousFixture } from "../matchday/fixtures";
+
+function checkBooking(game, matches) {
+  const clash = simultaneousFixture(matches, {
+    ...game, team1Id: game.team1.id, team2Id: game.team2.id,
+  });
+  if (clash) throw new Error("A team or the ground is already booked for match #" + clash.id + ".");
+  return game;
+}
+
 export function roundName(slot) {
   if (slot === 1) return "Final";
   if (slot < 4) return "Semi-final " + (slot - 1);
@@ -32,7 +42,7 @@ export function openingDraw({ name, teamIds, start, interval, venue, overs }, te
   return Array.from({ length: count }, (_, i) => {
     const time = new Date(start);
     time.setMinutes(time.getMinutes() + i * interval);
-    return {
+    return checkBooking({
       cupName: name.trim(),
       cupSlot: count + i,
       cupAttempt: 1,
@@ -41,11 +51,11 @@ export function openingDraw({ name, teamIds, start, interval, venue, overs }, te
       venue: venue.trim(),
       oversPerInnings: overs,
       scheduledAt: localTime(time),
-    };
+    }, matches);
   });
 }
 
-export function nextFixture(sources, venue, start) {
+export function nextFixture(sources, venue, start, matches = []) {
   if (!venue.trim() || !Number.isFinite(Date.parse(start)))
     throw new Error("Enter the venue and start time.");
   if (![1, 2].includes(sources.length)) throw new Error("Choose one tie or two winners.");
@@ -70,7 +80,7 @@ export function nextFixture(sources, venue, start) {
       b.cupSlot !== a.cupSlot + 1)
   )
     throw new Error("Check the two qualifying results.");
-  return {
+  return checkBooking({
     cupName: a.cupName,
     cupSlot: replay ? a.cupSlot : a.cupSlot / 2,
     cupAttempt: replay ? a.cupAttempt + 1 : 1,
@@ -79,7 +89,7 @@ export function nextFixture(sources, venue, start) {
     venue: venue.trim(),
     scheduledAt: start,
     oversPerInnings: a.oversPerInnings,
-  };
+  }, matches);
 }
 
 export function bracket(matches) {
