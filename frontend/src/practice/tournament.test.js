@@ -276,3 +276,16 @@ it("rotates strike for five runs without crediting a boundary", async () => {
   expect(game.innings[1].strikerId).toBe(nonStrikerId);
   expect(game.innings[1].runs).toBe(18);
 });
+
+it("removes the bowler’s extra delivery when a wide is undone", async () => {
+  const api = practiceApi();
+  const { strikerId, nonStrikerId, bowlerId } = (await api.match(4)).innings[1];
+  const figures = match => match.innings[1].bowlingCard.find(row => row.playerId === bowlerId);
+  const before = figures(await api.match(4));
+  const ball = { strikerId, nonStrikerId, bowlerId, runsOffBat: 0, wicket: false };
+  const saved = await api.recordBall(4, { ...ball, extraType: "WIDE", extraRuns: 3 });
+  expect(figures(saved).wides).toBe(before.wides + 1);
+  expect(figures(await api.undoLastBall(4))).toEqual(before);
+  const dot = await api.recordBall(4, { ...ball, extraType: "NONE", extraRuns: 0 });
+  expect(figures(dot).dotBalls).toBe(before.dotBalls + 1);
+});

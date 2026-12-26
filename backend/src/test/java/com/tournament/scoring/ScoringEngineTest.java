@@ -15,6 +15,22 @@ class ScoringEngineTest {
     private final Player bowler = player(3, "Opening bowler", bowling);
 
     @Test
+    void countsIllegalDeliveriesSeparatelyFromPenaltyRuns() {
+        Innings first = innings(1, null);
+        var events = List.of(
+                ball(first, 1, 0, ExtraType.WIDE, 3, false),
+                ball(first, 2, 4, ExtraType.NO_BALL, 1, false),
+                ball(first, 3, 0, ExtraType.BYE, 2, false),
+                ball(first, 4, 0, ExtraType.NONE, 0, false));
+        var figures = engine.calculate(first, events, 5, 10).bowlingCard().getFirst();
+        assertEquals(1, figures.dotBalls());
+        assertEquals(1, figures.wides());
+        assertEquals(1, figures.noBalls());
+        assertEquals(8, figures.runs());
+        assertEquals(2, figures.legalBalls());
+    }
+
+    @Test
     void partnershipsIncludeRunOutRunsAndReopenOnUndo() {
         Innings innings = innings(1, null);
         var wide = ball(innings, 1, 0, ExtraType.WIDE, 1, false);

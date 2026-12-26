@@ -5,8 +5,11 @@ function deliveries(line) {
   return overs * 6 + balls;
 }
 
+export const isBowlingMetric = metric =>
+  ["wickets", "maidens", "bestWickets", "dotBalls"].includes(metric);
+
 export function rankings(matches, metric, teamId = "", opponentId = "") {
-  const bowling = ["wickets", "maidens", "bestWickets"].includes(metric);
+  const bowling = isBowlingMetric(metric);
   const totals = new Map();
   for (const match of matches) {
     if (!["LIVE", "INNINGS_BREAK", "COMPLETED"].includes(match.status)) continue;
@@ -17,6 +20,7 @@ export function rankings(matches, metric, teamId = "", opponentId = "") {
       if (opponentId && String(opponent?.id) !== opponentId) continue;
       const card = bowling ? innings.bowlingCard : innings.battingCard;
       for (const line of card || []) {
+        if (metric === "dotBalls" && line.dotBalls == null) continue;
         const id = team.id + "-" + line.playerId;
         const row = totals.get(id) || {
           id,
@@ -28,6 +32,7 @@ export function rankings(matches, metric, teamId = "", opponentId = "") {
           appearances: [],
         };
         let value = line[metric];
+        if (metric === "boundaries") value = (line.fours || 0) + (line.sixes || 0);
         if (metric === "highest") value = line.runs;
         if (metric === "boundaryRuns") value = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
         if (metric === "bestWickets") value = line.wickets;

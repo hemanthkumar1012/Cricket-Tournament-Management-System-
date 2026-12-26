@@ -12,10 +12,10 @@ export DATABASE_URL=jdbc:postgresql://127.0.0.1:55432/postgres
 export DATABASE_USERNAME=tester
 export CRICPULSE_TEST_PG_PORT=55432
 export CRICPULSE_TEST_PG_PASSWORD="$DATABASE_PASSWORD"
-mvn -f backend/pom.xml -Dtest=PostgresMigrationTest test
+mvn -f backend/pom.xml -Dtest=PostgresMigrationTest,PostgresCupTest test
 ```
 
-The test creates a fresh schema each time. Use a disposable instance and retire it after testing. For the app, use the existing admin and JWT settings and launch Spring Boot with the postgres profile. Sample data stays off. For a confirmed Supabase development project use its direct or session JDBC endpoint with certificate verification and a trusted CA. Do not use the transaction pool for migrations.
+Each test creates its own schema. The cup test starts Spring with the PostgreSQL profile, checks Hibernate mappings and verifies that a clash in the second fixture rolls back the whole draw. Use a disposable instance and retire it after testing. For the app, use the existing admin and JWT settings and launch Spring Boot with the postgres profile. Sample data stays off. For a confirmed Supabase development project use its direct or session JDBC endpoint with certificate verification and a trusted CA. Do not use the transaction pool for migrations.
 
 ## Checks and rollback
 
@@ -46,7 +46,7 @@ For a small development database, start with one idle connection and a maximum o
 
 ### Checking deliveries after import
 
-V5 to V8 check new rows and updates without scanning historical rows. Run the read-only verification script on the isolated copy before validating any existing data. Investigate deliveries recorded after a chase was won, the last wicket fell or the over limit was reached. A wide can win a match without increasing the legal ball count. For older innings without a saved wicket limit, check the original scorebook as well.
+V5 to V10 check new rows and updates without scanning historical rows. Run the read-only verification script on the isolated copy before validating any existing data. Check the match status and next event number before replaying any deliveries. Check missing cup positions and replay numbers against the draw. Slots 1 to 15 cover the final through the round of 16. If the check fails, stop the rehearsal, keep MySQL active and rebuild the isolated copy from the corrected export. Investigate deliveries recorded after a chase was won, the last wicket fell or the over limit was reached. A wide can win a match without increasing the legal ball count. For older innings without a saved wicket limit, check the original scorebook as well.
 
 If a check fails, retain the query results locally for reconciliation and repeat the rehearsal in a fresh database. Leave the MySQL source and its Flyway history unchanged.
 

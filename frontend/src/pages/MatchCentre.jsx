@@ -170,9 +170,12 @@ function MatchView({ id, isAdmin }) {
       .some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))) return false;
     if (over && String(event.overNumber) !== over) return false;
     if (filter === "Dot balls") return event.runsOffBat + event.extraRuns === 0;
+    if (filter === "Run-outs") return event.dismissalType === "RUN_OUT";
     if (filter === "Sixes") return event.runsOffBat === 6;
     if (filter === "Wickets") return event.wicket;
     if (filter === "Boundaries") return [4, 6].includes(event.runsOffBat);
+    if (filter === "Wides") return event.extraType === "WIDE";
+    if (filter === "No-balls") return event.extraType === "NO_BALL";
     if (filter === "Extras") return event.extraRuns > 0;
     return true;
   });
@@ -191,6 +194,9 @@ function MatchView({ id, isAdmin }) {
       {demoReplay && <div className="demo-label"><span>DEMO REPLAY</span> This match is being scored automatically for the live product demo.</div>}
       {error && <div className="notice notice-error">{error}</div>}
 
+      {match.advancedTo && <Link className="button button-soft" to={"/matches/" + match.advancedTo}>
+        Follow the draw · Match #{match.advancedTo}
+      </Link>}
       {match.tossWinner && <p className="toss-summary">{teamName(match.tossWinner)} won the toss and chose to {match.tossDecision === "BAT" ? "bat" : "bowl"} first.</p>}
       <section className="score-hero" aria-live="polite" aria-atomic="true">
         <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{["ABANDONED", "COMPLETED"].includes(match.status) ? "RESULT" : isLive ? "BALL-BY-BALL" : match.status === "INNINGS_BREAK" ? "INNINGS BREAK" : "FIXTURE"}</span></div>
@@ -252,7 +258,12 @@ function MatchView({ id, isAdmin }) {
         <section className="surface-panel">
           <div className="panel-heading"><div><span className="section-kicker">BOWLING SCORECARD</span><h3>{teamName(current.bowlingTeam)}</h3></div><span className="panel-step">BOWLERS</span></div>
           <div className="table-scroll" tabIndex={0} role="region" aria-label="Bowling figures"><table className="scorecard-table bowling-table"><thead><tr><th>Bowler</th><th aria-label="Overs">O</th><th aria-label="Maidens">M</th><th aria-label="Runs">R</th><th aria-label="Wickets">W</th><th aria-label="Economy rate">ECO</th></tr></thead><tbody>
-            {(current.bowlingCard || []).map((bowler) => <tr key={bowler.playerId}><td><strong>{bowler.player}</strong></td><td>{bowler.overs}</td><td>{bowler.maidens}</td><td>{bowler.runs}</td><td>{bowler.wickets}</td><td>{formatRate(bowler.economy)}</td></tr>)}
+            {(current.bowlingCard || []).map((bowler) => <tr key={bowler.playerId}><td>
+              <strong>{bowler.player}</strong>
+              {bowler.dotBalls != null && <small className="bowling-detail">
+                Dots {bowler.dotBalls} · Wides {bowler.wides} · No-balls {bowler.noBalls}
+              </small>}
+            </td><td>{bowler.overs}</td><td>{bowler.maidens}</td><td>{bowler.runs}</td><td>{bowler.wickets}</td><td>{bowler.legalBalls === 0 ? "—" : formatRate(bowler.economy)}</td></tr>)}
             {!current.bowlingCard?.length && <tr><td colSpan="6">No bowling figures yet.</td></tr>}
           </tbody></table></div>
           <div className="partnership-panel"><span>{current.completed ? "PARTNERSHIP AT CLOSE" : "CURRENT PARTNERSHIP"}</span><strong>{current.partnershipRuns} <small>runs</small> · {current.partnershipBalls} <small>balls</small></strong></div>
@@ -274,7 +285,7 @@ function MatchView({ id, isAdmin }) {
               {(current?.overScores?.map(item => item.number).reverse() ?? [...new Set(commentary.map(ball => ball.overNumber))]).map(number =>
                 <option key={number} value={number}>Over {number}</option>)}
             </select>
-            {["All", "Boundaries", "Wickets", "Extras", "Dot balls", "Sixes"].map(label =>
+            {["All", "Boundaries", "Wickets", "Extras", "Dot balls", "Sixes", "Wides", "No-balls", "Run-outs"].map(label =>
               <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
             {reviewed && <div className="over-review">
               <strong>Over {over} · {reviewed.runs}/{reviewed.wickets} · {reviewed.legalBalls} of 6 balls</strong>

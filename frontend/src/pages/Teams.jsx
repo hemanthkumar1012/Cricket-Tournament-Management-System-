@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
-const roles = ["BATTER", "BOWLER", "ALL_ROUNDER", "WICKET_KEEPER"];
+import { roles } from "./squad";
 
 export default function Teams() {
   const { isAdmin } = useAuth();
@@ -17,6 +17,7 @@ export default function Teams() {
   const [roleFilter, setRoleFilter] = useState("");
   const [feedback, setFeedback] = useState({});
   const [playerForms, setPlayerForms] = useState({});
+  const [drafts, setDrafts] = useState({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -96,7 +97,17 @@ export default function Teams() {
           <button className="button button-soft" aria-pressed={ready} onClick={() => setReady(!ready)}>
             {ready ? "Show all squads" : "Fewer than two players"}
           </button>
+          {(roleFilter || search || ready) && (
+            <button className="button button-soft" onClick={() => {
+              setRoleFilter("");
+              setSearch("");
+              setReady(false);
+            }}>Clear filters</button>
+          )}
         </div>
+        {visible.length > 0 && <p role="status">
+          Showing {visible.length} of {teams.length} {teams.length === 1 ? "team" : "teams"}
+        </p>}
         {teams.length > 0 && !visible.length && <p role="status">No squad matches these filters.</p>}
         {teams.length ? <div className="team-grid">{visible.map((team) => (
           <article className="team-panel" key={team.id}>
@@ -104,6 +115,9 @@ export default function Teams() {
               <Link className="button button-soft" to={"/fixtures?team=" + team.id}>Team fixtures</Link>
               <span className="count-pill">{team.players?.length || 0} {team.players?.length === 1 ? "player" : "players"}</span></div>
             <h3>{team.name}</h3><p>Captain · {team.captain}</p>
+            <Link className="team-rankings" to={"/stats?team=" + team.id}>
+              Player rankings for {team.name}
+            </Link>
             {team.players.length < 2 && <p>Needs {2 - team.players.length} more {team.players.length ? "player" : "players"} to start.</p>}
             <div className="squad-list">{byRole(team).map((player) => <div key={player.id}><span>{player.name}</span><small>{player.role.replaceAll("_", " ")}</small></div>)}
               {!team.players?.length && <small>No players added to this squad yet.</small>}
@@ -116,7 +130,9 @@ export default function Teams() {
               <button disabled={saving} aria-label={"Add player to " + team.name}>＋</button>
             </form>}
             <div role="status">{feedback[team.id]}</div>
-            {isAdmin && <SquadEntry team={team} onSaved={updated =>
+            {isAdmin && <SquadEntry team={team} text={drafts[team.id] || ""}
+              setText={text => setDrafts(values => ({ ...values, [team.id]: text }))}
+              onSaved={updated =>
               setTeams(rows => rows.map(row => row.id === updated.id ? updated : row))} />}
           </article>
         ))}</div> : !failed && !loading && <div className="empty-panel"><strong>No teams registered.</strong><span>Admins can add teams to start building the tournament.</span></div>}

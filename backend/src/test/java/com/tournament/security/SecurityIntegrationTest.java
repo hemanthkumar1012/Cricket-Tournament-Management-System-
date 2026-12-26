@@ -29,6 +29,22 @@ class SecurityIntegrationTest {
     @Autowired MockMvc mockMvc;
     @Autowired MatchService matches;
     @Autowired TeamService teams;
+    @Autowired com.tournament.repository.MatchRepository fixtures;
+
+    @Test
+    @Transactional
+    void checksBothSidesAndTheGroundAtTheRequestedTime() {
+        Long home = teams.create(new TeamRequest("Green XI", "GRN", "Nila")).id();
+        Long away = teams.create(new TeamRequest("River XI", "RIV", "Bina")).id();
+        var time = java.time.LocalDateTime.of(2027, 1, 8, 9, 0);
+        Long id = matches.create(new MatchRequest(home, away, "Oval", time, 5)).id();
+        var others = java.util.List.of(-1L, -2L);
+        assertEquals(1, fixtures.countClashes(time, others, "OVAL"));
+        assertEquals(1, fixtures.countClashes(time, java.util.List.of(-1L, away), "Park"));
+        assertEquals(0, fixtures.countClashes(time.plusMinutes(90), others, "Oval"));
+        matches.recordWashout(id, null);
+        assertEquals(0, fixtures.countClashes(time, others, "Oval"));
+    }
 
     @Test
     @Transactional
@@ -50,7 +66,9 @@ class SecurityIntegrationTest {
         MatchView result = matches.recordBall(id, new BallRequest(manu, uma, ajay, 0,
                 ExtraType.WIDE, 1, false, null, null, null));
         assertEquals(away, result.winner().id());
+        assertEquals(result, matches.findAll().stream().filter(game -> game.id().equals(id)).findFirst().orElseThrow());
         MatchView reopened = matches.undoLastBall(id, result.nextSequence());
+        assertEquals(reopened, matches.findAll().stream().filter(game -> game.id().equals(id)).findFirst().orElseThrow());
         assertEquals(MatchStatus.LIVE, reopened.status());
         assertNull(reopened.winner());
         assertEquals(0, reopened.innings().get(1).runs());

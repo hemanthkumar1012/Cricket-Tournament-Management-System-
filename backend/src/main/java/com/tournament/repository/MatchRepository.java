@@ -11,6 +11,14 @@ import org.springframework.data.repository.query.Param;
 public interface MatchRepository extends JpaRepository<Match, Long> {
     boolean existsByCupNameIgnoreCase(String cupName);
 
+    @Query("""
+        select count(m) from Match m
+        where m.scheduledAt = :start and m.status <> com.tournament.entity.MatchStatus.ABANDONED
+          and (m.team1.id in :sides or m.team2.id in :sides or lower(trim(m.venue)) = lower(:venue))
+        """)
+    long countClashes(@Param("start") java.time.LocalDateTime start,
+                      @Param("sides") java.util.List<Long> sides, @Param("venue") String venue);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from Match m where m.id = :id")
     Optional<Match> findForUpdate(@Param("id") Long id);

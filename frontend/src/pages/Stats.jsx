@@ -1,26 +1,28 @@
 import React, { useEffect, useRef, useState } from "react";
 import { animate } from "motion/mini";
 import { ChevronDown, Trophy } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import useTournament from "../matchday/useTournament";
 import { formatOvers } from "../lib/scoreFormat";
-import { rankings } from "../matchday/rankings";
+import { rankings, isBowlingMetric } from "../matchday/rankings";
 import { teamName } from "../matchday/fixtures";
 import "./stats.css";
 
 const feeds = ["matches"];
-const singular = { runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run", bestWickets: "wicket" };
-const labels = { highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
-const metricUnit = key => key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
+const singular = { boundaries: "boundary", dotBalls: "dot ball", runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run", bestWickets: "wicket" };
+const labels = { dotBalls: "Dot balls", highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
+const metricUnit = key => key === "dotBalls" ? "dot balls" : key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
 const metrics = Object.keys(singular);
 
 export default function Stats() {
   const { matches, failed, refresh, refreshing } = useTournament(feeds);
-  const [metric, setMetric] = useState("runs");
-  const [team, setTeam] = useState("");
+  const [params, setParams] = useSearchParams();
+  const initialMetric = params.get("metric");
+  const [metric, setMetric] = useState(metrics.includes(initialMetric) ? initialMetric : "runs");
+  const [team, setTeam] = useState(params.get("team") || "");
   const list = useRef(null);
-  const [finalOnly, setFinalOnly] = useState(false);
-  const [competition, setCompetition] = useState("");
+  const [finalOnly, setFinalOnly] = useState(params.get("completed") === "1");
+  const [competition, setCompetition] = useState(params.get("competition") || "");
   const cups = [...new Set(matches?.map((match) => match.cupName).filter(Boolean))];
   const games = (matches || []).filter(match => !finalOnly || match.status === "COMPLETED").filter(
     (match) =>
@@ -31,8 +33,18 @@ export default function Stats() {
   for (const match of games) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
   }
-  const [opponent, setOpponent] = useState("");
-  const [query, setQuery] = useState("");
+  const [opponent, setOpponent] = useState(params.get("opponent") || "");
+  const [query, setQuery] = useState(params.get("q") || "");
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (metric !== "runs") next.set("metric", metric);
+    if (team) next.set("team", team);
+    if (opponent) next.set("opponent", opponent);
+    if (competition) next.set("competition", competition);
+    if (finalOnly) next.set("completed", "1");
+    if (query) next.set("q", query);
+    if (params.toString() !== next.toString()) setParams(next, { replace: true });
+  }, [metric, team, opponent, competition, finalOnly, query, params, setParams]);
   const leaders = rankings(games, metric, team, opponent);
   const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = rows.length > 0;
@@ -84,7 +96,10 @@ export default function Stats() {
             ))}
           </select>
         )}
-        <select aria-label="Filter by team" value={team} onChange={(e) => setTeam(e.target.value)}>
+        <select aria-label="Filter by team" value={team} onChange={event => {
+          setTeam(event.target.value);
+          if (opponent === event.target.value) setOpponent("");
+        }}>
           <option value="">All teams</option>
           {[...teams.values()].map((side) => (
             <option key={side.id} value={side.id}>
@@ -94,10 +109,19 @@ export default function Stats() {
         </select>
         <select aria-label="Filter by opponent" value={opponent} onChange={event => setOpponent(event.target.value)}>
           <option value="">All opponents</option>
-          {[...teams.values()].map(side => <option key={side.id} value={side.id}>{teamName(side)}</option>)}
+          {[...teams.values()].filter(side => String(side.id) !== team).map(side => <option key={side.id} value={side.id}>{teamName(side)}</option>)}
         </select>
         <input className="directory-search" type="search" aria-label="Search players"
           placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
+        {(query || competition || finalOnly || team || opponent) && (
+          <button onClick={() => {
+            setTeam("");
+            setOpponent("");
+            setCompetition("");
+            setFinalOnly(false);
+            setQuery("");
+          }}>Clear filters</button>
+        )}
       </div>
       {failed.length > 0 && (
         <div role="alert" className="board-warning">
@@ -132,7 +156,7 @@ export default function Stats() {
               <span className="rank-figures">
                 <strong>{row.value}</strong>
                 <small>
-                  {["wickets", "maidens", "bestWickets"].includes(metric) ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
+                  {isBowlingMetric(metric) ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
                 </small>
               </span>
               <ChevronDown size={18} aria-hidden="true" />
