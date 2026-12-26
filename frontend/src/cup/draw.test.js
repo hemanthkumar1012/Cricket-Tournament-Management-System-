@@ -116,3 +116,10 @@ it("keeps a partially loaded draw in integer slots and lists tied attempts in or
   expect(rounds[0][0].history.map(game => game.cupAttempt)).toEqual([1, 2]);
   expect(rounds[2][0].slot).toBe(1);
 });
+
+it("requires a dated result before a replay can be scheduled", () => {
+  const [tie] = openingDraw(setup, sampleTournament().teams, []);
+  tie.status = "COMPLETED";
+  tie.scheduledAt = null;
+  expect(() => nextFixture([tie], "Oval", start)).toThrow("after");
+});

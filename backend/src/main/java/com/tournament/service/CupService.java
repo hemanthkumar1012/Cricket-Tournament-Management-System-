@@ -53,7 +53,7 @@ public class CupService {
     @Transactional
     public void advance(AdvanceRequest request) {
         List<Long> ids = request.matchIds();
-        if (ids.stream().distinct().count() != ids.size()
+        if (ids.isEmpty() || ids.size() > 2 || ids.stream().distinct().count() != ids.size()
                 || (request.expected() != null && request.expected().size() != ids.size())) {
             throw new IllegalArgumentException("Check the qualifying fixtures and their score versions.");
         }
@@ -69,7 +69,7 @@ public class CupService {
                     || match.getAdvancedTo() != null) {
                 throw new IllegalStateException("Refresh the draw and check the completed matches.");
             }
-            if (!request.start().isAfter(match.getScheduledAt())) {
+            if (match.getScheduledAt() == null || !request.start().isAfter(match.getScheduledAt())) {
                 throw new IllegalArgumentException("Choose a time after the earlier fixtures.");
             }
         }

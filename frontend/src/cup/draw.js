@@ -52,7 +52,7 @@ export function nextFixture(sources, venue, start) {
   for (const m of sources) {
     if (!m.cupName || m.status !== "COMPLETED" || m.advancedTo)
       throw new Error("Refresh the draw and check the completed matches.");
-    if (Date.parse(start) <= Date.parse(m.scheduledAt))
+    if (!Number.isFinite(Date.parse(m.scheduledAt)) || Date.parse(start) <= Date.parse(m.scheduledAt))
       throw new Error("Choose a time after the earlier fixtures.");
   }
   const [a, b] = [...sources].sort((x, y) => x.cupSlot - y.cupSlot);

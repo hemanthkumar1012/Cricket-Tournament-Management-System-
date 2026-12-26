@@ -45,6 +45,15 @@ class CupServiceTest {
         verify(matches, never()).save(any());
     }
 
+    @Test
+    void rejectsInvalidSourceListsBeforeAcquiringLocks() {
+        for (List<Long> ids : List.of(List.<Long>of(), List.of(1L, 1L), List.of(1L, 2L, 3L))) {
+            assertThrows(IllegalArgumentException.class, () ->
+                    cups.advance(new AdvanceRequest(ids, "Oval", start)));
+        }
+        verifyNoInteractions(matches);
+    }
+
     private Match completed(long id, int slot) {
         Match m = new Match();
         m.assignCup("SVU", slot, 1);
