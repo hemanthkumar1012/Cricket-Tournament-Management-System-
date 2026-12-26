@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import useTournament from "../matchday/useTournament";
 import { scoreFor } from "../matchday/fixtures";
 import { chaseSummary } from "../matchday/chase";
-import { bracket, openingDraw, roundName } from "./draw";
+import { localTime, bracket, openingDraw, roundName } from "./draw";
 import "./cup.css";
 
 const feeds = ["teams", "matches"];
@@ -173,6 +173,10 @@ function Fixture({ item, isAdmin, onAdvance, busy }) {
   const { game, slot, parents, sources, history } = item;
   const teams = game ? [game.team1, game.team2] : parents.map((p) => p?.winner);
   const title = roundName(slot);
+  const latestStart = Math.max(...sources.map(source => Date.parse(source.scheduledAt)));
+  const earliest = Number.isFinite(latestStart)
+    ? localTime(new Date((Math.floor(latestStart / 60000) + 1) * 60000))
+    : undefined;
   return (
     <article className="cup-panel">
       <div className="cup-stage">
@@ -235,11 +239,12 @@ function Fixture({ item, isAdmin, onAdvance, busy }) {
           </p>
           <label>
             Ground
-            <input required name="venue" maxLength={180} defaultValue={sources[0].venue} />
+            <input required name="venue" maxLength={180} pattern=".*\S.*" defaultValue={sources[0].venue} />
           </label>
           <label>
             Match start
-            <input required name="start" type="datetime-local" />
+            <input required name="start" type="datetime-local" min={earliest} />
+            {earliest && <small>Earliest start · {dateLabel(earliest)}</small>}
           </label>
           <button disabled={busy}>
             {game ? "Schedule replay" : "Schedule " + title.toLowerCase()}
