@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
-const roles = ["BATTER", "BOWLER", "ALL_ROUNDER", "WICKET_KEEPER"];
+import { roles } from "./squad";
 
 export default function Teams() {
   const { isAdmin } = useAuth();
