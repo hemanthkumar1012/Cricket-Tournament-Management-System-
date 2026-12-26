@@ -4,6 +4,8 @@ import { Trophy, Check } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import useTournament from "../matchday/useTournament";
+import { scoreFor } from "../matchday/fixtures";
+import { chaseSummary } from "../matchday/chase";
 import { bracket, openingDraw, roundName } from "./draw";
 import "./cup.css";
 
@@ -133,13 +135,13 @@ function Fixture({ item, isAdmin, onAdvance, busy }) {
         </Link>
       ))}
       {teams.map((team, i) => {
-        const card = game?.innings.find((c) => c.battingTeam.id === team?.id);
+        const card = game && scoreFor(game, team);
         return (
           <div className="cup-side" key={i}>
             <span>{team?.name || "Winner of " + roundName(slot * 2 + i)}</span>
             {card && (
               <strong>
-                {card.runs}/{card.wickets}
+                {card.runs}/{card.wickets} <small>({card.overs} ov)</small>
               </strong>
             )}
             {game?.winner?.id === team?.id && team && <Check aria-label="Winner" size={19} />}
@@ -151,6 +153,7 @@ function Fixture({ item, isAdmin, onAdvance, busy }) {
           <p>
             {dateLabel(game.scheduledAt)} · {game.venue}
           </p>
+          {chaseSummary(game) && <p className="cup-chase">{chaseSummary(game)}</p>}
           <strong>{game.result || game.status.replaceAll("_", " ")}</strong>
           <div className="cup-links">
             {isAdmin && game.status !== "COMPLETED" && (

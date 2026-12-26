@@ -189,3 +189,6 @@
   .cup-fields { grid-template-columns: 1fr 1fr 255px .75fr 1fr; }
   .cup-fields label:nth-child(n) { grid-column: auto; }
 }
+
+.cup .cup-chase { background: #eef9e4; color: #184732; border-radius: 12px; padding: 10px; }
+.cup-side small { font-weight: 500; }
