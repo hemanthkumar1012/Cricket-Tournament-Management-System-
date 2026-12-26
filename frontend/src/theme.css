@@ -746,3 +746,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .squad-directory .team-panel-top .button { padding-inline: 10px; }
 .squad-directory .team-panel-top .count-pill { margin-left: auto; }
 .squad-directory .squad-entry summary:focus-visible { outline: 2px solid #196f54; }
+
+.squad-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.squad-breakdown li {
+  padding: 6px 10px;
+  background: #eaf5ed;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.squad-breakdown li::first-letter { text-transform: uppercase; }
+.squad-entry [role="status"] { overflow-wrap: anywhere; }

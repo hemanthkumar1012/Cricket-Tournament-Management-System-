@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { parseSquad, repeatedNames } from "./squad";
+import { parseSquad, repeatedNames, roles } from "./squad";
 import { api } from "../lib/api";
 
 export default function SquadEntry({ team, onSaved }) {
@@ -34,6 +34,14 @@ export default function SquadEntry({ team, onSaved }) {
       </label>
       <p>After the name, add | and a role (batter, bowler, wicket keeper or all rounder).
         A player without a role is added as an all rounder.</p>
+      {players.length > 0 && (
+        <ul className="squad-breakdown" aria-label="Players to add by role">
+          {roles.map(role => {
+            const count = players.filter(player => player.role === role).length;
+            return count > 0 && <li key={role}>{role.toLowerCase().replaceAll("_", " ")} · {count}</li>;
+          })}
+        </ul>
+      )}
       {repeated.length > 0 && (
         <p role="status">Repeated names · {repeated.join(", ")}. Check that these are different players before saving.</p>
       )}
