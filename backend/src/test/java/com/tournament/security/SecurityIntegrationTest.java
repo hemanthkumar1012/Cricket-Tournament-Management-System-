@@ -66,7 +66,9 @@ class SecurityIntegrationTest {
         MatchView result = matches.recordBall(id, new BallRequest(manu, uma, ajay, 0,
                 ExtraType.WIDE, 1, false, null, null, null));
         assertEquals(away, result.winner().id());
+        assertEquals(result, matches.findAll().stream().filter(game -> game.id().equals(id)).findFirst().orElseThrow());
         MatchView reopened = matches.undoLastBall(id, result.nextSequence());
+        assertEquals(reopened, matches.findAll().stream().filter(game -> game.id().equals(id)).findFirst().orElseThrow());
         assertEquals(MatchStatus.LIVE, reopened.status());
         assertNull(reopened.winner());
         assertEquals(0, reopened.innings().get(1).runs());
