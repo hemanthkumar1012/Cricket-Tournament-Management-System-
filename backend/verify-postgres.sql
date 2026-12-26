@@ -137,3 +137,10 @@ SELECT id FROM cricpulse.matches WHERE NOT (
         AND cup_attempt IS NOT NULL AND cup_attempt >= 1
         AND (advanced_to IS NULL OR advanced_to <> id))
 );
+
+SELECT id FROM cricpulse.matches WHERE NOT (
+    next_sequence > 0 AND current_innings BETWEEN 0 AND 2
+    AND status IN ('SCHEDULED', 'LIVE', 'INNINGS_BREAK', 'COMPLETED', 'ABANDONED')
+    AND (winner_id IS NULL OR status = 'COMPLETED')
+    AND (status <> 'ABANDONED' OR cup_name IS NULL)
+);

@@ -46,7 +46,7 @@ For a small development database, start with one idle connection and a maximum o
 
 ### Checking deliveries after import
 
-V5 to V9 check new rows and updates without scanning historical rows. Run the read-only verification script on the isolated copy before validating any existing data. Check missing cup positions and replay numbers against the draw. Slots 1 to 15 cover the final through the round of 16. If the check fails, stop the rehearsal, keep MySQL active and rebuild the isolated copy from the corrected export. Investigate deliveries recorded after a chase was won, the last wicket fell or the over limit was reached. A wide can win a match without increasing the legal ball count. For older innings without a saved wicket limit, check the original scorebook as well.
+V5 to V10 check new rows and updates without scanning historical rows. Run the read-only verification script on the isolated copy before validating any existing data. Check the match status and next event number before replaying any deliveries. Check missing cup positions and replay numbers against the draw. Slots 1 to 15 cover the final through the round of 16. If the check fails, stop the rehearsal, keep MySQL active and rebuild the isolated copy from the corrected export. Investigate deliveries recorded after a chase was won, the last wicket fell or the over limit was reached. A wide can win a match without increasing the legal ball count. For older innings without a saved wicket limit, check the original scorebook as well.
 
 If a check fails, retain the query results locally for reconciliation and repeat the rehearsal in a fresh database. Leave the MySQL source and its Flyway history unchanged.
 

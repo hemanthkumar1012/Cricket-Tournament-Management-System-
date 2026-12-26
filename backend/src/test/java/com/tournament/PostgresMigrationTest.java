@@ -22,7 +22,7 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(9, flyway.migrate().migrationsExecuted);
+            assertEquals(10, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
@@ -38,6 +38,11 @@ class PostgresMigrationTest {
                 assertEquals(1, rows.getLong(1));
                 assertEquals("SCHEDULED", rows.getString(2));
                 assertNull(rows.getString("cup_name"));
+            }
+            for (String invalid : new String[]{"next_sequence = 0", "current_innings = 3",
+                    "status = 'UNKNOWN'", "winner_id = 1"}) {
+                assertEquals("23514", assertThrows(SQLException.class, () ->
+                        sql.execute("UPDATE matches SET " + invalid + " WHERE id = 1")).getSQLState());
             }
             String draw = "INSERT INTO matches (team1_id, team2_id, cup_name, cup_slot, cup_attempt) "
                     + "VALUES (1, 2, 'College Cup', 2, 1)";
