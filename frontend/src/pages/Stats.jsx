@@ -4,14 +4,14 @@ import { ChevronDown, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import useTournament from "../matchday/useTournament";
 import { formatOvers } from "../lib/scoreFormat";
-import { rankings } from "../matchday/rankings";
+import { rankings, isBowlingMetric } from "../matchday/rankings";
 import { teamName } from "../matchday/fixtures";
 import "./stats.css";
 
 const feeds = ["matches"];
-const singular = { runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run", bestWickets: "wicket" };
-const labels = { highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
-const metricUnit = key => key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
+const singular = { dotBalls: "dot ball", runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run", bestWickets: "wicket" };
+const labels = { dotBalls: "Dot balls", highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
+const metricUnit = key => key === "dotBalls" ? "dot balls" : key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
 const metrics = Object.keys(singular);
 
 export default function Stats() {
@@ -132,7 +132,7 @@ export default function Stats() {
               <span className="rank-figures">
                 <strong>{row.value}</strong>
                 <small>
-                  {["wickets", "maidens", "bestWickets"].includes(metric) ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
+                  {isBowlingMetric(metric) ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
                 </small>
               </span>
               <ChevronDown size={18} aria-hidden="true" />

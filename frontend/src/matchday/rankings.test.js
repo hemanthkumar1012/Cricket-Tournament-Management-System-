@@ -78,3 +78,10 @@ it("filters by the opposing side even when the player bowls", () => {
   expect(rows.flatMap(row => row.appearances).every(a => a.opponent.id === bowlingTeam.id)).toBe(true);
   expect(rankings(matches, "runs", String(battingTeam.id), String(battingTeam.id))).toEqual([]);
 });
+
+it("keeps older bowling cards without dot counts out of the dot ball ranking", () => {
+  const game = dotBalls => ({ status: "LIVE", innings: [{ bowlingTeam: { id: 2 },
+    bowlingCard: [{ playerId: 4, player: "Sai", dotBalls, legalBalls: 6, runs: 4 }] }] });
+  const [row] = rankings([game(undefined), game(4), game(3)], "dotBalls");
+  expect(row).toMatchObject({ value: 7, rate: "4.00", balls: 12 });
+});
