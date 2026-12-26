@@ -32,6 +32,7 @@ export function rankings(matches, metric, teamId = "", opponentId = "") {
           appearances: [],
         };
         let value = line[metric];
+        if (metric === "boundaries") value = (line.fours || 0) + (line.sixes || 0);
         if (metric === "highest") value = line.runs;
         if (metric === "boundaryRuns") value = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
         if (metric === "bestWickets") value = line.wickets;

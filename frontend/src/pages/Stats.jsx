@@ -9,7 +9,7 @@ import { teamName } from "../matchday/fixtures";
 import "./stats.css";
 
 const feeds = ["matches"];
-const singular = { dotBalls: "dot ball", runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run", bestWickets: "wicket" };
+const singular = { boundaries: "boundary", dotBalls: "dot ball", runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run", bestWickets: "wicket" };
 const labels = { dotBalls: "Dot balls", highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
 const metricUnit = key => key === "dotBalls" ? "dot balls" : key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
 const metrics = Object.keys(singular);
