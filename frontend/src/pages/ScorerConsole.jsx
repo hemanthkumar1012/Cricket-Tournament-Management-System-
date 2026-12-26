@@ -272,6 +272,9 @@ function ScoringSession({ id, isAdmin }) {
             {current.overScores.at(-1).legalBalls === 6 ? "Last over" : "This over"} · {current.overScores.at(-1).runs} runs · {current.overScores.at(-1).wickets} wickets
           </strong>}
           {figures && <span>Bowling · {figures.player} · {figures.wickets}/{figures.runs} in {figures.overs} overs</span>}
+          {figures?.dotBalls != null && <span>
+            Dots {figures.dotBalls} · Wides {figures.wides} · No-balls {figures.noBalls}
+          </span>}
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
