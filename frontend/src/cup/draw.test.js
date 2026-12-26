@@ -108,3 +108,11 @@ it("will not create a self fixture or combine different over limits", () => {
   games[1].oversPerInnings++;
   expect(() => nextFixture(games, "Oval", start)).toThrow();
 });
+
+it("keeps a partially loaded draw in integer slots and lists tied attempts in order", () => {
+  const games = [3, 1, 2].map(cupAttempt => ({ cupSlot: 4, cupAttempt }));
+  const rounds = bracket(games);
+  expect(rounds.map(round => round.length)).toEqual([4, 2, 1]);
+  expect(rounds[0][0].history.map(game => game.cupAttempt)).toEqual([1, 2]);
+  expect(rounds[2][0].slot).toBe(1);
+});

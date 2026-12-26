@@ -89,7 +89,9 @@ export function bracket(matches) {
       latest.set(game.cupSlot, game);
   }
   const rounds = [];
-  for (let count = (Math.max(...latest.keys()) + 1) / 2; count >= 1; count /= 2) {
+  const highest = Math.max(0, ...latest.keys());
+  const openingSize = highest ? 2 ** Math.floor(Math.log2(highest)) : 0;
+  for (let count = openingSize; count >= 1; count /= 2) {
     rounds.push(
       Array.from({ length: count }, (_, i) => {
         const slot = count + i;
@@ -104,7 +106,8 @@ export function bracket(matches) {
           game,
           parents,
           sources: tie ? [game] : !game && winners ? parents : [],
-          history: matches.filter((m) => m.cupSlot === slot && m !== game),
+          history: matches.filter((m) => m.cupSlot === slot && m !== game)
+            .sort((a, b) => a.cupAttempt - b.cupAttempt),
         };
       }),
     );
