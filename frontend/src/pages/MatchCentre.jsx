@@ -173,6 +173,8 @@ function MatchView({ id, isAdmin }) {
     if (filter === "Sixes") return event.runsOffBat === 6;
     if (filter === "Wickets") return event.wicket;
     if (filter === "Boundaries") return [4, 6].includes(event.runsOffBat);
+    if (filter === "Wides") return event.extraType === "WIDE";
+    if (filter === "No-balls") return event.extraType === "NO_BALL";
     if (filter === "Extras") return event.extraRuns > 0;
     return true;
   });
@@ -282,7 +284,7 @@ function MatchView({ id, isAdmin }) {
               {(current?.overScores?.map(item => item.number).reverse() ?? [...new Set(commentary.map(ball => ball.overNumber))]).map(number =>
                 <option key={number} value={number}>Over {number}</option>)}
             </select>
-            {["All", "Boundaries", "Wickets", "Extras", "Dot balls", "Sixes"].map(label =>
+            {["All", "Boundaries", "Wickets", "Extras", "Dot balls", "Sixes", "Wides", "No-balls"].map(label =>
               <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
             {reviewed && <div className="over-review">
               <strong>Over {over} · {reviewed.runs}/{reviewed.wickets} · {reviewed.legalBalls} of 6 balls</strong>
