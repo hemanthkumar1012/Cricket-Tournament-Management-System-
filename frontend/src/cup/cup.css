@@ -192,3 +192,14 @@
 
 .cup .cup-chase { background: #eef9e4; color: #184732; border-radius: 12px; padding: 10px; }
 .cup-side small { font-weight: 500; }
+
+.seed-order { padding: 0; }
+.seed-order li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px 46px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.seed-order li:nth-child(even) { border-bottom: 1px solid var(--cp-line); }
+.seed-order button { font-size: 20px; }

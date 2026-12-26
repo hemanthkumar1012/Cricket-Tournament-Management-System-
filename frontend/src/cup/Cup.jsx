@@ -17,6 +17,11 @@ function Setup({ teams, matches, onSave, busy }) {
   const [ids, setIds] = useState([]);
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState("");
+  function selectTeams(next) {
+    setIds(next);
+    setPreview(null);
+    setError("");
+  }
   function review(event) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
@@ -81,8 +86,7 @@ function Setup({ teams, matches, onSave, busy }) {
                   type="button"
                   aria-pressed={index !== -1}
                   onClick={() => {
-                    setPreview(null);
-                    setIds(index < 0 ? [...ids, t.id] : ids.filter((id) => id !== t.id));
+                    selectTeams(index < 0 ? [...ids, t.id] : ids.filter((id) => id !== t.id));
                   }}
                   disabled={busy || (ids.length === 16 && index < 0)}
                 >
@@ -92,7 +96,36 @@ function Setup({ teams, matches, onSave, busy }) {
               );
             })}
           </div>
-          <p role="status">{ids.length} teams selected</p>
+          <div className="cup-links">
+            <p role="status">{ids.length} teams selected</p>
+            {ids.length > 0 && (
+              <button type="button" onClick={() => selectTeams([])} disabled={busy}>
+                Clear selection
+              </button>
+            )}
+          </div>
+          {ids.length > 1 && (
+            <ol className="seed-order" aria-label="Draw order">
+              {ids.map((id, index) => {
+                const name = ready.find(team => team.id === id)?.name;
+                function move(offset) {
+                  const next = ids.slice();
+                  next.splice(index, 1);
+                  next.splice(index + offset, 0, id);
+                  selectTeams(next);
+                }
+                return (
+                  <li key={id}>
+                    <span>{index + 1}. {name}</span>
+                    <button type="button" aria-label={"Move " + name + " up"}
+                      disabled={busy || index === 0} onClick={() => move(-1)}>↑</button>
+                    <button type="button" aria-label={"Move " + name + " down"}
+                      disabled={busy || index === ids.length - 1} onClick={() => move(1)}>↓</button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
           {error && <p role="alert">{error}</p>}
           {!preview ? (
             <button>Preview draw</button>
