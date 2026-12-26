@@ -115,6 +115,9 @@ export default function Teams() {
               <Link className="button button-soft" to={"/fixtures?team=" + team.id}>Team fixtures</Link>
               <span className="count-pill">{team.players?.length || 0} {team.players?.length === 1 ? "player" : "players"}</span></div>
             <h3>{team.name}</h3><p>Captain · {team.captain}</p>
+            <Link className="team-rankings" to={"/stats?team=" + team.id}>
+              Player rankings for {team.name}
+            </Link>
             {team.players.length < 2 && <p>Needs {2 - team.players.length} more {team.players.length ? "player" : "players"} to start.</p>}
             <div className="squad-list">{byRole(team).map((player) => <div key={player.id}><span>{player.name}</span><small>{player.role.replaceAll("_", " ")}</small></div>)}
               {!team.players?.length && <small>No players added to this squad yet.</small>}

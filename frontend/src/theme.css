@@ -762,3 +762,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .squad-breakdown li::first-letter { text-transform: uppercase; }
 .squad-entry [role="status"] { overflow-wrap: anywhere; }
+
+.team-rankings {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #126247;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+}
