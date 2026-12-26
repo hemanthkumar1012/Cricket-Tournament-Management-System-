@@ -364,6 +364,12 @@ export default function Cup() {
         )
       ) : (
         <>
+          <div className="cup-links">
+            <Link to={"/stats?competition=" + encodeURIComponent("cup:" + selected)}>Cup rankings</Link>
+            <Link to={"/stats?metric=wickets&competition=" + encodeURIComponent("cup:" + selected)}>
+              Leading wicket-takers
+            </Link>
+          </div>
           <div className="cup-links round-choice" role="group" aria-label="Show round">
             {[0, ...rounds.map(round => round.length)].map(size => (
               <button key={size} aria-pressed={size === (visibleRounds === rounds ? 0 : roundSize)}
