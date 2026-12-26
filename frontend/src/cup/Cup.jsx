@@ -156,6 +156,10 @@ function Fixture({ item, isAdmin, onAdvance, busy }) {
           {chaseSummary(game) && <p className="cup-chase">{chaseSummary(game)}</p>}
           <strong>{game.result || game.status.replaceAll("_", " ")}</strong>
           <div className="cup-links">
+            {isAdmin && game.status === "COMPLETED" && !game.advancedTo && (
+              <Link to={"/scorer/" + game.id}>Correct result</Link>
+            )}
+            {game.advancedTo && <Link to={"/matches/" + game.advancedTo}>Next fixture #{game.advancedTo}</Link>}
             {isAdmin && game.status !== "COMPLETED" && (
               <Link to={"/scorer/" + game.id}>Score match</Link>
             )}
