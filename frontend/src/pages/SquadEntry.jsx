@@ -2,8 +2,7 @@ import React, { useState } from "react";
 import { parseSquad, repeatedNames, roles } from "./squad";
 import { api } from "../lib/api";
 
-export default function SquadEntry({ team, onSaved }) {
-  const [text, setText] = useState("");
+export default function SquadEntry({ team, onSaved, text, setText }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const { players, errors } = parseSquad(text);

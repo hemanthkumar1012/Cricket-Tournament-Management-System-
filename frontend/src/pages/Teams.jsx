@@ -17,6 +17,7 @@ export default function Teams() {
   const [roleFilter, setRoleFilter] = useState("");
   const [feedback, setFeedback] = useState({});
   const [playerForms, setPlayerForms] = useState({});
+  const [drafts, setDrafts] = useState({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -126,7 +127,9 @@ export default function Teams() {
               <button disabled={saving} aria-label={"Add player to " + team.name}>＋</button>
             </form>}
             <div role="status">{feedback[team.id]}</div>
-            {isAdmin && <SquadEntry team={team} onSaved={updated =>
+            {isAdmin && <SquadEntry team={team} text={drafts[team.id] || ""}
+              setText={text => setDrafts(values => ({ ...values, [team.id]: text }))}
+              onSaved={updated =>
               setTeams(rows => rows.map(row => row.id === updated.id ? updated : row))} />}
           </article>
         ))}</div> : !failed && !loading && <div className="empty-panel"><strong>No teams registered.</strong><span>Admins can add teams to start building the tournament.</span></div>}
