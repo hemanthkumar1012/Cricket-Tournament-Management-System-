@@ -99,3 +99,12 @@ it("replays a tie, protects the qualifiers and keeps the league table unchanged"
   expect((await practiceApi(storage).match(10)).winner.id).toBe(3);
   expect(await api.standings()).toEqual(league);
 });
+
+it("will not create a self fixture or combine different over limits", () => {
+  const games = openingDraw(setup, sampleTournament().teams, []);
+  games.forEach(game => { game.status = "COMPLETED"; game.winner = games[0].team1; });
+  expect(() => nextFixture(games, "Oval", start)).toThrow();
+  games[1].winner = games[1].team1;
+  games[1].oversPerInnings++;
+  expect(() => nextFixture(games, "Oval", start)).toThrow();
+});

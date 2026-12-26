@@ -50,7 +50,9 @@ class CupServiceTest {
         m.assignCup("SVU", slot, 1);
         m.setStatus(MatchStatus.COMPLETED);
         m.setScheduledAt(start);
-        m.setWinner(new Team());
+        Team winner = new Team();
+        winner.setId(id);
+        m.setWinner(winner);
         when(matches.findForUpdate(id)).thenReturn(Optional.of(m));
         return m;
     }
@@ -71,6 +73,15 @@ class CupServiceTest {
         assertSame(right.getWinner(), next.getValue().getTeam2());
         assertEquals(8L, left.getAdvancedTo());
         assertThrows(IllegalStateException.class, () -> cups.advance(request));
+    }
+
+    @Test
+    void disallowsASidePlayingItselfInTheFinal() {
+        Match left = completed(1, 2);
+        completed(2, 3).setWinner(left.getWinner());
+        var request = new AdvanceRequest(List.of(1L, 2L), "Park", start.plusDays(1));
+        assertThrows(IllegalArgumentException.class, () -> cups.advance(request));
+        verify(matches, never()).save(any());
     }
 
     @Test

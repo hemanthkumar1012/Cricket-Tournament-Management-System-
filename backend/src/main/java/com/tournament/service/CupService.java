@@ -86,7 +86,9 @@ public class CupService {
             // The final is slot 1. Slots 2n and 2n + 1 feed slot n.
             if (slot % 2 != 0 || second.getCupSlot() != slot + 1
                     || !first.getCupName().equals(second.getCupName())
-                    || first.getWinner() == null || second.getWinner() == null) {
+                    || first.getOversPerInnings() != second.getOversPerInnings()
+                    || first.getWinner() == null || second.getWinner() == null
+                    || first.getWinner().getId().equals(second.getWinner().getId())) {
                 throw new IllegalArgumentException("Choose the two winners from the same part of the draw.");
             }
             next = save(first.getCupName(), slot / 2, 1, first.getWinner(), second.getWinner(),

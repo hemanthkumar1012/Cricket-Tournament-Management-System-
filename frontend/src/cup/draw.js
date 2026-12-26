@@ -48,6 +48,7 @@ export function openingDraw({ name, teamIds, start, interval, venue, overs }, te
 export function nextFixture(sources, venue, start) {
   if (!venue.trim() || !Number.isFinite(Date.parse(start)))
     throw new Error("Enter the venue and start time.");
+  if (![1, 2].includes(sources.length)) throw new Error("Choose one tie or two winners.");
   for (const m of sources) {
     if (!m.cupName || m.status !== "COMPLETED" || m.advancedTo)
       throw new Error("Refresh the draw and check the completed matches.");
@@ -63,6 +64,8 @@ export function nextFixture(sources, venue, start) {
       !a.winner ||
       !b.winner ||
       a.cupName !== b.cupName ||
+      a.oversPerInnings !== b.oversPerInnings ||
+      a.winner.id === b.winner.id ||
       a.cupSlot % 2 ||
       b.cupSlot !== a.cupSlot + 1)
   )
