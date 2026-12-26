@@ -43,12 +43,23 @@ function Setup({ teams, matches, onSave, busy }) {
   const size = [4, 8, 16].find(count => count >= ids.length);
   const missing = size - ids.length;
   return (
-    <form className="cup-panel" onSubmit={review} onChange={() => setPreview(null)}>
+    <form className="cup-panel" onSubmit={review} onChange={() => {
+      setPreview(null);
+      setError("");
+    }}>
       <h2>Register the teams</h2>
       <p>
         {ready.length} {ready.length === 1 ? "team is" : "teams are"} ready. Each team needs at least two players. Add the captain to the
         playing squad if they will play.
       </p>
+      {ready.length < teams.length && (
+        <details className="short-squads">
+          <summary>Teams short of players ({teams.length - ready.length})</summary>
+          {teams.filter(team => team.players.length < 2).map(team => (
+            <p key={team.id}>{team.name} · Add {team.players.length ? "one player" : "two players"}</p>
+          ))}
+        </details>
+      )}
       <Link to="/teams">Manage teams and players →</Link>
       {ready.length >= 4 && (
         <>

@@ -203,3 +203,5 @@
 }
 .seed-order li:nth-child(even) { border-bottom: 1px solid var(--cp-line); }
 .seed-order button { font-size: 20px; }
+
+.short-squads summary { cursor: pointer; padding-block: 14px; font-weight: 700; }
