@@ -101,6 +101,15 @@ export default function Stats() {
         </select>
         <input className="directory-search" type="search" aria-label="Search players"
           placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
+        {(query || competition || finalOnly || team || opponent) && (
+          <button onClick={() => {
+            setTeam("");
+            setOpponent("");
+            setCompetition("");
+            setFinalOnly(false);
+            setQuery("");
+          }}>Clear filters</button>
+        )}
       </div>
       {failed.length > 0 && (
         <div role="alert" className="board-warning">
