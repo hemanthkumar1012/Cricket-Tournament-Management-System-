@@ -218,3 +218,9 @@
 }
 .cup-focus a span:last-child { margin-inline-start: auto; }
 .cup-focus a:hover span { text-decoration: underline; }
+
+.round-choice button[aria-pressed="false"] {
+  color: #10352c;
+  background: white;
+  border: 1px solid #bdcfc8;
+}

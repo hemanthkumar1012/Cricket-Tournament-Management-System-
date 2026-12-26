@@ -268,6 +268,10 @@ export default function Cup() {
   const { live, upcoming } = matchGroups(games);
   const featured = live.length ? live : upcoming.slice(0, 1);
   const rounds = bracket(games);
+  const roundSize = Number(params.get("round"));
+  const visibleRounds = rounds.some(round => round.length === roundSize)
+    ? rounds.filter(round => round.length === roundSize)
+    : rounds;
   const final = rounds.at(-1)?.[0].game;
   async function save(body) {
     setSaving(true);
@@ -350,8 +354,17 @@ export default function Cup() {
           <p>The organiser has not published a draw yet.</p>
         )
       ) : (
-        <div className="cup-rounds">
-          {rounds.map((round) => (
+        <>
+          <div className="cup-links round-choice" role="group" aria-label="Show round">
+            {[0, ...rounds.map(round => round.length)].map(size => (
+              <button key={size} aria-pressed={size === (visibleRounds === rounds ? 0 : roundSize)}
+                onClick={() => setParams(size ? { name: selected, round: size } : { name: selected })}>
+                {({ 0: "All rounds", 1: "Final", 2: "Semi-finals", 4: "Quarter-finals", 8: "Round of 16" })[size]}
+              </button>
+            ))}
+          </div>
+          <div className="cup-rounds">
+          {visibleRounds.map((round) => (
             <div key={round.length}>
               {round.map((item) => (
                 <Fixture
@@ -362,7 +375,8 @@ export default function Cup() {
               ))}
             </div>
           ))}
-        </div>
+          </div>
+        </>
       )}
     </section>
   );
