@@ -10,6 +10,7 @@ import { localTime, bracket, openingDraw, roundName } from "./draw";
 import "./cup.css";
 
 const feeds = ["teams", "matches"];
+const publicFeeds = ["matches"];
 const dateLabel = (value) =>
   new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
@@ -257,7 +258,7 @@ function Fixture({ item, isAdmin, onAdvance, busy }) {
 
 export default function Cup() {
   const { isAdmin } = useAuth();
-  const { teams, matches, refresh, failed, refreshing } = useTournament(feeds);
+  const { teams, matches, refresh, failed, refreshing } = useTournament(isAdmin ? feeds : publicFeeds);
   const [params, setParams] = useSearchParams();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -282,7 +283,7 @@ export default function Cup() {
       setSaving(false);
     }
   }
-  const busy = saving || refreshing;
+  const busy = saving || refreshing || failed.length > 0;
   return (
     <section className="cup">
       <header>
@@ -320,11 +321,12 @@ export default function Cup() {
         </select>
       )}
       {error && <p role="alert">{error}</p>}
-      {failed.length ? (
+      {failed.length > 0 && (
         <div role="alert">
           Could not refresh the draw. <button onClick={refresh}>Retry</button>
         </div>
-      ) : !teams || !matches || (selected && !games.length && busy) ? (
+      )}
+      {failed.length > 0 && (!matches || (isAdmin && !teams)) ? null : (isAdmin && !teams) || !matches || (selected && !games.length && busy) ? (
         <p role="status">Loading the draw…</p>
       ) : selected && !games.length ? (
         <Link to="/cup">View available cups</Link>
