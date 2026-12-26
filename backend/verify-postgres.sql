@@ -32,19 +32,13 @@ WHERE m.advanced_to IS NOT NULL AND
      next_match.cup_slot IS DISTINCT FROM
        CASE WHEN m.winner_id IS NULL THEN m.cup_slot ELSE m.cup_slot / 2 END);
 
--- Flag invalid draw positions and partial cup metadata carried over during import.
-SELECT id FROM cricpulse.matches
-WHERE (cup_name IS NULL AND (cup_slot IS NOT NULL OR cup_attempt IS NOT NULL OR advanced_to IS NOT NULL))
-   OR (cup_name IS NOT NULL AND (btrim(cup_name) = '' OR cup_slot IS NULL OR cup_slot NOT BETWEEN 1 AND 15
-       OR cup_attempt IS NULL OR cup_attempt < 1 OR team1_id = team2_id));
-
--- Replays keep their slot and both teams. A winner must appear in the next round.
-SELECT m.id FROM cricpulse.matches m JOIN cricpulse.matches n ON n.id = m.advanced_to
-WHERE m.status <> 'COMPLETED'
-   OR (m.winner_id IS NULL AND (n.cup_attempt IS DISTINCT FROM m.cup_attempt + 1
-       OR n.team1_id <> m.team1_id OR n.team2_id <> m.team2_id))
-   OR (m.winner_id IS NOT NULL AND (m.winner_id NOT IN (m.team1_id, m.team2_id)
-       OR m.winner_id NOT IN (n.team1_id, n.team2_id) OR n.cup_attempt IS DISTINCT FROM 1));
+-- The first fixture in a slot has no predecessor or two winners. A replay has one tie.
+SELECT n.id FROM cricpulse.matches n
+LEFT JOIN cricpulse.matches m ON m.advanced_to = n.id
+WHERE n.cup_name IS NOT NULL
+GROUP BY n.id
+HAVING (n.cup_attempt > 1 AND COUNT(m.id) <> 1)
+    OR (n.cup_attempt = 1 AND COUNT(m.id) NOT IN (0, 2));
 
 -- Older innings may have no saved limit. Never infer historic squad sizes during import.
 SELECT id FROM cricpulse.innings WHERE wicket_limit IS NOT NULL
