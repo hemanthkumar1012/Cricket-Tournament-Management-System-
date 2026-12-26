@@ -84,7 +84,10 @@ export default function Stats() {
             ))}
           </select>
         )}
-        <select aria-label="Filter by team" value={team} onChange={(e) => setTeam(e.target.value)}>
+        <select aria-label="Filter by team" value={team} onChange={event => {
+          setTeam(event.target.value);
+          if (opponent === event.target.value) setOpponent("");
+        }}>
           <option value="">All teams</option>
           {[...teams.values()].map((side) => (
             <option key={side.id} value={side.id}>
@@ -94,7 +97,7 @@ export default function Stats() {
         </select>
         <select aria-label="Filter by opponent" value={opponent} onChange={event => setOpponent(event.target.value)}>
           <option value="">All opponents</option>
-          {[...teams.values()].map(side => <option key={side.id} value={side.id}>{teamName(side)}</option>)}
+          {[...teams.values()].filter(side => String(side.id) !== team).map(side => <option key={side.id} value={side.id}>{teamName(side)}</option>)}
         </select>
         <input className="directory-search" type="search" aria-label="Search players"
           placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
