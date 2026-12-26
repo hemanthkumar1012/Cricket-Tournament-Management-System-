@@ -37,7 +37,7 @@
 }
 .rank-controls div {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   width: 100%;
   gap: 6px;
 }
@@ -171,3 +171,7 @@
 @media (max-width: 375px) {
   .rank-controls div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.player-stats details a > span { min-width: 0; overflow-wrap: anywhere; }
+.player-stats details a > b { flex: none; }
+.player-stats details a small { margin-top: 4px; font-weight: 500; }

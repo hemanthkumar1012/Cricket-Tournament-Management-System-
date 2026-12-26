@@ -528,7 +528,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .control-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
 .control-heading span { color: #5f7162; font-size: 8px; font-weight: 950; letter-spacing: .13em; }
 .control-heading small { color: #a1aba1; font-size: 8px; }
-.run-buttons { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 9px; margin-bottom: 22px; }
+.run-buttons { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 9px; margin-bottom: 22px; }
 .run-buttons button {
   min-height: 63px; border: 1px solid #e1e9dd; border-radius: 14px;
   color: #24432e; background: #f7faf4; font-size: 20px; font-weight: 950;
@@ -635,7 +635,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .scoring-topline h3 { font-size: 17px; }
   .scoring-players { grid-template-columns: 1fr; padding: 14px 16px; }
   .scoring-controls { padding: 16px; }
-  .run-buttons { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+  .run-buttons { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+  .run-buttons button:first-child { grid-column: span 2; }
   .run-buttons button { min-height: 55px; }
   .extras-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .extras-buttons .wicket-action { grid-column: 1 / -1; }
@@ -745,3 +746,29 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .squad-directory .team-panel-top .button { padding-inline: 10px; }
 .squad-directory .team-panel-top .count-pill { margin-left: auto; }
 .squad-directory .squad-entry summary:focus-visible { outline: 2px solid #196f54; }
+
+.squad-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.squad-breakdown li {
+  padding: 6px 10px;
+  background: #eaf5ed;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.squad-breakdown li::first-letter { text-transform: uppercase; }
+.squad-entry [role="status"] { overflow-wrap: anywhere; }
+
+.team-rankings {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #126247;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+}

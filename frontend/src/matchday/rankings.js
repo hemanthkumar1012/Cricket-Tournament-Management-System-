@@ -5,16 +5,22 @@ function deliveries(line) {
   return overs * 6 + balls;
 }
 
-export function rankings(matches, metric, teamId = "") {
-  const bowling = ["wickets", "maidens"].includes(metric);
+export const isBowlingMetric = metric =>
+  ["wickets", "maidens", "bestWickets", "dotBalls"].includes(metric);
+
+export function rankings(matches, metric, teamId = "", opponentId = "") {
+  const bowling = isBowlingMetric(metric);
   const totals = new Map();
   for (const match of matches) {
     if (!["LIVE", "INNINGS_BREAK", "COMPLETED"].includes(match.status)) continue;
     for (const innings of match.innings || []) {
       const team = bowling ? innings.bowlingTeam : innings.battingTeam;
       if (!team || (teamId && String(team.id) !== teamId)) continue;
+      const opponent = bowling ? innings.battingTeam : innings.bowlingTeam;
+      if (opponentId && String(opponent?.id) !== opponentId) continue;
       const card = bowling ? innings.bowlingCard : innings.battingCard;
       for (const line of card || []) {
+        if (metric === "dotBalls" && line.dotBalls == null) continue;
         const id = team.id + "-" + line.playerId;
         const row = totals.get(id) || {
           id,
@@ -25,15 +31,23 @@ export function rankings(matches, metric, teamId = "") {
           balls: 0,
           appearances: [],
         };
-        const value = metric === "highest" ? line.runs : line[metric];
-        row.value = metric === "highest" ? Math.max(row.value, value) : row.value + value;
+        let value = line[metric];
+        if (metric === "boundaries") value = (line.fours || 0) + (line.sixes || 0);
+        if (metric === "highest") value = line.runs;
+        if (metric === "boundaryRuns") value = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
+        if (metric === "bestWickets") value = line.wickets;
+        row.value = metric === "highest" || metric === "bestWickets" ? Math.max(row.value, value) : row.value + value;
         row.runs += line.runs;
         row.balls += bowling ? deliveries(line) : line.balls;
         row.appearances.push({
           matchId: match.id,
           innings: innings.number,
-          opponent: bowling ? innings.battingTeam : innings.bowlingTeam,
+          opponent,
           value,
+          runs: line.runs,
+          balls: bowling ? deliveries(line) : line.balls,
+          wickets: line.wickets,
+          howOut: line.howOut,
         });
         totals.set(id, row);
       }

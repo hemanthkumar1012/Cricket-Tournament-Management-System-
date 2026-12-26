@@ -23,6 +23,10 @@ services:
     environment:
       DATABASE_URL: jdbc:mysql://db:3306/cricket_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       DATABASE_USERNAME: root
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-4}
+      DB_POOL_IDLE: ${DB_POOL_IDLE:-1}
+      DB_POOL_WAIT_MS: ${DB_POOL_WAIT_MS:-10000}
+      DB_CONNECT_RETRIES: ${DB_CONNECT_RETRIES:-0}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
       PORT: 10000
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}

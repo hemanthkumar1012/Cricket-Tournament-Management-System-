@@ -34,12 +34,46 @@ class CupServiceTest {
         assertEquals(3, fixtures.getValue().getCupSlot());
     }
 
+    @Test
+    void refusesACorrectedQualifierBeforeLockingTheDraw() {
+        Match result = mock(Match.class);
+        when(result.getId()).thenReturn(4L);
+        when(result.getNextSequence()).thenReturn(8L);
+        when(matches.findForUpdate(4L)).thenReturn(Optional.of(result));
+        var stale = new AdvanceRequest(List.of(4L), "Park", start, List.of(7L));
+        assertThrows(IllegalStateException.class, () -> cups.advance(stale));
+        verify(matches, never()).save(any());
+    }
+
+    @Test
+    void rejectsInvalidSourceListsBeforeAcquiringLocks() {
+        for (List<Long> ids : List.of(List.<Long>of(), List.of(1L, 1L), List.of(1L, 2L, 3L))) {
+            assertThrows(IllegalArgumentException.class, () ->
+                    cups.advance(new AdvanceRequest(ids, "Oval", start)));
+        }
+        verifyNoInteractions(matches);
+    }
+
+    @Test
+    void aGroundClashLeavesBothResultsUnlocked() {
+        Match left = completed(7, 2);
+        Match right = completed(5, 3);
+        when(matches.countClashes(start.plusDays(1), List.of(7L, 5L), "Park")).thenReturn(1L);
+        assertThrows(IllegalArgumentException.class, () ->
+                cups.advance(new AdvanceRequest(List.of(5L, 7L), " Park ", start.plusDays(1))));
+        assertNull(left.getAdvancedTo());
+        assertNull(right.getAdvancedTo());
+        verify(matches, never()).save(any());
+    }
+
     private Match completed(long id, int slot) {
         Match m = new Match();
         m.assignCup("SVU", slot, 1);
         m.setStatus(MatchStatus.COMPLETED);
         m.setScheduledAt(start);
-        m.setWinner(new Team());
+        Team winner = new Team();
+        winner.setId(id);
+        m.setWinner(winner);
         when(matches.findForUpdate(id)).thenReturn(Optional.of(m));
         return m;
     }
@@ -60,6 +94,15 @@ class CupServiceTest {
         assertSame(right.getWinner(), next.getValue().getTeam2());
         assertEquals(8L, left.getAdvancedTo());
         assertThrows(IllegalStateException.class, () -> cups.advance(request));
+    }
+
+    @Test
+    void disallowsASidePlayingItselfInTheFinal() {
+        Match left = completed(1, 2);
+        completed(2, 3).setWinner(left.getWinner());
+        var request = new AdvanceRequest(List.of(1L, 2L), "Park", start.plusDays(1));
+        assertThrows(IllegalArgumentException.class, () -> cups.advance(request));
+        verify(matches, never()).save(any());
     }
 
     @Test

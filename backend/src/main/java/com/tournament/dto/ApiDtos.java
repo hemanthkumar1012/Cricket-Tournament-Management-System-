@@ -28,7 +28,12 @@ public final class ApiDtos {
                              @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start,
                              @Min(1) @Max(50) int overs, @Min(1) @Max(1440) int interval) {}
     public record AdvanceRequest(@NotNull @Size(min = 1, max = 2) List<@NotNull Long> matchIds,
-                                 @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start) {}
+                                 @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start,
+                                 @Size(max = 2) List<@NotNull @Positive Long> expected) {
+        public AdvanceRequest(List<Long> matchIds, String venue, LocalDateTime start) {
+            this(matchIds, venue, start, null);
+        }
+    }
     public record TossRequest(@NotNull Long winnerTeamId, @NotNull TossDecision decision) {}
     public record StartMatchRequest(@NotNull Long strikerId, @NotNull Long nonStrikerId, @NotNull Long bowlerId) {}
 
@@ -41,7 +46,8 @@ public final class ApiDtos {
     public record BattingLine(Long playerId, String player, int runs, int balls, int fours, int sixes,
                               double strikeRate, String howOut, boolean onStrike) {}
     public record BowlingLine(Long playerId, String player, String overs, int maidens, int runs,
-                              int wickets, double economy, int legalBalls) {}
+                              int wickets, double economy, int legalBalls,
+                              int dotBalls, int wides, int noBalls) {}
     public record FallOfWicket(int wicket, int score, String overs, String batter) {}
     public record InningsView(Long id, int number, TeamView battingTeam, TeamView bowlingTeam,
                               int runs, int wickets, String overs, int legalBalls, int extras,
@@ -65,5 +71,6 @@ public final class ApiDtos {
                             Integer cupAttempt, Long advancedTo, long nextSequence) {}
     public record CommentaryView(List<BallView> events) {}
     public record StandingsRow(Long teamId, String team, int played, int won, int lost,
-                               int tiedNoResult, int points, double netRunRate) {}
+                               int tiedNoResult, int points, double netRunRate,
+                               long scored, long faced, long conceded, long bowled) {}
 }

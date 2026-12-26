@@ -89,10 +89,45 @@ it("replays a tie, protects the qualifiers and keeps the league table unchanged"
   await expect(advance([7, 8])).rejects.toThrow();
   await api.advanceCup({ matchIds: [7], start, venue: "Oval" });
   await play(9);
+  await expect(api.advanceCup({ matchIds: [8, 9], start: "2027-01-08T15:00", venue: "Oval",
+    expected: [1, 1] })).rejects.toThrow("changed");
+  expect((await api.match(8)).advancedTo).toBeUndefined();
   await advance([8, 9]);
   await expect(advance([8, 9])).rejects.toThrow();
   await expect(api.undoLastBall(9)).rejects.toThrow(/locked/);
   await play(10);
   expect((await practiceApi(storage).match(10)).winner.id).toBe(3);
   expect(await api.standings()).toEqual(league);
+});
+
+it("will not create a self fixture or combine different over limits", () => {
+  const games = openingDraw(setup, sampleTournament().teams, []);
+  games.forEach(game => { game.status = "COMPLETED"; game.winner = games[0].team1; });
+  expect(() => nextFixture(games, "Oval", start)).toThrow();
+  games[1].winner = games[1].team1;
+  games[1].oversPerInnings++;
+  expect(() => nextFixture(games, "Oval", start)).toThrow();
+});
+
+it("keeps a partially loaded draw in integer slots and lists tied attempts in order", () => {
+  const games = [3, 1, 2].map(cupAttempt => ({ cupSlot: 4, cupAttempt }));
+  const rounds = bracket(games);
+  expect(rounds.map(round => round.length)).toEqual([4, 2, 1]);
+  expect(rounds[0][0].history.map(game => game.cupAttempt)).toEqual([1, 2]);
+  expect(rounds[2][0].slot).toBe(1);
+});
+
+it("requires a dated result before a replay can be scheduled", () => {
+  const [tie] = openingDraw(setup, sampleTournament().teams, []);
+  tie.status = "COMPLETED";
+  tie.scheduledAt = null;
+  expect(() => nextFixture([tie], "Oval", start)).toThrow("after");
+});
+
+it("reports a clash in the second pairing before adding either fixture", async () => {
+  const api = practiceApi();
+  await api.createMatch({ team1Id: 1, team2Id: 3, venue: "Park", oversPerInnings: 5,
+    scheduledAt: "2027-01-08T10:00" });
+  await expect(api.createCup(setup)).rejects.toThrow("match #7");
+  expect(await api.matches()).toHaveLength(7);
 });

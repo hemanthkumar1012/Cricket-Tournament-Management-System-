@@ -29,6 +29,22 @@ class SecurityIntegrationTest {
     @Autowired MockMvc mockMvc;
     @Autowired MatchService matches;
     @Autowired TeamService teams;
+    @Autowired com.tournament.repository.MatchRepository fixtures;
+
+    @Test
+    @Transactional
+    void checksBothSidesAndTheGroundAtTheRequestedTime() {
+        Long home = teams.create(new TeamRequest("Green XI", "GRN", "Nila")).id();
+        Long away = teams.create(new TeamRequest("River XI", "RIV", "Bina")).id();
+        var time = java.time.LocalDateTime.of(2027, 1, 8, 9, 0);
+        Long id = matches.create(new MatchRequest(home, away, "Oval", time, 5)).id();
+        var others = java.util.List.of(-1L, -2L);
+        assertEquals(1, fixtures.countClashes(time, others, "OVAL"));
+        assertEquals(1, fixtures.countClashes(time, java.util.List.of(-1L, away), "Park"));
+        assertEquals(0, fixtures.countClashes(time.plusMinutes(90), others, "Oval"));
+        matches.recordWashout(id, null);
+        assertEquals(0, fixtures.countClashes(time, others, "Oval"));
+    }
 
     @Test
     @Transactional
@@ -50,7 +66,9 @@ class SecurityIntegrationTest {
         MatchView result = matches.recordBall(id, new BallRequest(manu, uma, ajay, 0,
                 ExtraType.WIDE, 1, false, null, null, null));
         assertEquals(away, result.winner().id());
+        assertEquals(result, matches.findAll().stream().filter(game -> game.id().equals(id)).findFirst().orElseThrow());
         MatchView reopened = matches.undoLastBall(id, result.nextSequence());
+        assertEquals(reopened, matches.findAll().stream().filter(game -> game.id().equals(id)).findFirst().orElseThrow());
         assertEquals(MatchStatus.LIVE, reopened.status());
         assertNull(reopened.winner());
         assertEquals(0, reopened.innings().get(1).runs());
@@ -76,11 +94,39 @@ class SecurityIntegrationTest {
                 false, null, null, null));
         MatchView dot = matches.recordBall(id, new BallRequest(dev, anu, raj, 0, ExtraType.NONE, 0,
                 false, null, null, null));
+        assertEquals(6, matches.commentary(id, 1, 1).events().size());
+        var second = matches.commentary(id, 1, 2).events();
+        assertEquals(2, second.size());
+        assertEquals(ExtraType.WIDE, second.getLast().extraType());
         MatchView wide = matches.undoLastBall(id, dot.nextSequence());
+        assertEquals(1, matches.commentary(id, 1, 2).events().size());
         assertEquals(raj, wide.innings().get(0).bowlerId());
         InningsView over = matches.undoLastBall(id, wide.nextSequence()).innings().get(0);
         assertNull(over.bowlerId());
         assertEquals(ram, over.previousBowler());
+    }
+
+    @Test
+    @Transactional
+    void undoAllowsTheIncomingBatterToBeCorrectedAfterANonStrikerRunOut() {
+        Long home = teams.create(new TeamRequest("Town XI", "TXI", "Anu")).id();
+        Long away = teams.create(new TeamRequest("Fort XI", "FXI", "Ram")).id();
+        Long anu = teams.addPlayer(home, new PlayerRequest("Anu", PlayerRole.BATTER)).id();
+        Long dev = teams.addPlayer(home, new PlayerRequest("Dev", PlayerRole.BATTER)).id();
+        Long maya = teams.addPlayer(home, new PlayerRequest("Maya", PlayerRole.BATTER)).id();
+        Long raj = teams.addPlayer(away, new PlayerRequest("Raj", PlayerRole.BOWLER)).id();
+        teams.addPlayer(away, new PlayerRequest("Ram", PlayerRole.BATTER));
+        Long id = matches.create(new MatchRequest(home, away, "Park", null, 2)).id();
+        matches.saveToss(id, new TossRequest(home, TossDecision.BAT));
+        matches.start(id, new StartMatchRequest(anu, dev, raj));
+        matches.recordBall(id, new BallRequest(anu, dev, raj, 0, ExtraType.NONE, 0,
+                true, DismissalType.RUN_OUT, dev, null));
+        MatchView next = matches.recordBall(id, new BallRequest(anu, maya, raj, 1, ExtraType.NONE, 0,
+                false, null, null, null));
+        var corrected = matches.undoLastBall(id, next.nextSequence()).innings().getFirst();
+        assertEquals(anu, corrected.strikerId());
+        assertNull(corrected.nonStrikerId());
+        assertEquals(1, corrected.wickets());
     }
 
     @Autowired ObjectMapper objectMapper;
@@ -102,7 +148,8 @@ class SecurityIntegrationTest {
 
     @Test
     void publicReadsAreAvailableWithoutAuthentication() throws Exception {
-        mockMvc.perform(get("/api/ready")).andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/ready")).andExpect(status().isNoContent())
+                .andExpect(header().string("Cache-Control", "no-store"));
         mockMvc.perform(get("/api/teams")).andExpect(status().isOk());
     }
 
@@ -204,6 +251,10 @@ class SecurityIntegrationTest {
         mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isConflict());
         mockMvc.perform(delete(path + "/balls/last?expected=1")).andExpect(status().isConflict());
+        mockMvc.perform(get(path + "/commentary?over=1")).andExpect(status().isBadRequest());
+        mockMvc.perform(get(path + "/commentary?innings=1&over=51")).andExpect(status().isBadRequest());
+        mockMvc.perform(get(path + "/commentary?innings=1&over=1"))
+                .andExpect(jsonPath("$.events.length()").value(1));
         mockMvc.perform(get(path + "/commentary?innings=3")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?innings=1")).andExpect(jsonPath("$.events.length()").value(1));
         mockMvc.perform(get(path + "/commentary?innings=2")).andExpect(jsonPath("$.events.length()").value(0));

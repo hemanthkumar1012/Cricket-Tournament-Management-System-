@@ -43,6 +43,7 @@ dialog.wicket-modal:not([open]) { display: none; }
 .extras-preview { font-size: 14px; font-weight: 700; color: #184630; margin: 12px 0; }
 
 .setup-panel { --inset: 21px; }
+.setup-panel .setup-fields .notice { font-size: 14px; line-height: 1.45; }
 .opening-actions {
   display: flex;
   justify-content: flex-end;
@@ -67,3 +68,12 @@ dialog.wicket-modal:not([open]) { display: none; }
   .scoring-panel .control-heading button { flex: 1 0 auto; }
   .scoring-panel .scoring-footer .button { width: 100%; }
 }
+
+.scorer-lock { margin: 12px 16px; min-height: 44px; }
+.scorer-lock[aria-pressed="true"] { background: #124534; color: white; }
+.score-entry { margin: 0; padding: 0; border: 0; min-width: 0; }
+.score-entry:disabled { background: #f2f5f4; }
+
+.setup-check { margin: 8px var(--inset); color: #355346; font-size: 14px; }
+
+.next-player { background: #fff3cf; color: #5a420b; border-radius: 10px; padding: 12px; font-size: 14px; }

@@ -274,21 +274,26 @@ public class MatchService {
         boolean wasCompleted = match.getStatus() == MatchStatus.COMPLETED;
         balls.delete(removed);
         balls.flush();
-        if (startsOver && balls.findTopByInnings_IdOrderBySequenceDesc(affected.getId())
-                .map(previous -> previous.getOverNumber() < removed.getOverNumber()).orElse(false)) {
-            affected.setCurrentBowler(null);
-        }
+        balls.findTopByInnings_IdOrderBySequenceDesc(affected.getId()).ifPresent(previous -> {
+            if (startsOver && previous.getOverNumber() < removed.getOverNumber()) {
+                affected.setCurrentBowler(null);
+            }
+            // The incoming batter was chosen for the delivery that has just been undone.
+            if (previous.isWicket()) {
+                Long survivor = previous.getPlayerOut().getId().equals(previous.getStriker().getId())
+                        ? previous.getNonStriker().getId() : previous.getStriker().getId();
+                if (survivor.equals(removed.getStriker().getId())) affected.setCurrentNonStriker(null);
+                else affected.setCurrentStriker(null);
+            }
+        });
 
         List<Innings> matchInnings = innings.findByMatch_IdOrderByNumberAsc(matchId);
-        for (Innings item : matchInnings) {
-            Score score = calculate(item);
-            applyScore(item, score);
-            item.setCompleted(score.completed());
-        }
+        Score corrected = calculate(affected);
+        applyScore(affected, corrected);
+        affected.setCompleted(corrected.completed());
 
-        List<Innings> refreshed = innings.findByMatch_IdOrderByNumberAsc(matchId);
-        Innings first = refreshed.get(0);
-        Innings second = refreshed.size() > 1 ? refreshed.get(1) : null;
+        Innings first = matchInnings.getFirst();
+        Innings second = matchInnings.size() > 1 ? matchInnings.get(1) : null;
         if (!first.isCompleted() && second != null
                 && balls.findByInnings_IdOrderBySequenceAsc(second.getId()).isEmpty()) {
             innings.delete(second);
@@ -321,9 +326,15 @@ public class MatchService {
     public List<MatchView> findAll() {
         Map<Long, TeamView> squads = teamService.findAll().stream()
                 .collect(java.util.stream.Collectors.toMap(TeamView::id, side -> side));
+        var byMatch = innings.findAll().stream().collect(java.util.stream.Collectors.groupingBy(
+                inn -> inn.getMatch().getId()));
+        var byInnings = balls.findAllByOrderByInnings_IdAscSequenceAsc().stream()
+                .collect(java.util.stream.Collectors.groupingBy(event -> event.getInnings().getId()));
         return matches.findAll().stream()
-                .sorted(Comparator.comparing(Match::getScheduledAt, Comparator.nullsLast(Comparator.naturalOrder())))
-                .map(match -> view(match, squads)).toList();
+                .sorted(Comparator.comparing(Match::getScheduledAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Match::getId))
+                .map(match -> view(match, squads, byMatch.getOrDefault(match.getId(), List.of()),
+                        id -> byInnings.getOrDefault(id, List.of()))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -332,10 +343,17 @@ public class MatchService {
     }
 
     @Transactional(readOnly = true)
-    public CommentaryView commentary(Long matchId, Integer number) {
-        requireMatch(matchId);
+    public CommentaryView commentary(Long matchId, Integer number, Integer over) {
+        Match match = requireMatch(matchId);
         if (number != null && (number < 1 || number > 2)) {
             throw new IllegalArgumentException("Choose innings 1 or 2.");
+        }
+        if (over != null) {
+            if (number == null || over < 1 || over > match.getOversPerInnings()) {
+                throw new IllegalArgumentException("Choose an innings and an over within the match limit.");
+            }
+            var events = balls.findByMatchIdAndInnings_NumberAndOverNumberOrderBySequenceDesc(matchId, number, over);
+            return new CommentaryView(events.stream().map(this::ballView).toList());
         }
         List<BallEvent> all = number == null ? balls.findTop100ByMatchIdOrderBySequenceDesc(matchId)
                 : balls.findTop100ByMatchIdAndInnings_NumberOrderBySequenceDesc(matchId, number);
@@ -478,12 +496,14 @@ public class MatchService {
         Map<Long, TeamView> sides = Map.of(
                 match.getTeam1().getId(), teamService.findById(match.getTeam1().getId()),
                 match.getTeam2().getId(), teamService.findById(match.getTeam2().getId()));
-        return view(match, sides);
+        return view(match, sides, innings.findByMatch_IdOrderByNumberAsc(match.getId()),
+                balls::findByInnings_IdOrderBySequenceAsc);
     }
 
-    private MatchView view(Match match, Map<Long, TeamView> sides) {
-        List<InningsView> inningViews = innings.findByMatch_IdOrderByNumberAsc(match.getId()).stream()
-                .map(inn -> inningsView(inn, sides)).toList();
+    private MatchView view(Match match, Map<Long, TeamView> sides, List<Innings> records,
+                           java.util.function.Function<Long, List<BallEvent>> deliveries) {
+        List<InningsView> inningViews = records.stream().sorted(Comparator.comparingInt(Innings::getNumber))
+                .map(inn -> inningsView(inn, sides, deliveries.apply(inn.getId()))).toList();
         return new MatchView(match.getId(), sides.get(match.getTeam1().getId()),
                 sides.get(match.getTeam2().getId()), match.getVenue(), match.getScheduledAt(),
                 match.getOversPerInnings(),
@@ -493,11 +513,10 @@ public class MatchService {
                 inningViews, match.getCupName(), match.getCupSlot(), match.getCupAttempt(), match.getAdvancedTo(), match.getNextSequence());
     }
 
-    private InningsView inningsView(Innings inn, Map<Long, TeamView> sides) {
-        Long previousBowler = inn.getCurrentBowler() == null && inn.getLegalBalls() > 0
-                ? balls.findTopByInnings_IdOrderBySequenceDesc(inn.getId()).map(ball -> ball.getBowler().getId()).orElse(null)
-                : null;
-        Score score = calculate(inn);
+    private InningsView inningsView(Innings inn, Map<Long, TeamView> sides, List<BallEvent> events) {
+        Long previousBowler = inn.getCurrentBowler() == null && !events.isEmpty()
+                ? events.getLast().getBowler().getId() : null;
+        Score score = engine.calculate(inn, events, inn.getMatch().getOversPerInnings(), inningsLimit(inn));
         return new InningsView(inn.getId(), inn.getNumber(), sides.get(inn.getBattingTeam().getId()),
                 sides.get(inn.getBowlingTeam().getId()), score.runs(), score.wickets(),
                 ScoringEngine.overs(score.legalBalls()), score.legalBalls(), score.extras(),

@@ -21,23 +21,24 @@ WHERE chase.innings_number = 2
 SELECT m.id FROM cricpulse.matches m
 LEFT JOIN cricpulse.matches next_match ON next_match.id = m.advanced_to
 WHERE m.advanced_to IS NOT NULL AND
-    (next_match.cup_name IS DISTINCT FROM m.cup_name OR
+    (m.status <> 'COMPLETED' OR next_match.cup_name IS DISTINCT FROM m.cup_name OR
+     next_match.overs_per_innings <> m.overs_per_innings OR
+     m.scheduled_at IS NULL OR next_match.scheduled_at IS NULL OR next_match.scheduled_at <= m.scheduled_at OR
+     next_match.cup_attempt IS DISTINCT FROM
+       CASE WHEN m.winner_id IS NULL THEN m.cup_attempt + 1 ELSE 1 END OR
+     (m.winner_id IS NULL AND (next_match.team1_id <> m.team1_id OR next_match.team2_id <> m.team2_id)) OR
+     (m.winner_id IS NOT NULL AND m.winner_id IS DISTINCT FROM
+       CASE WHEN m.cup_slot % 2 = 0 THEN next_match.team1_id ELSE next_match.team2_id END) OR
      next_match.cup_slot IS DISTINCT FROM
        CASE WHEN m.winner_id IS NULL THEN m.cup_slot ELSE m.cup_slot / 2 END);
 
--- Flag invalid draw positions and partial cup metadata carried over during import.
-SELECT id FROM cricpulse.matches
-WHERE (cup_name IS NULL AND (cup_slot IS NOT NULL OR cup_attempt IS NOT NULL OR advanced_to IS NOT NULL))
-   OR (cup_name IS NOT NULL AND (btrim(cup_name) = '' OR cup_slot IS NULL OR cup_slot NOT BETWEEN 1 AND 15
-       OR cup_attempt IS NULL OR cup_attempt < 1 OR team1_id = team2_id));
-
--- Replays keep their slot and both teams. A winner must appear in the next round.
-SELECT m.id FROM cricpulse.matches m JOIN cricpulse.matches n ON n.id = m.advanced_to
-WHERE m.status <> 'COMPLETED'
-   OR (m.winner_id IS NULL AND (n.cup_attempt IS DISTINCT FROM m.cup_attempt + 1
-       OR n.team1_id <> m.team1_id OR n.team2_id <> m.team2_id))
-   OR (m.winner_id IS NOT NULL AND (m.winner_id NOT IN (m.team1_id, m.team2_id)
-       OR m.winner_id NOT IN (n.team1_id, n.team2_id) OR n.cup_attempt IS DISTINCT FROM 1));
+-- The first fixture in a slot has no predecessor or two winners. A replay has one tie.
+SELECT n.id FROM cricpulse.matches n
+LEFT JOIN cricpulse.matches m ON m.advanced_to = n.id
+WHERE n.cup_name IS NOT NULL
+GROUP BY n.id
+HAVING (n.cup_attempt > 1 AND COUNT(m.id) <> 1)
+    OR (n.cup_attempt = 1 AND COUNT(m.id) NOT IN (0, 2));
 
 -- Older innings may have no saved limit. Never infer historic squad sizes during import.
 SELECT id FROM cricpulse.innings WHERE wicket_limit IS NOT NULL
@@ -78,3 +79,68 @@ SELECT id FROM cricpulse.ball_events
 WHERE runs_off_bat NOT BETWEEN 0 AND 6 OR extra_runs NOT BETWEEN 0 AND 100
    OR over_number NOT BETWEEN 1 AND 50 OR ball_in_over NOT BETWEEN 1 AND 6
    OR sequence_number <= 0;
+
+SELECT id FROM cricpulse.matches WHERE NOT (
+    team1_id <> team2_id AND overs_per_innings BETWEEN 1 AND 50
+    AND (winner_id IS NULL OR winner_id IN (team1_id, team2_id))
+    AND (toss_winner_id IS NULL OR toss_winner_id IN (team1_id, team2_id))
+    AND (toss_decision IS NULL) = (toss_winner_id IS NULL)
+    AND (toss_decision IS NULL OR toss_decision IN ('BAT', 'BOWL'))
+);
+
+SELECT id FROM cricpulse.innings WHERE NOT (
+    innings_number IN (1, 2) AND batting_team_id <> bowling_team_id
+    AND runs >= extras AND extras >= 0 AND legal_balls BETWEEN 0 AND 300
+    AND wickets BETWEEN 0 AND COALESCE(wicket_limit, 10)
+    AND (wicket_limit IS NULL OR wicket_limit BETWEEN 1 AND 10)
+    AND ((innings_number = 1 AND target IS NULL) OR
+         (innings_number = 2 AND target IS NOT NULL AND target > 0))
+);
+
+SELECT id FROM cricpulse.ball_events WHERE NOT (
+    (extra_type = 'NONE' AND extra_runs = 0)
+    OR (extra_type IN ('WIDE', 'BYE', 'LEG_BYE') AND runs_off_bat = 0 AND extra_runs > 0)
+    OR (extra_type = 'NO_BALL' AND extra_runs > 0 AND (runs_off_bat = 0 OR extra_runs = 1))
+);
+
+SELECT id FROM cricpulse.ball_events WHERE NOT (
+    striker_id <> non_striker_id AND (
+        (NOT is_wicket AND dismissal_type IS NULL AND player_out_id IS NULL)
+        OR (is_wicket AND player_out_id IS NOT NULL AND dismissal_type IS NOT NULL
+            AND player_out_id IN (striker_id, non_striker_id)
+            AND (dismissal_type = 'RUN_OUT' OR
+                 (player_out_id = striker_id AND runs_off_bat = 0 AND
+                  ((extra_type = 'NONE' AND dismissal_type IN ('BOWLED', 'CAUGHT', 'LBW', 'HIT_WICKET', 'STUMPED'))
+                   OR (extra_type = 'WIDE' AND extra_runs = 1 AND dismissal_type = 'STUMPED')))))
+    )
+);
+
+-- Check the first event that should have ended play, including a chase won off a wide.
+WITH progress AS (
+    SELECT b.id, i.target, i.wicket_limit, m.overs_per_innings,
+           SUM(b.runs_off_bat + b.extra_runs) OVER prior AS runs_before,
+           COUNT(*) FILTER (WHERE b.is_wicket) OVER prior AS wickets_before,
+           COUNT(*) FILTER (WHERE b.extra_type NOT IN ('WIDE', 'NO_BALL')) OVER prior AS balls_before
+    FROM cricpulse.ball_events b
+    JOIN cricpulse.innings i ON i.id = b.innings_id
+    JOIN cricpulse.matches m ON m.id = i.match_id
+    WINDOW prior AS (PARTITION BY i.id ORDER BY b.sequence_number
+                     ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
+)
+SELECT id FROM progress WHERE runs_before >= target OR balls_before >= overs_per_innings * 6
+    OR wickets_before >= COALESCE(wicket_limit, 10);
+
+SELECT id FROM cricpulse.matches WHERE NOT (
+    (cup_name IS NULL AND cup_slot IS NULL AND cup_attempt IS NULL AND advanced_to IS NULL)
+    OR (cup_name IS NOT NULL AND btrim(cup_name) <> ''
+        AND cup_slot IS NOT NULL AND cup_slot BETWEEN 1 AND 15
+        AND cup_attempt IS NOT NULL AND cup_attempt >= 1
+        AND (advanced_to IS NULL OR advanced_to <> id))
+);
+
+SELECT id FROM cricpulse.matches WHERE NOT (
+    next_sequence > 0 AND current_innings BETWEEN 0 AND 2
+    AND status IN ('SCHEDULED', 'LIVE', 'INNINGS_BREAK', 'COMPLETED', 'ABANDONED')
+    AND (winner_id IS NULL OR status = 'COMPLETED')
+    AND (status <> 'ABANDONED' OR cup_name IS NULL)
+);

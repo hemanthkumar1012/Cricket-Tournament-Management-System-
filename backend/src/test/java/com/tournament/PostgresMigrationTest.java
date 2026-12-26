@@ -1,5 +1,7 @@
 package com.tournament;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.UUID;
@@ -20,7 +22,7 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(4, flyway.migrate().migrationsExecuted);
+            assertEquals(10, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
@@ -37,14 +39,72 @@ class PostgresMigrationTest {
                 assertEquals("SCHEDULED", rows.getString(2));
                 assertNull(rows.getString("cup_name"));
             }
+            for (String invalid : new String[]{"next_sequence = 0", "current_innings = 3",
+                    "status = 'UNKNOWN'", "winner_id = 1"}) {
+                assertEquals("23514", assertThrows(SQLException.class, () ->
+                        sql.execute("UPDATE matches SET " + invalid + " WHERE id = 1")).getSQLState());
+            }
             String draw = "INSERT INTO matches (team1_id, team2_id, cup_name, cup_slot, cup_attempt) "
                     + "VALUES (1, 2, 'College Cup', 2, 1)";
             sql.execute(draw);
+            for (String invalid : new String[]{"cup_slot = NULL", "cup_attempt = 0", "cup_slot = 16",
+                    "cup_name = ' '", "advanced_to = id"}) {
+                assertEquals("23514", assertThrows(SQLException.class, () ->
+                        sql.execute("UPDATE matches SET " + invalid + " WHERE cup_slot = 2")).getSQLState());
+            }
             assertEquals("23505", assertThrows(SQLException.class, () -> sql.execute(draw)).getSQLState());
             assertEquals("23503", assertThrows(SQLException.class, () ->
                     sql.execute("UPDATE matches SET advanced_to = -1 WHERE cup_slot = 2")).getSQLState());
             sql.execute("INSERT INTO matches (team1_id, team2_id, cup_name, cup_slot, cup_attempt) "
                     + "VALUES (1, 2, 'College Cup', 2, 2)");
+
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("INSERT INTO matches (team1_id, team2_id) VALUES (1, 1)")).getSQLState());
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE matches SET toss_decision = 'BAT' WHERE id = 1")).getSQLState());
+
+            String audit = Files.readString(Path.of("verify-postgres.sql")).replace("cricpulse.", schema + ".");
+            int linkStart = audit.indexOf("SELECT m.id FROM " + schema + ".matches");
+            String links = audit.substring(linkStart, audit.indexOf(';', linkStart));
+            sql.execute("UPDATE matches SET scheduled_at = timestamp '2027-01-01' + cup_attempt * interval '1 day'");
+            sql.execute("UPDATE matches SET status = 'COMPLETED', advanced_to = "
+                    + "(SELECT id FROM matches WHERE cup_attempt = 2) WHERE cup_attempt = 1");
+            try (var valid = sql.executeQuery(links)) {
+                assertFalse(valid.next());
+            }
+            sql.execute("UPDATE matches SET cup_attempt = 3 WHERE cup_attempt = 2");
+            try (var invalid = sql.executeQuery(links)) {
+                assertTrue(invalid.next());
+            }
+
+            sql.execute("INSERT INTO innings (match_id, innings_number, batting_team_id, bowling_team_id) "
+                    + "VALUES (1, 1, 1, 2)");
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE innings SET extras = 2 WHERE id = 1")).getSQLState());
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE innings SET wicket_limit = 2, wickets = 3 WHERE id = 1")).getSQLState());
+
+            sql.execute("INSERT INTO players (name, player_role, team_id) VALUES "
+                    + "('Asha', 'BATTER', 1), ('Maya', 'BATTER', 1), ('Ravi', 'BOWLER', 2)");
+            sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
+                    + "ball_in_over, striker_id, non_striker_id, bowler_id, extra_type, extra_runs, runs_off_bat) "
+                    + "VALUES (1, 1, 1, 1, 1, 1, 2, 3, 'NO_BALL', 1, 4)");
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE ball_events SET extra_type = 'WIDE'")).getSQLState());
+
+            sql.execute("UPDATE ball_events SET is_wicket = true, player_out_id = 2, dismissal_type = 'RUN_OUT'");
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE ball_events SET dismissal_type = 'BOWLED'")).getSQLState());
+
+            sql.execute("UPDATE innings SET runs = 5, extras = 1, wickets = 1 WHERE id = 1");
+            sql.execute("UPDATE matches SET next_sequence = 2 WHERE id = 1");
+            sql.execute("UPDATE matches SET cup_attempt = 2 WHERE cup_attempt = 3");
+            assertTrue(sql.execute(audit));
+            do {
+                try (var violations = sql.getResultSet()) {
+                    assertFalse(violations.next(), "The imported scorecard failed a reconciliation check");
+                }
+            } while (sql.getMoreResults());
         }
     }
 }

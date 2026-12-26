@@ -64,3 +64,12 @@ it("filters fixtures by the displayed calendar date near midnight", () => {
   expect(fixtureDay({ scheduledAt })).toBe("2026-12-22");
   expect(fixtureDay({})).toBe("");
 });
+
+it("warns about the same start time for a team or ground, excluding washouts", async () => {
+  const { simultaneousFixture } = await import("./fixtures");
+  const match = { id: 1, team1: { id: 1 }, team2: { id: 2 }, venue: "Oval", scheduledAt: "2026-12-24T15:30:00" };
+  const form = { scheduledAt: "2026-12-24T15:30", team1Id: "4", team2Id: "3", venue: " oval " };
+  expect(simultaneousFixture([match], form)).toBe(match);
+  expect(simultaneousFixture([{ ...match, status: "ABANDONED" }], form)).toBeUndefined();
+  expect(simultaneousFixture([match], { ...form, venue: "", team2Id: "1" })).toBe(match);
+});

@@ -41,3 +41,9 @@ it("shows the scoreboard change alongside a dismissal", () => {
   expect(ballTone("W+1")).toBe("wicket");
   expect(describeBall(event)).toBe("Ravi stumped on a wide · 1 run");
 });
+
+it("keeps the dismissal and extra visible alongside a scorer’s note", () => {
+  expect(describeBall({ wicket: true, dismissalType: "STUMPED", playerOut: "Anu",
+    extraType: "WIDE", extraRuns: 1, commentary: "Quick work" }))
+    .toBe("Anu stumped on a wide · 1 run · Quick work");
+});

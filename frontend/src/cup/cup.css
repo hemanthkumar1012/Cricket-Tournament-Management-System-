@@ -189,3 +189,38 @@
   .cup-fields { grid-template-columns: 1fr 1fr 255px .75fr 1fr; }
   .cup-fields label:nth-child(n) { grid-column: auto; }
 }
+
+.cup .cup-chase { background: #eef9e4; color: #184732; border-radius: 12px; padding: 10px; }
+.cup-side small { font-weight: 500; }
+
+.seed-order { padding: 0; }
+.seed-order li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px 46px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.seed-order li:nth-child(even) { border-bottom: 1px solid var(--cp-line); }
+.seed-order button { font-size: 20px; }
+
+.short-squads summary { cursor: pointer; padding-block: 14px; font-weight: 700; }
+
+.cup-focus { display: grid; gap: 10px; }
+.cup .cup-focus a {
+  display: flex;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  text-decoration: none;
+  padding: 12px 16px;
+  background: #e3f5d4;
+  border-radius: 14px;
+}
+.cup-focus a span:last-child { margin-inline-start: auto; }
+.cup-focus a:hover span { text-decoration: underline; }
+
+.round-choice button[aria-pressed="false"] {
+  color: #10352c;
+  background: white;
+  border: 1px solid #bdcfc8;
+}

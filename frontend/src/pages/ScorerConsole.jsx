@@ -23,6 +23,7 @@ export default function ScorerConsole() {
 }
 
 function ScoringSession({ id, isAdmin }) {
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [match, setMatch] = useState(null);
   const [tossWinnerId, setTossWinnerId] = useState("");
   const [tossDecision, setTossDecision] = useState("BAT");
@@ -39,6 +40,7 @@ function ScoringSession({ id, isAdmin }) {
   const [completed, setCompleted] = useState("0");
   const [playerOutId, setPlayerOutId] = useState("");
   const [editingToss, setEditingToss] = useState(false);
+  const [locked, setLocked] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -60,7 +62,7 @@ function ScoringSession({ id, isAdmin }) {
       .then(data => { if (active) applyMatch(data); })
       .catch(err => { if (active) setError(err.message || "Unable to load match"); });
     return () => { active = false; };
-  }, [id, applyMatch]);
+  }, [id, applyMatch, loadAttempt]);
 
   useEffect(() => {
     if (wicketOpen) wicketDialog.current.showModal();
@@ -121,6 +123,13 @@ function ScoringSession({ id, isAdmin }) {
     await updateMatch(api.startMatch(id, { strikerId: Number(strikerId), nonStrikerId: Number(nonStrikerId), bowlerId: Number(bowlerId) }), "Innings started.");
   };
 
+  function resetDelivery() {
+    setExtraRuns("1");
+    setNoBallRuns("0");
+    setCommentary("");
+    setWicketOpen(false);
+  }
+
   const submitBall = async (runsOffBat, extraType = "NONE", wicket = false, extrasInput = extraRuns) => {
     if (!strikerId || !nonStrikerId || !bowlerId) { setError("Choose the current batters and bowler before entering a ball."); return; }
     const extras = extraType === "NONE" ? 0 : Number(extrasInput);
@@ -140,11 +149,7 @@ function ScoringSession({ id, isAdmin }) {
       commentary: commentary.trim() || null
     };
     const saved = await updateMatch(api.recordBall(id, payload, match.nextSequence), wicket ? "Wicket recorded." : "Delivery recorded.");
-    if (!saved) return;
-    setExtraRuns("1");
-    setNoBallRuns("0");
-    setCommentary("");
-    setWicketOpen(false);
+    if (saved) resetDelivery();
   };
 
   const submitWicket = async (event) => {
@@ -154,17 +159,23 @@ function ScoringSession({ id, isAdmin }) {
     await submitBall(score.runsOffBat, score.extraType, true, score.extraRuns);
   };
 
+  const lastInnings = match?.innings?.findLast(item => item.lastBalls?.length);
   const undo = async () => {
-    if (!window.confirm("Undo the most recent delivery? The scorecard will be recalculated.")) return;
-    await updateMatch(api.undoLastBall(id, match.nextSequence), "Last delivery undone.");
+    if (!lastInnings) return;
+    const label = lastInnings.lastBalls.at(-1);
+    if (!window.confirm("Undo " + label + " from innings " + lastInnings.number +
+      " at " + lastInnings.runs + "/" + lastInnings.wickets + "? The scorecard will be recalculated.")) return;
+    if (await updateMatch(api.undoLastBall(id, match.nextSequence), "Last delivery undone.")) {
+      resetDelivery();
+    }
   };
 
   useEffect(() => {
-    if (!shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
+    if (!strikerId || !nonStrikerId || !bowlerId || locked || !shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
     function onKey(event) {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
           event.target.closest?.("input, select, textarea, [contenteditable]")) return;
-      if (/^[0-46]$/.test(event.key)) submitBall(Number(event.key));
+      if (/^[0-6]$/.test(event.key)) submitBall(Number(event.key));
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -172,24 +183,38 @@ function ScoringSession({ id, isAdmin }) {
 
   if (!isAdmin) return <div className="empty-panel">Administrator access is required.</div>;
   if (!match && !error) return <div className="empty-panel">Opening scorer console…</div>;
-  if (!match) return <div className="page-stack"><div className="notice notice-error">{error}</div><Link className="text-link" to="/fixtures">← Back to fixtures</Link></div>;
+  if (!match) return <div className="page-stack">
+    <div className="notice notice-error" role="alert">{error}
+      <button className="button button-soft" onClick={() => {
+        setError("");
+        setLoadAttempt(value => value + 1);
+      }}>Retry match</button>
+    </div>
+    <Link className="text-link" to="/fixtures">← Back to fixtures</Link>
+  </div>;
 
   const team1Name = teamName(match.team1);
   const team2Name = teamName(match.team2);
   const needsSetup = match.status === "SCHEDULED" || match.status === "INNINGS_BREAK";
   const shortSquads = [match.team1, match.team2].filter(team => selectPlayers(team).length < 2);
+  const dismissal = dismissalScore(dismissalType, delivery, completed);
+  const reachesTarget = current?.target != null &&
+    current.runs + dismissal.extraRuns + dismissal.runsOffBat >= current.target;
+  const figures = current?.bowlingCard?.find(line => String(line.playerId) === bowlerId);
   const activeBowler = current?.bowler || bowlingPlayers.find((player) => String(player.id) === bowlerId)?.name;
 
   return (
     <div className="page-stack scorer-console">
       {match.cupName && <Link className="cup-back" to={"/cup?name="+encodeURIComponent(match.cupName)}>← {match.cupName} · View draw</Link>}
       <div className="page-intro"><div><span className="section-kicker">SCORER / MATCH #{match.id}</span><h2>Scorer console</h2><p>{team1Name} vs {team2Name} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"} per innings</p></div><Link to={"/matches/" + match.id} className="button button-soft">Public match centre ↗</Link></div>
-      {error && !wicketOpen && <div role="alert" className="notice notice-error">{error} <button type="button" className="button button-soft" disabled={saving} onClick={() => updateMatch(api.match(id), "Score refreshed.")}>Refresh score</button></div>}
+      {error && !wicketOpen && <div role="alert" className="notice notice-error">{error} <button type="button" className="button button-soft" disabled={saving} onClick={async () => {
+        if (await updateMatch(api.match(id), "Score refreshed.")) resetDelivery();
+      }}>Refresh score</button></div>}
       {notice && <div role="status" className="notice notice-success">{notice}</div>}
 
       {!match.advancedTo && ["COMPLETED", "INNINGS_BREAK"].includes(match.status) && (
         <div className="scoring-footer">
-          <button className="button button-soft" disabled={saving} onClick={undo}>Undo last ball</button>
+          <button className="button button-soft" disabled={saving || !lastInnings} onClick={undo}>Undo last ball</button>
           <span>Correct the final delivery and recalculate the score.</span>
         </div>
       )}
@@ -204,6 +229,11 @@ function ScoringSession({ id, isAdmin }) {
             setEditingToss(true);
             setStrikerId(""); setNonStrikerId(""); setBowlerId("");
           }}>Correct toss</button>}
+          {editingToss && <button className="button button-soft" disabled={saving} onClick={() => {
+            applyMatch(match);
+            setEditingToss(false);
+            setError("");
+          }}>Keep saved toss</button>}
           {(!match.tossWinner || editingToss) && <button className="button button-dark" disabled={saving} onClick={saveToss}>Save toss →</button>}
           {match.tossWinner && !editingToss && <span className="notice notice-success">Toss recorded · {teamName(match.tossWinner)} chose to {match.tossDecision?.toLowerCase()}.</span>}
         </div>}
@@ -212,10 +242,14 @@ function ScoringSession({ id, isAdmin }) {
           <label>Non-striker<select disabled={saving || editingToss || !match.tossWinner} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Choose batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{player.name}</option>)}</select></label>
           <label>Opening bowler<select disabled={saving || editingToss || !match.tossWinner} value={bowlerId} onChange={(e) => setBowlerId(e.target.value)}><option value="">Choose bowler</option>{bowlingPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
         </div>
+        {match.tossWinner && !editingToss && <p className="setup-check" role="status">
+          {!strikerId || !nonStrikerId ? "Select both opening batters." :
+            !bowlerId ? "Choose the opening bowler." : "Opening players selected."}
+        </p>}
         <div className="opening-actions">
           <button type="button" className="button button-soft" disabled={saving || !strikerId || !nonStrikerId}
             onClick={() => { setStrikerId(nonStrikerId); setNonStrikerId(strikerId); }}>Swap openers</button>
-          <button className="button button-lime" disabled={editingToss || saving || shortSquads.length > 0 || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
+          <button className="button button-lime" disabled={!strikerId || !nonStrikerId || !bowlerId || editingToss || saving || shortSquads.length > 0 || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
         </div>
         {battingTeam && bowlingTeam && <p className="delivery-summary">
           {teamName(battingTeam)} batting · {teamName(bowlingTeam)} bowling
@@ -237,10 +271,20 @@ function ScoringSession({ id, isAdmin }) {
           {!!current.overScores?.length && <strong>
             {current.overScores.at(-1).legalBalls === 6 ? "Last over" : "This over"} · {current.overScores.at(-1).runs} runs · {current.overScores.at(-1).wickets} wickets
           </strong>}
+          {figures && <span>Bowling · {figures.player} · {figures.wickets}/{figures.runs} in {figures.overs} overs</span>}
+          {figures?.dotBalls != null && <span>
+            Dots {figures.dotBalls} · Wides {figures.wides} · No-balls {figures.noBalls}
+          </span>}
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
         </div>
+        <button type="button" className="button button-soft scorer-lock" disabled={saving}
+          aria-pressed={locked} onClick={() => setLocked(!locked)}>
+          {locked ? "Unlock scoring" : "Lock scoring"}
+        </button>
+        <fieldset className="score-entry" disabled={locked}>
+          <legend className="sr-only">Record a delivery</legend>
         <div className="scoring-players">
           <label>Striker<select disabled={saving || Boolean(current?.strikerId)} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{batterLabel(player, current)}</option>)}</select></label>
           <label>Non-striker<select disabled={saving || Boolean(current?.nonStrikerId)} value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === strikerId} key={player.id} value={player.id}>{batterLabel(player, current)}</option>)}</select></label>
@@ -251,10 +295,14 @@ function ScoringSession({ id, isAdmin }) {
             <span>RUNS OFF THE BAT</span>
             <button type="button" className="button button-soft" aria-pressed={shortcuts}
               onClick={() => setShortcuts(value => !value)}>
-              Run keys 0–4 and 6 · {shortcuts ? "On" : "Off"}
+              Run keys 0–6 · {shortcuts ? "On" : "Off"}
             </button>
           </div>
-          <div className="run-buttons">{[0, 1, 2, 3, 4, 6].map((runs) => <button key={runs} disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(runs)} className={runs === 4 || runs === 6 ? "boundary" : ""}>{runs}</button>)}</div>
+          {(!strikerId || !nonStrikerId || !bowlerId) && <p className="next-player" role="status">
+            {(!strikerId || !nonStrikerId) && "Select the incoming batter. "}
+            {!bowlerId && "Select the next bowler."}
+          </p>}
+          <div className="run-buttons">{[0, 1, 2, 3, 4, 5, 6].map((runs) => <button key={runs} disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(runs)} className={runs === 4 || runs === 6 ? "boundary" : ""}>{runs}</button>)}</div>
           <div className="control-heading"><span>EXTRAS & WICKETS</span><small>One scoring action per ball</small></div>
           <div className="extras-buttons">
             <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "WIDE")} aria-label="Wide">Wd</button>
@@ -271,11 +319,12 @@ function ScoringSession({ id, isAdmin }) {
           </p>
           <div className="scoring-extras">
             <label>Extra runs (including penalty)<input disabled={saving} type="number" inputMode="numeric" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
-            <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
+            <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 5, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
             <label>Commentary (optional)<input disabled={saving} maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" /></label>
           </div>
-          <div className="scoring-footer"><button className="button button-soft" disabled={saving} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
+          <div className="scoring-footer"><button className="button button-soft" disabled={saving || !lastInnings} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
         </div>
+        </fieldset>
       </section>}
 
       <dialog ref={wicketDialog} className="wicket-modal" aria-label="Record a dismissal"
@@ -292,7 +341,10 @@ function ScoringSession({ id, isAdmin }) {
         <label>Batter who is out<select disabled={saving || dismissalType !== "RUN_OUT"} value={playerOutId} onChange={(e) => setPlayerOutId(e.target.value)}><option value={strikerId}>{battingPlayers.find((p) => String(p.id) === strikerId)?.name || "Striker"}</option>{dismissalType === "RUN_OUT" && nonStrikerId && <option value={nonStrikerId}>{battingPlayers.find((p) => String(p.id) === nonStrikerId)?.name || "Non-striker"}</option>}</select></label>
         <DismissalRuns type={dismissalType} delivery={delivery} runs={completed}
           onDelivery={setDelivery} onRuns={setCompleted} />
-        <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving}>Confirm wicket</button></div>
+        {reachesTarget && <p role="alert">
+          The winning run ends the chase. Cancel this dismissal and record the runs without a wicket.
+        </p>}
+        <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving || reachesTarget}>Confirm wicket</button></div>
       </form></dialog>
     </div>
   );
