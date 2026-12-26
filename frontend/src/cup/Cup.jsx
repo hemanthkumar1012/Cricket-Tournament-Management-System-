@@ -184,11 +184,20 @@ function Fixture({ item, isAdmin, onAdvance, busy }) {
         {title} {game && " · #" + game.id}
         {game?.cupAttempt > 1 && " · Replay " + (game.cupAttempt - 1)}
       </div>
-      {history.map((g) => (
+      {parents.some(Boolean) && (
+        <div className="cup-links">
+          {parents.filter(Boolean).map(parent => (
+            <Link key={parent.id} to={"/matches/" + parent.id}>
+              {roundName(parent.cupSlot)} · #{parent.id}
+            </Link>
+          ))}
+        </div>
+      )}
+      {history.length > 0 && <div className="cup-links">{history.map((g) => (
         <Link key={g.id} to={"/matches/" + g.id}>
           Tied match #{g.id}
         </Link>
-      ))}
+      ))}</div>}
       {teams.map((team, i) => {
         const card = game && scoreFor(game, team);
         return (
