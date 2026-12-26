@@ -40,11 +40,13 @@ function Setup({ teams, matches, onSave, busy }) {
     }
   }
   const ready = teams.filter((t) => t.players.length >= 2);
+  const size = [4, 8, 16].find(count => count >= ids.length);
+  const missing = size - ids.length;
   return (
     <form className="cup-panel" onSubmit={review} onChange={() => setPreview(null)}>
       <h2>Register the teams</h2>
       <p>
-        {ready.length} teams are ready. Each team needs at least two players. Add the captain to the
+        {ready.length} {ready.length === 1 ? "team is" : "teams are"} ready. Each team needs at least two players. Add the captain to the
         playing squad if they will play.
       </p>
       <Link to="/teams">Manage teams and players →</Link>
@@ -97,7 +99,11 @@ function Setup({ teams, matches, onSave, busy }) {
             })}
           </div>
           <div className="cup-links">
-            <p role="status">{ids.length} teams selected</p>
+            <p role="status">
+              {ids.length} selected · {missing
+                ? "Select " + missing + " more for a draw of " + size
+                : size / 2 + " opening fixtures · " + (size - 1) + " matches before replays"}
+            </p>
             {ids.length > 0 && (
               <button type="button" onClick={() => selectTeams([])} disabled={busy}>
                 Clear selection
@@ -128,7 +134,7 @@ function Setup({ teams, matches, onSave, busy }) {
           )}
           {error && <p role="alert">{error}</p>}
           {!preview ? (
-            <button>Preview draw</button>
+            <button disabled={busy || missing > 0}>Preview draw</button>
           ) : (
             <div className="cup-review">
               <h3>Opening fixtures · {preview.body.name}</h3>
