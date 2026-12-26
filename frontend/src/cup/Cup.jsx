@@ -4,7 +4,7 @@ import { Trophy, Check } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import useTournament from "../matchday/useTournament";
-import { scoreFor } from "../matchday/fixtures";
+import { matchGroups, scoreFor } from "../matchday/fixtures";
 import { chaseSummary } from "../matchday/chase";
 import { localTime, bracket, openingDraw, roundName } from "./draw";
 import "./cup.css";
@@ -265,6 +265,8 @@ export default function Cup() {
   const names = [...new Set(matches?.map((m) => m.cupName).filter(Boolean))];
   const selected = params.get("name") ?? names.at(-1) ?? "";
   const games = matches?.filter((m) => m.cupName === selected) || [];
+  const { live, upcoming } = matchGroups(games);
+  const featured = live.length ? live : upcoming.slice(0, 1);
   const rounds = bracket(games);
   const final = rounds.at(-1)?.[0].game;
   async function save(body) {
@@ -305,6 +307,17 @@ export default function Cup() {
           )}
         </div>
       </header>
+      {featured.length > 0 && (
+        <nav className="cup-focus" aria-label="Follow the cup">
+          {featured.map(match => (
+            <Link key={match.id} to={"/matches/" + match.id}>
+              <strong>{live.length ? "Live" : "Up next"} · {roundName(match.cupSlot)}</strong>
+              <span>{match.team1.name} vs {match.team2.name}</span>
+              <span>{chaseSummary(match) || dateLabel(match.scheduledAt)}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
       {names.length > 0 && (
         <select
           aria-label="Choose cup"

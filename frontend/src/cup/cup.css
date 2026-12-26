@@ -205,3 +205,16 @@
 .seed-order button { font-size: 20px; }
 
 .short-squads summary { cursor: pointer; padding-block: 14px; font-weight: 700; }
+
+.cup-focus { display: grid; gap: 10px; }
+.cup .cup-focus a {
+  display: flex;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  text-decoration: none;
+  padding: 12px 16px;
+  background: #e3f5d4;
+  border-radius: 14px;
+}
+.cup-focus a span:last-child { margin-inline-start: auto; }
+.cup-focus a:hover span { text-decoration: underline; }
