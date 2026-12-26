@@ -52,10 +52,19 @@ public class CupService {
 
     @Transactional
     public void advance(AdvanceRequest request) {
+        List<Long> ids = request.matchIds();
+        if (ids.stream().distinct().count() != ids.size()
+                || (request.expected() != null && request.expected().size() != ids.size())) {
+            throw new IllegalArgumentException("Check the qualifying fixtures and their score versions.");
+        }
         // Lock in ID order, then keep the left and right halves of the draw in seed order.
         List<Match> sources = request.matchIds().stream().sorted().map(id -> matches.findForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Match not found."))).toList();
         for (Match match : sources) {
+            if (request.expected() != null &&
+                    request.expected().get(ids.indexOf(match.getId())) != match.getNextSequence()) {
+                throw new IllegalStateException("A qualifying score has changed. Refresh the draw before scheduling.");
+            }
             if (match.getCupName() == null || match.getStatus() != MatchStatus.COMPLETED
                     || match.getAdvancedTo() != null) {
                 throw new IllegalStateException("Refresh the draw and check the completed matches.");

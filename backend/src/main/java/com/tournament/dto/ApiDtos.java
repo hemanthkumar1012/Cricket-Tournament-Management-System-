@@ -28,7 +28,12 @@ public final class ApiDtos {
                              @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start,
                              @Min(1) @Max(50) int overs, @Min(1) @Max(1440) int interval) {}
     public record AdvanceRequest(@NotNull @Size(min = 1, max = 2) List<@NotNull Long> matchIds,
-                                 @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start) {}
+                                 @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start,
+                                 @Size(max = 2) List<@NotNull @Positive Long> expected) {
+        public AdvanceRequest(List<Long> matchIds, String venue, LocalDateTime start) {
+            this(matchIds, venue, start, null);
+        }
+    }
     public record TossRequest(@NotNull Long winnerTeamId, @NotNull TossDecision decision) {}
     public record StartMatchRequest(@NotNull Long strikerId, @NotNull Long nonStrikerId, @NotNull Long bowlerId) {}
 

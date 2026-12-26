@@ -165,7 +165,11 @@ function Fixture({ item, isAdmin, onAdvance, busy }) {
           onSubmit={(e) => {
             e.preventDefault();
             const fields = Object.fromEntries(new FormData(e.currentTarget));
-            onAdvance({ ...fields, matchIds: sources.map((m) => m.id) });
+            onAdvance({
+              ...fields,
+              matchIds: sources.map(m => m.id),
+              expected: sources.map(m => m.nextSequence ?? m.events.length + 1),
+            });
           }}
         >
           <p>

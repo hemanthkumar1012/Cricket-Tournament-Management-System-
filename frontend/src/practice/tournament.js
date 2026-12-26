@@ -213,9 +213,11 @@ export function practiceApi(storage, personal = false) {
         for (const item of draw) addFixture(matches, item);
       });
     },
-    async advanceCup({ matchIds, venue, start }) {
+    async advanceCup({ matchIds, venue, start, expected }) {
       change(({ matches }) => {
         const sources = matchIds.map((id) => find(matches, id));
+        if (expected && sources.some((game, i) => expected[i] !== (game.nextSequence ?? game.events.length + 1)))
+          throw new Error("A qualifying score has changed. Refresh the draw before scheduling.");
         const next = addFixture(matches, nextFixture(sources, venue, start));
         for (const game of sources) game.advancedTo = next.id;
       });

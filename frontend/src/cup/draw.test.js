@@ -89,6 +89,9 @@ it("replays a tie, protects the qualifiers and keeps the league table unchanged"
   await expect(advance([7, 8])).rejects.toThrow();
   await api.advanceCup({ matchIds: [7], start, venue: "Oval" });
   await play(9);
+  await expect(api.advanceCup({ matchIds: [8, 9], start: "2027-01-08T15:00", venue: "Oval",
+    expected: [1, 1] })).rejects.toThrow("changed");
+  expect((await api.match(8)).advancedTo).toBeUndefined();
   await advance([8, 9]);
   await expect(advance([8, 9])).rejects.toThrow();
   await expect(api.undoLastBall(9)).rejects.toThrow(/locked/);

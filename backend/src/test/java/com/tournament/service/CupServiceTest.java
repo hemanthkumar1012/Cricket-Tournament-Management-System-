@@ -34,6 +34,17 @@ class CupServiceTest {
         assertEquals(3, fixtures.getValue().getCupSlot());
     }
 
+    @Test
+    void refusesACorrectedQualifierBeforeLockingTheDraw() {
+        Match result = mock(Match.class);
+        when(result.getId()).thenReturn(4L);
+        when(result.getNextSequence()).thenReturn(8L);
+        when(matches.findForUpdate(4L)).thenReturn(Optional.of(result));
+        var stale = new AdvanceRequest(List.of(4L), "Park", start, List.of(7L));
+        assertThrows(IllegalStateException.class, () -> cups.advance(stale));
+        verify(matches, never()).save(any());
+    }
+
     private Match completed(long id, int slot) {
         Match m = new Match();
         m.assignCup("SVU", slot, 1);
