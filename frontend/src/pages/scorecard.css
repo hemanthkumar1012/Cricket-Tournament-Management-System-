@@ -186,3 +186,6 @@
 .over-review button:disabled { opacity: .55; }
 
 .over-chart .chart-mode[aria-pressed="true"] { color: white; background: #085843; }
+
+.bowling-detail { display: block; margin-top: 4px; line-height: 1.45; }
+.match-centre .bowling-table td:first-child { min-width: 128px; }
