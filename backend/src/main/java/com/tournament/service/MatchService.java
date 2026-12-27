@@ -41,6 +41,10 @@ public class MatchService {
     @Transactional
     public MatchView create(MatchRequest request) {
         if (request.team1Id().equals(request.team2Id())) throw new IllegalArgumentException("A team cannot play itself");
+        if (request.scheduledAt() != null && matches.countClashes(request.scheduledAt(),
+                List.of(request.team1Id(), request.team2Id()), clean(request.venue())) > 0) {
+            throw new IllegalArgumentException("A team or the ground is already booked for this start time.");
+        }
         Team first = requireTeam(request.team1Id());
         Team second = requireTeam(request.team2Id());
         Match match = new Match();

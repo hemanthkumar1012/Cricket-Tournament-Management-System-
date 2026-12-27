@@ -42,7 +42,10 @@ class SecurityIntegrationTest {
         assertEquals(1, fixtures.countClashes(time, others, "OVAL"));
         assertEquals(1, fixtures.countClashes(time, java.util.List.of(-1L, away), "Park"));
         assertEquals(0, fixtures.countClashes(time.plusMinutes(90), others, "Oval"));
+        var clash = new MatchRequest(away, home, "Park", time, 5);
+        assertThrows(IllegalArgumentException.class, () -> matches.create(clash));
         matches.recordWashout(id, null);
+        assertNotNull(matches.create(clash).id());
         assertEquals(0, fixtures.countClashes(time, others, "Oval"));
     }
 
