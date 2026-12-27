@@ -288,5 +288,21 @@ class SecurityIntegrationTest {
                 .andExpect(jsonPath("$.innings[0].runs").value(0)).andExpect(jsonPath("$.nextSequence").value(5));
     }
 
+    @Test
+    @Transactional
+    @org.springframework.security.test.context.support.WithMockUser(roles = "ADMIN")
+    void aRescheduleCannotOverwriteAnotherOrganisersBooking() throws Exception {
+        Long a = teams.create(new TeamRequest("Valley", "VA", "Ravi")).id();
+        Long b = teams.create(new TeamRequest("Park", "PK", "Uma")).id();
+        var match = matches.create(new MatchRequest(a, b, null, null, 5));
+        String path = "/api/matches/" + match.id() + "/schedule?expected=" + match.nextSequence();
+        var body = objectMapper.writeValueAsBytes(java.util.Map.of(
+                "venue", "College Oval", "scheduledAt", "2028-01-08T10:30"));
+        mockMvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.venue").value("College Oval"));
+        mockMvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
+    }
+
     private record LoginPayload(String username, String password) {}
 }
