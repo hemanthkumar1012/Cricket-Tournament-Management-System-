@@ -33,6 +33,7 @@ export default function Fixtures() {
   const cups = [...new Set(matches?.map(match => match.cupName).filter(Boolean))];
   const day = params.get("date") || "";
   const search = params.get("q") || "";
+  const opponent = params.get("opponent");
   const pending = params.get("pending") === "1";
   const ground = params.get("ground") || "";
   const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
@@ -43,6 +44,7 @@ export default function Fixtures() {
   const filter = ["LIVE", "SCHEDULED", "COMPLETED"].includes(status) ? status : "ALL";
   function changeFilter(key, value) {
     const next = new URLSearchParams(params);
+    if (key === "team" && (!value || value === opponent)) next.delete("opponent");
     if (key === "status") next.delete("pending");
     if (value) next.set(key, value);
     else next.delete(key);
@@ -74,6 +76,7 @@ export default function Fixtures() {
   const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED", "ABANDONED"].includes(m.status));
   const visible = [...live, ...upcoming, ...results, ...other]
     .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
+    .filter(match => !side || !opponent || [match.team1, match.team2].some(team => String(team.id) === opponent))
     .filter(match => !competition || (competition === "league" ? !match.cupName : "cup:" + match.cupName === competition))
     .filter(match => !pending || (match.status === "SCHEDULED" && (!match.venue?.trim() || !match.scheduledAt)))
     .filter(match => !ground || match.venue?.trim() === ground)
@@ -120,6 +123,12 @@ export default function Fixtures() {
             <option value="">All teams</option>
             {teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
           </select>
+          {side && <select className="directory-search" aria-label="Fixtures against" value={opponent || ""}
+            onChange={event => changeFilter("opponent", event.target.value)}>
+            <option value="">All opponents</option>
+            {teams.filter(team => String(team.id) !== side).map(team =>
+              <option key={team.id} value={team.id}>{team.name}</option>)}
+          </select>}
           {(cups.length > 0 || competition) && <select className="directory-search" aria-label="Fixture competition"
             value={competition} onChange={event => changeFilter("competition", event.target.value)}>
             <option value="">All competitions</option>
