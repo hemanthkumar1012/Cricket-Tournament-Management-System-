@@ -228,10 +228,8 @@ function MatchView({ id, isAdmin }) {
         <button className="button button-soft" aria-pressed={saved.includes(match.id)}
           onClick={() => toggle(match.id)}>{saved.includes(match.id) ? "Remove from saved matches" : "Save match"}</button>
         {temporary && <span role="status">This selection is available only on this page.</span>}
-      </div>
-      {current && <div className="print-innings">
         <CopyScore key={match.id + "-" + match.nextSequence} match={match} />
-        <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>
+        {current && <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>}
       </div>}
       {comparison.length > 0 && <details className="over-chart comparison">
         <summary>Compare scores after each completed over</summary>
