@@ -28,3 +28,16 @@ it("does not replace a shared match with a sample when the server is unavailable
     vi.unstubAllGlobals();
   }
 });
+
+it("sends the version shown to the scorer when saving the toss and starting play", async () => {
+  const fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response("{}")));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    await api.saveToss(8, { decision: "BAT", winnerTeamId: 1 }, 4);
+    await api.startMatch(8, { strikerId: 1, nonStrikerId: 2, bowlerId: 3 }, 5);
+    expect(fetch.mock.calls[0][0]).toContain("/8/toss?expected=4");
+    expect(fetch.mock.calls[1][0]).toContain("/8/start?expected=5");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

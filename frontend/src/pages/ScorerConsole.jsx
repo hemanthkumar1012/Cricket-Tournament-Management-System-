@@ -112,7 +112,7 @@ function ScoringSession({ id, isAdmin }) {
 
   const saveToss = async () => {
     if (!tossWinnerId) { setError("Choose the toss winner."); return; }
-    const saved = await updateMatch(api.saveToss(id, { winnerTeamId: Number(tossWinnerId), decision: tossDecision }), "Toss saved. Choose the opening players.");
+    const saved = await updateMatch(api.saveToss(id, { winnerTeamId: Number(tossWinnerId), decision: tossDecision }, match.nextSequence), "Toss saved. Choose the opening players.");
     if (saved) setEditingToss(false);
   };
 
@@ -120,7 +120,7 @@ function ScoringSession({ id, isAdmin }) {
     if (!strikerId || !nonStrikerId || !bowlerId) { setError("Select the striker, non-striker and bowler."); return; }
     if (strikerId === nonStrikerId) { setError("Select two different opening batters."); return; }
     if (match.status === "SCHEDULED" && !match.tossWinner) { setError("Save the toss before starting the match."); return; }
-    await updateMatch(api.startMatch(id, { strikerId: Number(strikerId), nonStrikerId: Number(nonStrikerId), bowlerId: Number(bowlerId) }), "Innings started.");
+    await updateMatch(api.startMatch(id, { strikerId: Number(strikerId), nonStrikerId: Number(nonStrikerId), bowlerId: Number(bowlerId) }, match.nextSequence), "Innings started.");
   };
 
   function resetDelivery() {
