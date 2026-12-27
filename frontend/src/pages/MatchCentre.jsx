@@ -211,6 +211,8 @@ function MatchView({ id, isAdmin }) {
             <span><small>NEED</small><b>{current.completed || current.runsNeeded == null ? "—" : current.runsNeeded + " off " + current.ballsLeft}</b></span>
           </div>
         </div> : <div className="score-placeholder"><strong>{teamName(match.team1)} vs {teamName(match.team2)}</strong>{match.status !== "ABANDONED" && <span>Live score will appear when the scorer starts the innings.</span>}</div>}
+        {current?.wicketLimit > 0 && current.wickets === current.wicketLimit &&
+          <p>All out · {current.wicketLimit} {current.wicketLimit === 1 ? "wicket" : "wickets"} in this innings</p>}
         {match.result && <div className="result-banner">{match.result}</div>}
         {isAdmin && match.status !== "COMPLETED" && match.status !== "ABANDONED" && <Link className="button button-lime" to={"/scorer/" + match.id}>Open scorer console →</Link>}
       </section>
