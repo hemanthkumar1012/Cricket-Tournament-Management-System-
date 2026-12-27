@@ -163,3 +163,12 @@ WITH overs AS (
     FROM overs
 )
 SELECT innings_id, over_number FROM pairs WHERE bowlers > 1 OR bowler = previous;
+
+-- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
+WITH departures AS (
+    SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
+    FROM cricpulse.ball_events WHERE is_wicket GROUP BY innings_id, player_out_id
+)
+SELECT b.id FROM cricpulse.ball_events b
+JOIN departures d ON b.innings_id = d.innings_id AND b.sequence_number > d.dismissed_at
+WHERE d.player_out_id IN (b.striker_id, b.non_striker_id);

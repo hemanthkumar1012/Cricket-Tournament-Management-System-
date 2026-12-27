@@ -106,6 +106,15 @@ class PostgresMigrationTest {
             sql.execute("UPDATE innings SET runs = 5, extras = 1, wickets = 1 WHERE id = 1");
             sql.execute("UPDATE matches SET next_sequence = 2 WHERE id = 1");
             sql.execute("UPDATE matches SET cup_attempt = 2 WHERE cup_attempt = 3");
+            connection.setAutoCommit(false);
+            String departures = audit.substring(audit.indexOf("WITH departures AS"));
+            sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
+                    + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");
+            try (var repeated = sql.executeQuery(departures)) {
+                assertTrue(repeated.next());
+            }
+            connection.rollback();
+            connection.setAutoCommit(true);
             assertTrue(sql.execute(audit));
             do {
                 try (var violations = sql.getResultSet()) {
