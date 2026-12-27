@@ -41,6 +41,7 @@ function ScoringSession({ id, isAdmin }) {
   const [completed, setCompleted] = useState("0");
   const [playerOutId, setPlayerOutId] = useState("");
   const [editingToss, setEditingToss] = useState(false);
+  const [error, setError] = useState("");
   const errorPanel = useRef(null);
   useEffect(() => {
     if (error && !wicketOpen) errorPanel.current?.focus();
@@ -50,7 +51,6 @@ function ScoringSession({ id, isAdmin }) {
   const [locked, setLocked] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const applyMatch = useCallback((data) => {
@@ -83,7 +83,7 @@ function ScoringSession({ id, isAdmin }) {
       const key = source.personal ? "cricpulse.personal.v1" : "cricpulse.practice.v1";
       if (event.key !== key) return;
       api.match(id).then(latest => {
-        if (!active || latest.nextSequence === match.nextSequence && latest.advancedTo === match.advancedTo) return;
+        if (!active || (latest.nextSequence === match.nextSequence && latest.advancedTo === match.advancedTo)) return;
         setStale(true);
         setWicketOpen(false);
         setNotice("");
@@ -292,13 +292,13 @@ function ScoringSession({ id, isAdmin }) {
         <div className="opening-actions">
           <button type="button" className="button button-soft" disabled={saving || !strikerId || !nonStrikerId}
             onClick={() => { setStrikerId(nonStrikerId); setNonStrikerId(strikerId); }}>Swap openers</button>
-          <button className="button button-lime" disabled={!strikerId || !nonStrikerId || !bowlerId || editingToss || saving || shortSquads.length > 0 || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
+          <button className="button button-lime" disabled={stale || !strikerId || !nonStrikerId || !bowlerId || editingToss || saving || shortSquads.length > 0 || !battingTeam || !bowlingTeam || (!secondInnings && !match.tossWinner)} onClick={startInnings}>{saving ? "Starting…" : secondInnings ? "Start second innings" : "Start match"} →</button>
         </div>
         {battingTeam && bowlingTeam && <p className="delivery-summary">
           {teamName(battingTeam)} batting · {teamName(bowlingTeam)} bowling
           {secondInnings && current?.target ? " · Target " + current.target : ""}
         </p>}
-        {!secondInnings && !match.cupName && <button className="button button-soft washout-action" disabled={saving} onClick={() => {
+        {!secondInnings && !match.cupName && <button className="button button-soft washout-action" disabled={saving || stale} onClick={() => {
           if (window.confirm("Declare match #" + id + " a washout? Each side gets one point. This closes the fixture."))
             updateMatch(api.recordWashout(id, match.nextSequence), "Washout recorded.");
         }}>Declare washout</button>}
