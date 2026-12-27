@@ -37,13 +37,15 @@ public class MatchController {
     }
 
     @PostMapping("/{id}/toss")
-    public MatchView saveToss(@PathVariable Long id, @Valid @RequestBody TossRequest request) {
-        return matches.saveToss(id, request);
+    public MatchView saveToss(@PathVariable Long id, @Valid @RequestBody TossRequest request,
+            @RequestParam(required = false) Long expected) {
+        return matches.saveToss(id, request, expected);
     }
 
     @PostMapping("/{id}/start")
-    public MatchView startMatch(@PathVariable Long id, @Valid @RequestBody StartMatchRequest request) {
-        return matches.start(id, request);
+    public MatchView startMatch(@PathVariable Long id, @Valid @RequestBody StartMatchRequest request,
+            @RequestParam(required = false) Long expected) {
+        return matches.start(id, request, expected);
     }
 
     @PostMapping("/{id}/balls")

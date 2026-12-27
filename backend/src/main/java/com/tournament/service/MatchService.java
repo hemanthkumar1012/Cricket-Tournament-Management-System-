@@ -72,7 +72,12 @@ public class MatchService {
 
     @Transactional
     public MatchView saveToss(Long matchId, TossRequest request) {
-        Match match = matchForUpdate(matchId);
+        return saveToss(matchId, request, null);
+    }
+
+    @Transactional
+    public MatchView saveToss(Long matchId, TossRequest request, Long expected) {
+        Match match = checkScore(matchId, expected);
         if (match.getStatus() != MatchStatus.SCHEDULED) throw new IllegalStateException("The toss can only be recorded before a match starts");
         Team winner = requireTeam(request.winnerTeamId());
         if (!sameTeam(match.getTeam1(), winner) && !sameTeam(match.getTeam2(), winner)) {
@@ -85,7 +90,12 @@ public class MatchService {
 
     @Transactional
     public MatchView start(Long matchId, StartMatchRequest request) {
-        Match match = matchForUpdate(matchId);
+        return start(matchId, request, null);
+    }
+
+    @Transactional
+    public MatchView start(Long matchId, StartMatchRequest request, Long expected) {
+        Match match = checkScore(matchId, expected);
         Innings current;
         if (match.getStatus() == MatchStatus.SCHEDULED) {
             if (players.countByTeam_Id(match.getTeam1().getId()) < 2
@@ -126,8 +136,10 @@ public class MatchService {
     }
 
     private MatchView publishSetup(Match match) {
+        long sequence = match.getNextSequence();
+        match.setNextSequence(sequence + 1);
         MatchView snapshot = view(match);
-        afterCommit(() -> realtime.publishMatch(match.getId(), "snapshot", 0, snapshot));
+        afterCommit(() -> realtime.publishMatch(match.getId(), "snapshot", sequence, snapshot));
         return snapshot;
     }
 

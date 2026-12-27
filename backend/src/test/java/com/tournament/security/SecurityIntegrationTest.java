@@ -235,22 +235,28 @@ class SecurityIntegrationTest {
         long match = create("/api/matches", java.util.Map.of(
                 "team1Id", a, "team2Id", b, "oversPerInnings", 2)).get("id").asLong();
         String path = "/api/matches/" + match;
-        create(path + "/toss", java.util.Map.of("winnerTeamId", a, "decision", "BAT"));
-        create(path + "/start", java.util.Map.of("strikerId", opener, "nonStrikerId", partner, "bowlerId", bowler));
+        var toss = java.util.Map.of("winnerTeamId", a, "decision", "BAT");
+        var selection = java.util.Map.of("strikerId", opener, "nonStrikerId", partner, "bowlerId", bowler);
+        create(path + "/toss?expected=1", toss);
+        mockMvc.perform(post(path + "/toss?expected=1").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(toss))).andExpect(status().isConflict());
+        mockMvc.perform(post(path + "/start?expected=1").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(selection))).andExpect(status().isConflict());
+        create(path + "/start?expected=2", selection);
         var ball = new java.util.HashMap<String, Object>();
         ball.put("strikerId", opener);
         ball.put("nonStrikerId", partner);
         ball.put("bowlerId", reserve);
         ball.put("extraType", "NONE");
         ball.put("runsOffBat", 2);
-        String first = path + "/balls?expected=1";
+        String first = path + "/balls?expected=3";
         mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isBadRequest());
         ball.put("bowlerId", bowler);
         create(first, ball);
         mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isConflict());
-        mockMvc.perform(delete(path + "/balls/last?expected=1")).andExpect(status().isConflict());
+        mockMvc.perform(delete(path + "/balls/last?expected=3")).andExpect(status().isConflict());
         mockMvc.perform(get(path + "/commentary?over=1")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?innings=1&over=51")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?innings=1&over=1"))
@@ -258,8 +264,8 @@ class SecurityIntegrationTest {
         mockMvc.perform(get(path + "/commentary?innings=3")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?innings=1")).andExpect(jsonPath("$.events.length()").value(1));
         mockMvc.perform(get(path + "/commentary?innings=2")).andExpect(jsonPath("$.events.length()").value(0));
-        mockMvc.perform(delete(path + "/balls/last?expected=2")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.innings[0].runs").value(0)).andExpect(jsonPath("$.nextSequence").value(3));
+        mockMvc.perform(delete(path + "/balls/last?expected=4")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.innings[0].runs").value(0)).andExpect(jsonPath("$.nextSequence").value(5));
     }
 
     private record LoginPayload(String username, String password) {}
