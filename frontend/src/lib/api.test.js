@@ -41,3 +41,20 @@ it("sends the version shown to the scorer when saving the toss and starting play
     vi.unstubAllGlobals();
   }
 });
+
+it("does not repeat a delivery when the server fails to acknowledge it", async () => {
+  vi.useFakeTimers();
+  const fetch = vi.fn((_, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(new Error("aborted")));
+  }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const failed = expect(api.recordBall(4, {}, 3)).rejects.toMatchObject({ status: 408 });
+    await vi.advanceTimersByTimeAsync(20000);
+    await failed;
+    expect(fetch).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});

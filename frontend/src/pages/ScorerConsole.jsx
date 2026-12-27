@@ -141,7 +141,7 @@ function ScoringSession({ id, isAdmin }) {
       if (message) setNotice(message);
       return true;
     } catch (err) {
-      if (err.status === 409 || err.message?.includes("score has changed")) {
+      if (err.status === 408 || err.status === 409 || err.message?.includes("score has changed")) {
         setStale(true);
         setWicketOpen(false);
         setEditingToss(false);

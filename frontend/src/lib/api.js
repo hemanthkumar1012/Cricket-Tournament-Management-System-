@@ -22,8 +22,21 @@ async function request(path, options = {}) {
     ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
     ...(options.headers || {}),
   };
-  const response = await fetch(BASE_URL + path, { ...options, headers });
-  const responseText = await response.text();
+  const controller = options.signal ? null : new AbortController();
+  const timeout = controller && setTimeout(() => controller.abort(), 20000);
+  let response;
+  let responseText;
+  try {
+    response = await fetch(BASE_URL + path, { ...options, headers, signal: options.signal || controller.signal });
+    responseText = await response.text();
+  } catch (error) {
+    if (!controller?.signal.aborted) throw error;
+    throw new ApiError(options.method
+      ? "The server did not confirm the change. Refresh before trying again."
+      : "The server took too long to respond. Please try again.", 408);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
   let data = null;
   try {
     data = responseText ? JSON.parse(responseText) : null;
