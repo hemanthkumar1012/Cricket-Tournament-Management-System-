@@ -33,6 +33,8 @@ export default function Fixtures() {
   const cups = [...new Set(matches?.map(match => match.cupName).filter(Boolean))];
   const day = params.get("date") || "";
   const search = params.get("q") || "";
+  const ground = params.get("ground") || "";
+  const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
   const status = params.get("status");
   const filter = ["LIVE", "SCHEDULED", "COMPLETED"].includes(status) ? status : "ALL";
   function changeFilter(key, value) {
@@ -68,6 +70,7 @@ export default function Fixtures() {
   const visible = [...live, ...upcoming, ...results, ...other]
     .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
     .filter(match => !competition || (competition === "league" ? !match.cupName : "cup:" + match.cupName === competition))
+    .filter(match => !ground || match.venue?.trim() === ground)
     .filter(match => !day || fixtureDay(match) === day)
     .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
   return (
@@ -117,7 +120,13 @@ export default function Fixtures() {
             <option value="league">League only</option>
             {cups.map(name => <option key={name} value={"cup:" + name}>{name}</option>)}
           </select>}
-          {(competition || side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
+          {(ground || grounds.length > 0) && <select className="directory-search" aria-label="Fixtures by ground"
+            value={ground} onChange={event => changeFilter("ground", event.target.value)}>
+            <option value="">All grounds</option>
+            {ground && !grounds.includes(ground) && <option>{ground}</option>}
+            {grounds.map(name => <option key={name}>{name}</option>)}
+          </select>}
+          {(ground || competition || side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
               setParams({}, { replace: true });
             }}>Clear filters</button>}
         </div>
