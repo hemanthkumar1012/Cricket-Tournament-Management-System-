@@ -18,3 +18,11 @@ export function compareOvers(first, chase) {
     return [{ number: score.number, first: other, second: score, difference: score.runs - other.runs }];
   });
 }
+
+export function recentOvers(overs) {
+  const recent = overs.slice(-5);
+  const runs = recent.reduce((total, over) => total + over.runs, 0);
+  const wickets = recent.reduce((total, over) => total + over.wickets, 0);
+  const balls = recent.reduce((total, over) => total + over.legalBalls, 0);
+  return { runs, wickets, balls, count: recent.length };
+}

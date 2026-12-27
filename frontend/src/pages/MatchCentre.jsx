@@ -2,7 +2,7 @@ import { acceptUpdate } from "../matchday/updates";
 import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import Partnerships from "./Partnerships";
-import { overSeries, compareOvers } from "../matchday/overSeries";
+import { overSeries, compareOvers, recentOvers } from "../matchday/overSeries";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -183,6 +183,7 @@ function MatchView({ id, isAdmin }) {
   const reviewed = current?.overScores?.find(item => String(item.number) === over);
   const chart = overSeries(current?.overScores || [], cumulative);
   const comparison = compareOvers(match.innings?.[0]?.overScores, match.innings?.[1]?.overScores);
+  const recent = recentOvers(current?.overScores || []);
   const peak = Math.max(1, ...chart.map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
@@ -241,6 +242,7 @@ function MatchView({ id, isAdmin }) {
       {current && <Partnerships innings={current} />}
       {!!current?.overScores?.length && <details className="over-chart">
         <summary>Runs per over · Innings {current.number}</summary>
+        {recent.count > 1 && <p>Last {recent.count} overs including the current over · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
         <p>Most runs in an over · {Math.max(...current.overScores.map(o => o.runs))} (including extras)</p>
         <button className="chart-mode" aria-pressed={cumulative} onClick={() => setCumulative(!cumulative)}>
           Cumulative score
