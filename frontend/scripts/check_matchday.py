@@ -1,6 +1,7 @@
 """Run after npm run portable with Playwright for Python and Chromium installed."""
 
 import os
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -78,9 +79,18 @@ def exercise(browser, width):
     expect(page.locator(".cup-rounds article")).to_have_count(3)
     tap(page.locator(".cup-focus a").first)
     expect(page.locator(".cup-back")).to_contain_text("College Shield")
+    button("Copy fixture")
+    if page.locator(".print-innings textarea").count():
+        expect(page.locator(".print-innings textarea")).to_have_value(re.compile("Campus Oval"))
+    else:
+        expect(page.locator(".print-innings")).to_contain_text("Copied.")
+    button("Save match")
     tap(page.locator(".cup-back"))
     expect(page.locator(".cup-rounds article")).to_have_count(3)
     open_page("fixtures")
+    button("Saved matches only")
+    expect(page.locator(".fixture-card")).to_have_count(1)
+    button("Include other fixtures")
     page.get_by_label("Fixture competition").select_option(label="College Shield")
     expect(page.locator(".fixture-card")).to_have_count(2)
     check("filters", ".directory-filters")
