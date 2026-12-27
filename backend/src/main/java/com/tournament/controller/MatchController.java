@@ -91,6 +91,17 @@ public class MatchController {
                 realtime.closeMatchStream(id, emitter);
                 throw error;
             }
+            // The database may have advanced between reading the snapshot and loading the replay.
+            if (!missed.isEmpty() && missed.getLast().getSequence() >= snapshot.nextSequence()) {
+                try {
+                    snapshot = matches.findById(id);
+                } catch (RuntimeException error) {
+                    realtime.closeMatchStream(id, emitter);
+                    throw error;
+                }
+                realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
+                return emitter;
+            }
             for (BallEvent ball : missed) {
                 String type = snapshot.status() == com.tournament.entity.MatchStatus.COMPLETED ? "match_complete"
                         : snapshot.status() == com.tournament.entity.MatchStatus.INNINGS_BREAK ? "innings_complete"
