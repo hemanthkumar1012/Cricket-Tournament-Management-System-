@@ -11,13 +11,14 @@ APP = (Path(__file__).resolve().parents[1] / "dist/CricPulse.html").as_uri()
 
 
 def exercise(browser, width):
-    page = browser.new_page(
+    context = browser.new_context(
         viewport={"width": width, "height": 390 if width == 844 else 850},
         has_touch=width < 1000,
         reduced_motion="reduce" if width == 390 else "no-preference",
         offline=True,
     )
-    page.set_default_timeout(5000)
+    page = context.new_page()
+    page.set_default_timeout(8000)
     page.on("dialog", lambda dialog: dialog.accept())
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -144,6 +145,8 @@ def exercise(browser, width):
     peer.goto(APP + "#/scorer/5")
     peer.get_by_role("button", name="Save toss →").click()
     expect(page.get_by_role("alert")).to_contain_text("Another tab")
+    check("stale", ".notice-error")
+    expect(page.get_by_role("alert")).to_be_focused()
     expect(page.get_by_role("button", name="Save toss →")).to_be_disabled()
     button("Refresh score")
     peer.close()
@@ -278,7 +281,7 @@ def exercise(browser, width):
     page.get_by_label("Filter by opponent").select_option(index=1)
     button("Completed matches only")
     assert not errors, errors
-    page.close()
+    context.close()
     print(width, "passed")
 
 

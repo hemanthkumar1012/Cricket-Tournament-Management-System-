@@ -91,6 +91,7 @@ function ScoringSession({ id, isAdmin }) {
         if (!active || (latest.nextSequence === match.nextSequence && latest.advancedTo === match.advancedTo)) return;
         setStale(true);
         setWicketOpen(false);
+        setEditingToss(false);
         setNotice("");
         setError("Another tab updated this match. Refresh the score before continuing.");
       }).catch(() => {
@@ -256,6 +257,7 @@ function ScoringSession({ id, isAdmin }) {
       {error && !wicketOpen && <div ref={errorPanel} tabIndex={-1} role="alert" className="notice notice-error">{error} <button type="button" className="button button-soft" disabled={saving} onClick={async () => {
         if (await updateMatch(api.match(id), "Score refreshed.")) {
           setStale(false);
+          setEditingToss(false);
           resetDelivery();
         }
       }}>Refresh score</button></div>}
@@ -277,7 +279,7 @@ function ScoringSession({ id, isAdmin }) {
         {!secondInnings && <div className="setup-fields">
           <label>Toss won by<select disabled={saving || (Boolean(match.tossWinner) && !editingToss)} value={tossWinnerId || (match.tossWinner ? String(match.tossWinner.id) : "")} onChange={(e) => setTossWinnerId(e.target.value)}><option value="">Select team</option>{[match.team1, match.team2].map((team) => <option key={team.id} value={team.id}>{teamName(team)}</option>)}</select></label>
           <label>Decision<select disabled={saving || (Boolean(match.tossWinner) && !editingToss)} value={tossDecision} onChange={(e) => setTossDecision(e.target.value)}><option value="BAT">Bat first</option><option value="BOWL">Bowl first</option></select></label>
-          {match.tossWinner && !editingToss && <button className="button button-soft" disabled={saving} onClick={() => {
+          {match.tossWinner && !editingToss && <button className="button button-soft" disabled={saving || stale} onClick={() => {
             setEditingToss(true);
             setStrikerId(""); setNonStrikerId(""); setBowlerId("");
           }}>Correct toss</button>}
