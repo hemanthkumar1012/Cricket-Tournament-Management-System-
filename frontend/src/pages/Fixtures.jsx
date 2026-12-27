@@ -1,3 +1,4 @@
+import Reschedule from "./Reschedule";
 import { chaseSummary } from "../matchday/chase";
 import { roundName } from "../cup/draw";
 import { simultaneousFixture, fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
@@ -135,6 +136,10 @@ export default function Fixtures() {
             {chaseSummary(match) && <p className="fixture-chase">{chaseSummary(match)}</p>}
             <div className="fixture-card-foot">{match.result || match.venue || "Venue to be confirmed"} <span /></div>
             <div className="fixture-actions"><Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : "Open scorer →"}</Link>}</div>
+            {isAdmin && <Reschedule match={match} matches={matches} onSaved={id => {
+              setNotice(id);
+              refresh();
+            }} />}
           </article>
         ))}</div> : <div className="empty-panel">There are no matches in this filter.</div>}</>}
       </section>
