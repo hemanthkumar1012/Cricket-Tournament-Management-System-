@@ -17,6 +17,10 @@ export default function CopyScore({ match }) {
     ...match.innings.filter(inn => match.status !== "INNINGS_BREAK" || inn.number === 1)
       .map(inn => inn.battingTeam.name + " " + inn.runs + "/" + inn.wickets + " (" + inn.overs + " overs)"),
     match.status === "INNINGS_BREAK" ? "Target " + (match.innings[0].runs + 1) : match.result || chaseSummary(match),
+    match.status === "LIVE" && match.innings.find(inn => inn.number === match.currentInnings)?.battingCard
+      ?.filter(line => line.howOut === "not out")
+      .map(line => line.player + (line.onStrike ? "*" : "") + " " + line.runs + " (" + line.balls + ")")
+      .join(", "),
     !source.practice && location.origin + "/matches/" + match.id,
   ].filter(Boolean).join("\n");
 
