@@ -236,6 +236,9 @@ function ScoringSession({ id, isAdmin }) {
   const dismissal = dismissalScore(dismissalType, delivery, completed);
   const reachesTarget = current?.target != null &&
     current.runs + dismissal.extraRuns + dismissal.runsOffBat >= current.target;
+  const validExtras = Number.isInteger(Number(extraRuns)) && Number(extraRuns) >= 1 && Number(extraRuns) <= 100;
+  const canRecordExtra = validExtras && !saving && strikerId && nonStrikerId && bowlerId;
+  const invalidNoBall = Number(noBallRuns) > 0 && Number(extraRuns) > 1;
   const figures = current?.bowlingCard?.find(line => String(line.playerId) === bowlerId);
   const activeBowler = current?.bowler || bowlingPlayers.find((player) => String(player.id) === bowlerId)?.name;
 
@@ -344,20 +347,20 @@ function ScoringSession({ id, isAdmin }) {
           <div className="run-buttons">{[0, 1, 2, 3, 4, 5, 6].map((runs) => <button key={runs} disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(runs)} className={runs === 4 || runs === 6 ? "boundary" : ""}>{runs}</button>)}</div>
           <div className="control-heading"><span>EXTRAS & WICKETS</span><small>One scoring action per ball</small></div>
           <div className="extras-buttons">
-            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "WIDE")} aria-label="Wide">Wd</button>
-            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(Number(noBallRuns), "NO_BALL")} aria-label="No-ball">Nb</button>
-            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "BYE")}>Bye</button>
-            <button disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => submitBall(0, "LEG_BYE")} aria-label="Leg bye">LB</button>
+            <button disabled={!canRecordExtra} onClick={() => submitBall(0, "WIDE")} aria-label="Wide">Wd</button>
+            <button disabled={!canRecordExtra || invalidNoBall} onClick={() => submitBall(Number(noBallRuns), "NO_BALL")} aria-label="No-ball">Nb</button>
+            <button disabled={!canRecordExtra} onClick={() => submitBall(0, "BYE")}>Bye</button>
+            <button disabled={!canRecordExtra} onClick={() => submitBall(0, "LEG_BYE")} aria-label="Leg bye">LB</button>
             <button className="wicket-action" disabled={saving || !strikerId || !nonStrikerId || !bowlerId} onClick={() => { setError(""); setDelivery("NONE"); setCompleted("0"); setDismissalType("BOWLED"); setPlayerOutId(strikerId); setWicketOpen(true); }}>Wicket</button>
           </div>
           <p className="extras-preview" role="status">
-            {Number.isInteger(Number(extraRuns)) && Number(extraRuns) >= 1 && Number(extraRuns) <= 100
-              ? "Wide +" + extraRuns + " · " + (Number(noBallRuns) && Number(extraRuns) > 1
+            {validExtras
+              ? "Wide +" + extraRuns + " · " + (invalidNoBall
                 ? "Set extras to 1 for no-ball bat runs" : "No-ball +" + (Number(extraRuns) + Number(noBallRuns)))
               : "Enter extra runs from 1 to 100."}
           </p>
           <div className="scoring-extras">
-            <label>Extra runs (including penalty)<input disabled={saving} type="number" inputMode="numeric" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
+            <label>Extra runs (including penalty)<input disabled={saving} type="number" aria-invalid={!validExtras} inputMode="numeric" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
             <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 5, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
             <label>Commentary (optional)<input disabled={saving} maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" /></label>
           </div>
