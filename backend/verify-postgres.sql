@@ -153,3 +153,13 @@ LEFT JOIN cricpulse.players b ON b.id = i.current_bowler_id
 WHERE i.current_striker_id = i.current_non_striker_id
    OR s.team_id <> i.batting_team_id OR n.team_id <> i.batting_team_id
    OR b.team_id <> i.bowling_team_id;
+
+-- A change within an over or the same bowler in consecutive overs needs review.
+WITH overs AS (
+    SELECT innings_id, over_number, MIN(bowler_id) AS bowler, COUNT(DISTINCT bowler_id) AS bowlers
+    FROM cricpulse.ball_events GROUP BY innings_id, over_number
+), pairs AS (
+    SELECT *, LAG(bowler) OVER (PARTITION BY innings_id ORDER BY over_number) AS previous
+    FROM overs
+)
+SELECT innings_id, over_number FROM pairs WHERE bowlers > 1 OR bowler = previous;
