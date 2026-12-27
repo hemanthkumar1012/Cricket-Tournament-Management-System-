@@ -36,6 +36,9 @@ export default function Fixtures() {
   const pending = params.get("pending") === "1";
   const ground = params.get("ground") || "";
   const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
+  const days = [...new Set(matches?.map(fixtureDay).filter(Boolean))].sort();
+  const previousDay = days.findLast(date => date < day);
+  const nextDay = days.find(date => date > day);
   const status = params.get("status");
   const filter = ["LIVE", "SCHEDULED", "COMPLETED"].includes(status) ? status : "ALL";
   function changeFilter(key, value) {
@@ -142,6 +145,13 @@ export default function Fixtures() {
               setParams({}, { replace: true });
             }}>Clear filters</button>}
         </div>
+        {day && <div className="fixture-days" role="group" aria-label="Browse match days">
+          <button className="button button-soft" disabled={!previousDay}
+            onClick={() => changeFilter("date", previousDay)}>Previous match day</button>
+          <button className="button button-soft" onClick={() => changeFilter("date", "")}>All dates</button>
+          <button className="button button-soft" disabled={!nextDay}
+            onClick={() => changeFilter("date", nextDay)}>Next match day</button>
+        </div>}
         {!matches && refreshing && <p role="status">Loading fixtures…</p>}
         {matches && <><p className="fixture-count" role="status">{visible.length} {visible.length === 1 ? "match" : "matches"} shown</p>
         {visible.length ? <div className="fixture-grid">{visible.map((match) => (

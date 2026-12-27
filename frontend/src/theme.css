@@ -791,3 +791,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .change-slot [role="alert"], .change-slot [role="status"] { color: #892829; }
 .fixture-card > button, .change-slot button { min-height: 44px; }
+
+.fixture-days { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.fixture-days button { min-height: 44px; flex: 1 1 auto; }
