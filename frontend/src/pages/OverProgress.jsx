@@ -24,7 +24,7 @@ export default function OverProgress({ innings, overs, selectedBowler }) {
       {balls > 0 && balls % 6 === 0 && !innings.bowlerId && (
         <strong>{selectedBowler
           ? selectedBowler.name + " will bowl over " + over + "."
-          : "Choose another bowler for this over."}</strong>
+          : "Choose a different bowler for this over."}</strong>
       )}
     </div>
   );

@@ -327,6 +327,9 @@ function ScoringSession({ id, isAdmin }) {
           {figures?.dotBalls != null && <span>
             Dots {figures.dotBalls} · Wides {figures.wides} · No-balls {figures.noBalls}
           </span>}
+          {current.previousBowler && !current.bowlerId && <span>
+            Previous over · {current.bowlingTeam.players.find(player => player.id === current.previousBowler)?.name}
+          </span>}
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
