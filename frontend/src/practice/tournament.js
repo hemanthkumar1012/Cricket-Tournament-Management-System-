@@ -1,3 +1,4 @@
+import { simultaneousFixture } from "../matchday/fixtures";
 import { openingDraw, nextFixture } from "../cup/draw";
 import { startInnings, deliver } from "./score";
 import { standings } from "./standings";
@@ -276,6 +277,8 @@ export function practiceApi(storage, personal = false) {
           body.oversPerInnings > 50
         )
           throw new Error("Choose between 1 and 50 overs.");
+        if (simultaneousFixture(matches, { ...body, venue: body.venue || "" }))
+          throw new Error("A team or the ground is already booked for this start time.");
         const match = fixture(
           matches.length + 1,
           structuredClone(find(teams, body.team1Id)),

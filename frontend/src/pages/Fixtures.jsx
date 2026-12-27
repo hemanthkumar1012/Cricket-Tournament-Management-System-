@@ -47,6 +47,7 @@ export default function Fixtures() {
   const clash = simultaneousFixture(matches || [], form);
   const schedule = async (event) => {
     event.preventDefault();
+    if (clash) return;
     if (form.team1Id === form.team2Id) { setError("Choose two different teams."); return; }
     setSaving(true); setError(""); setNotice("");
     try {
@@ -81,7 +82,8 @@ export default function Fixtures() {
       {isAdmin && <section className="surface-panel">
         <div className="panel-heading"><div><span className="section-kicker">ADMINISTRATION</span><h3>Create a fixture</h3></div><span className="panel-step">02 / SCHEDULE</span></div>
         {clash && <p className="board-warning" role="status">
-          Check fixture #{clash.id}. A team or the ground is already booked for this start time.
+          A team or the ground is already booked for this start time.
+          <Link className="button button-soft" to={"/matches/" + clash.id}>Check fixture #{clash.id}</Link>
         </p>}
         <form className="fixture-form" onSubmit={schedule}>
           {teams.length < 2 && !refreshing && !failed.includes("teams") && <p>
@@ -92,7 +94,7 @@ export default function Fixtures() {
           <label>Venue<input value={form.venue} maxLength="180" onChange={(e) => setForm({ ...form, venue: e.target.value })} placeholder="Ground / venue" /></label>
           <label>Scheduled at<input type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
           <label>Overs per innings<input type="number" required inputMode="numeric" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
-          <button className="button button-dark" disabled={saving || teams.length < 2}>{saving ? "Scheduling…" : "Create fixture"} <span>＋</span></button>
+          <button className="button button-dark" disabled={saving || Boolean(clash) || teams.length < 2}>{saving ? "Scheduling…" : "Create fixture"} <span>＋</span></button>
         </form>
       </section>}
 

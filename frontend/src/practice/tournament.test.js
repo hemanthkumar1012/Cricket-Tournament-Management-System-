@@ -299,3 +299,12 @@ it("rejects a toss correction and a match start from an outdated scorer", async 
   await expect(api.startMatch(5, {}, game.nextSequence)).rejects.toThrow("changed");
   expect((await api.match(5)).tossDecision).toBe("BAT");
 });
+
+it("blocks a clashing league match but allows a replacement after a washout", async () => {
+  const api = practiceApi();
+  const slot = { team1Id: 1, team2Id: 2, scheduledAt: "2030-03-05T09:00", oversPerInnings: 5 };
+  const game = await api.createMatch(slot);
+  await expect(api.createMatch({ ...slot, team2Id: 3 })).rejects.toThrow("booked");
+  await api.recordWashout(game.id, 1);
+  expect((await api.createMatch(slot)).status).toBe("SCHEDULED");
+});
