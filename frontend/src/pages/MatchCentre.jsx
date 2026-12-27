@@ -225,6 +225,7 @@ function MatchView({ id, isAdmin }) {
       </div>}
       {comparison.length > 0 && <details className="over-chart comparison">
         <summary>Compare scores after each completed over</summary>
+        <p>Chase shows the second side’s lead (+) or deficit (−) in runs.</p>
         <table>
           <thead><tr><th>Over</th><th>{teamName(match.innings[0].battingTeam)}</th>
             <th>{teamName(match.innings[1].battingTeam)}</th><th>Chase</th></tr></thead>

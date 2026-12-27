@@ -27,6 +27,7 @@ export default function Partnerships({ innings }) {
             <div className="stand-total">
               <strong>{runs} {runs === 1 ? "run" : "runs"}</strong>
               <span>{balls} {balls === 1 ? "ball" : "balls"}</span>
+              {balls > 0 && <span>{(runs * 6 / balls).toFixed(2)} runs per over</span>}
             </div>
           </li>
         ))}
