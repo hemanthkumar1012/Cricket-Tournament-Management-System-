@@ -308,3 +308,14 @@ it("blocks a clashing league match but allows a replacement after a washout", as
   await api.recordWashout(game.id, 1);
   expect((await api.createMatch(slot)).status).toBe("SCHEDULED");
 });
+
+it("keeps the fixture ID when moving play and prevents changes after the toss", async () => {
+  const api = practiceApi();
+  const game = await api.match(5);
+  const time = { venue: "Park", scheduledAt: "2028-02-05T15:00" };
+  const moved = await api.reschedule(5, time, game.nextSequence);
+  expect(moved).toMatchObject({ ...time, id: 5 });
+  await expect(api.reschedule(5, time, game.nextSequence)).rejects.toThrow("changed");
+  await api.saveToss(5, { winnerTeamId: game.team1.id, decision: "BAT" });
+  await expect(api.reschedule(5, time)).rejects.toThrow("toss");
+});

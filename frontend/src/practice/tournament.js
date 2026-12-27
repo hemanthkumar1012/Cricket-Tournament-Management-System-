@@ -173,18 +173,18 @@ export function practiceApi(storage, personal = false) {
     return item;
   }
   function score(id, expected, apply) {
-    return matchView(update(id, (match) => {
+    return matchView(update(id, (match, matches) => {
       const sequence = match.nextSequence ?? match.events.length + 1;
       if (expected != null && sequence !== expected)
         throw new Error("The score has changed. Refresh the score before continuing.");
-      apply(match);
+      apply(match, matches);
       match.nextSequence = sequence + 1;
     }));
   }
   function update(id, fn) {
     return change((data) => {
       const match = find(data.matches, id);
-      fn(match);
+      fn(match, data.matches);
       match.nextSequence ??= match.events.length + 1;
       return match;
     });
@@ -289,6 +289,22 @@ export function practiceApi(storage, personal = false) {
         );
         matches.push(match);
         return match;
+      });
+    },
+    async reschedule(id, body, expected) {
+      return score(id, expected, (match, matches) => {
+        if (match.status !== "SCHEDULED" || match.tossWinner || match.cupName)
+          throw new Error("Only a league fixture awaiting the toss can be rescheduled.");
+        const venue = body.venue.trim();
+        if (!venue || !Number.isFinite(Date.parse(body.scheduledAt)))
+          throw new Error("Enter the ground and start time.");
+        if (venue === match.venue && Date.parse(body.scheduledAt) === Date.parse(match.scheduledAt))
+          throw new Error("Change the ground or the start time.");
+        const booking = { ...body, team1Id: match.team1.id, team2Id: match.team2.id };
+        if (simultaneousFixture(matches.filter(other => other.id !== match.id), booking))
+          throw new Error("A team or the ground is already booked for this start time.");
+        match.venue = venue;
+        match.scheduledAt = body.scheduledAt;
       });
     },
     async recordWashout(id, expected) {
