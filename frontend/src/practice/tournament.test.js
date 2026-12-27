@@ -289,3 +289,13 @@ it("removes the bowler’s extra delivery when a wide is undone", async () => {
   const dot = await api.recordBall(4, { ...ball, extraType: "NONE", extraRuns: 0 });
   expect(figures(dot).dotBalls).toBe(before.dotBalls + 1);
 });
+
+it("rejects a toss correction and a match start from an outdated scorer", async () => {
+  const api = practiceApi();
+  const game = await api.match(5);
+  const choice = { winnerTeamId: game.team1.id, decision: "BAT" };
+  await api.saveToss(5, choice, game.nextSequence);
+  await expect(api.saveToss(5, { ...choice, decision: "BOWL" }, game.nextSequence)).rejects.toThrow("changed");
+  await expect(api.startMatch(5, {}, game.nextSequence)).rejects.toThrow("changed");
+  expect((await api.match(5)).tossDecision).toBe("BAT");
+});

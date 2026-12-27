@@ -296,16 +296,16 @@ export function practiceApi(storage, personal = false) {
         match.result = "No result · Match abandoned before play";
       });
     },
-    async saveToss(id, body) {
-      return update(id, (m) => {
+    async saveToss(id, body, expected) {
+      return score(id, expected, (m) => {
         if (m.status !== "SCHEDULED") throw new Error("The match has already started.");
         if (!["BAT", "BOWL"].includes(body.decision)) throw new Error("Choose whether to bat or bowl.");
         m.tossWinner = find([m.team1, m.team2], body.winnerTeamId);
         m.tossDecision = body.decision;
       });
     },
-    async startMatch(id, body) {
-      return update(id, (m) => begin(m, body));
+    async startMatch(id, body, expected) {
+      return score(id, expected, (m) => begin(m, body));
     },
     async recordBall(id, body, expected) {
       return score(id, expected, (m) => deliver(m, { ...body, sequence: m.nextSequence ?? m.events.length + 1 }));
