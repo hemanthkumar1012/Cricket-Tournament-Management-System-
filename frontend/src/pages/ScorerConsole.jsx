@@ -240,7 +240,8 @@ function ScoringSession({ id, isAdmin }) {
   const canRecordExtra = validExtras && !saving && strikerId && nonStrikerId && bowlerId;
   const invalidNoBall = Number(noBallRuns) > 0 && Number(extraRuns) > 1;
   const figures = current?.bowlingCard?.find(line => String(line.playerId) === bowlerId);
-  const activeBowler = current?.bowler || bowlingPlayers.find((player) => String(player.id) === bowlerId)?.name;
+  const selectedBowler = bowlingPlayers.find(player => String(player.id) === bowlerId);
+  const activeBowler = current?.bowler || selectedBowler?.name;
 
   return (
     <div className="page-stack scorer-console">
@@ -307,7 +308,7 @@ function ScoringSession({ id, isAdmin }) {
       {match.status === "LIVE" && current && <section className="surface-panel scoring-panel">
         <div className="scoring-topline"><div><span className="section-kicker">INNINGS {current.number} · LIVE SCORING</span><h3>{teamName(current.battingTeam)} <strong>{current.runs}/{current.wickets}</strong></h3><p>{current.overs} overs · CRR {Number(current.currentRunRate).toFixed(2)}{current.target ? " · Target " + current.target : ""}</p></div><span className="status-badge is-live"><i /> LIVE</span></div>
         <div className="delivery-summary" aria-live="polite">
-          <OverProgress innings={current} overs={match.oversPerInnings} />
+          <OverProgress innings={current} overs={match.oversPerInnings} selectedBowler={selectedBowler} />
           {chaseSummary(match) && <strong>{chaseSummary(match)}</strong>}
           <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}</span>
           {!!current.overScores?.length && <strong>

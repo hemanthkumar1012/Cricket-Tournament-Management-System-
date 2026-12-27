@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function OverProgress({ innings, overs }) {
+export default function OverProgress({ innings, overs, selectedBowler }) {
   const balls = innings.legalBalls;
   const remaining = overs * 6 - balls;
   const over = Math.floor(balls / 6) + 1;
@@ -18,7 +18,9 @@ export default function OverProgress({ innings, overs }) {
         {remaining} {remaining === 1 ? "ball" : "balls"} left
       </span>
       {balls > 0 && balls % 6 === 0 && !innings.bowlerId && (
-        <strong>Choose another bowler for this over.</strong>
+        <strong>{selectedBowler
+          ? selectedBowler.name + " will bowl over " + over + "."
+          : "Choose another bowler for this over."}</strong>
       )}
     </div>
   );
