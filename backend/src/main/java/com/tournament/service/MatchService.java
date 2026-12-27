@@ -555,7 +555,8 @@ public class MatchService {
     private InningsView inningsView(Innings inn, Map<Long, TeamView> sides, List<BallEvent> events) {
         Long previousBowler = inn.getCurrentBowler() == null && !events.isEmpty()
                 ? events.getLast().getBowler().getId() : null;
-        Score score = engine.calculate(inn, events, inn.getMatch().getOversPerInnings(), inningsLimit(inn));
+        int limit = inningsLimit(inn);
+        Score score = engine.calculate(inn, events, inn.getMatch().getOversPerInnings(), limit);
         return new InningsView(inn.getId(), inn.getNumber(), sides.get(inn.getBattingTeam().getId()),
                 sides.get(inn.getBowlingTeam().getId()), score.runs(), score.wickets(),
                 ScoringEngine.overs(score.legalBalls()), score.legalBalls(), score.extras(),
@@ -568,7 +569,7 @@ public class MatchService {
                 inn.getCurrentNonStriker() == null ? null : inn.getCurrentNonStriker().getName(),
                 inn.getCurrentBowler() == null ? null : inn.getCurrentBowler().getId(),
                 inn.getCurrentBowler() == null ? null : inn.getCurrentBowler().getName(),
-                score.completed(), inn.getTarget(), previousBowler, score.extrasByType(), score.overScores(), score.partnerships());
+                score.completed(), inn.getTarget(), previousBowler, score.extrasByType(), score.overScores(), score.partnerships(), limit);
     }
 
     private BallView ballView(BallEvent event) {

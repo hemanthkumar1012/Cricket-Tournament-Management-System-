@@ -79,7 +79,9 @@ class SecurityIntegrationTest {
         matches.recordBall(id, new BallRequest(ravi, ajay, uma, 0, ExtraType.NONE, 0,
                 true, DismissalType.BOWLED, ravi, null));
         teams.addPlayer(home, new PlayerRequest("Vijay", PlayerRole.BATTER));
-        assertTrue(matches.findById(id).innings().get(0).completed());
+        var firstInnings = matches.findById(id).innings().getFirst();
+        assertTrue(firstInnings.completed());
+        assertEquals(1, firstInnings.wicketLimit());
         matches.start(id, new StartMatchRequest(manu, uma, ajay));
         MatchView result = matches.recordBall(id, new BallRequest(manu, uma, ajay, 0,
                 ExtraType.WIDE, 1, false, null, null, null));
