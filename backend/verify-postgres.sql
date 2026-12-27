@@ -144,3 +144,12 @@ SELECT id FROM cricpulse.matches WHERE NOT (
     AND (winner_id IS NULL OR status = 'COMPLETED')
     AND (status <> 'ABANDONED' OR cup_name IS NULL)
 );
+
+-- A dismissal can leave one end vacant while the scorer selects the incoming batter.
+SELECT i.id FROM cricpulse.innings i
+LEFT JOIN cricpulse.players s ON s.id = i.current_striker_id
+LEFT JOIN cricpulse.players n ON n.id = i.current_non_striker_id
+LEFT JOIN cricpulse.players b ON b.id = i.current_bowler_id
+WHERE i.current_striker_id = i.current_non_striker_id
+   OR s.team_id <> i.batting_team_id OR n.team_id <> i.batting_team_id
+   OR b.team_id <> i.bowling_team_id;
