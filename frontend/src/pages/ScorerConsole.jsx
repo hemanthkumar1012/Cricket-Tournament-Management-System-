@@ -40,6 +40,7 @@ function ScoringSession({ id, isAdmin }) {
   const [completed, setCompleted] = useState("0");
   const [playerOutId, setPlayerOutId] = useState("");
   const [editingToss, setEditingToss] = useState(false);
+  const [stale, setStale] = useState(false);
   const [locked, setLocked] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -97,13 +98,19 @@ function ScoringSession({ id, isAdmin }) {
     match?.status !== "LIVE" || current?.bowlerId || player.id !== current?.previousBowler);
 
   const updateMatch = async (promise, message) => {
-    setSaving(true); setError(""); setNotice("");
+    setSaving(true); setNotice("");
     try {
       const data = await promise;
       applyMatch(data);
+      setError("");
       if (message) setNotice(message);
       return true;
     } catch (err) {
+      if (err.status === 409 || err.message?.includes("score has changed")) {
+        setStale(true);
+        setWicketOpen(false);
+        setEditingToss(false);
+      }
       setError(err.message || "Could not save this delivery. Check the score before trying again.");
       return false;
     }
@@ -171,7 +178,7 @@ function ScoringSession({ id, isAdmin }) {
   };
 
   useEffect(() => {
-    if (!strikerId || !nonStrikerId || !bowlerId || locked || !shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
+    if (!strikerId || !nonStrikerId || !bowlerId || locked || stale || !shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
     function onKey(event) {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
           event.target.closest?.("input, select, textarea, [contenteditable]")) return;
@@ -208,13 +215,16 @@ function ScoringSession({ id, isAdmin }) {
       {match.cupName && <Link className="cup-back" to={"/cup?name="+encodeURIComponent(match.cupName)}>← {match.cupName} · View draw</Link>}
       <div className="page-intro"><div><span className="section-kicker">SCORER / MATCH #{match.id}</span><h2>Scorer console</h2><p>{team1Name} vs {team2Name} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"} per innings</p></div><Link to={"/matches/" + match.id} className="button button-soft">Public match centre ↗</Link></div>
       {error && !wicketOpen && <div role="alert" className="notice notice-error">{error} <button type="button" className="button button-soft" disabled={saving} onClick={async () => {
-        if (await updateMatch(api.match(id), "Score refreshed.")) resetDelivery();
+        if (await updateMatch(api.match(id), "Score refreshed.")) {
+          setStale(false);
+          resetDelivery();
+        }
       }}>Refresh score</button></div>}
       {notice && <div role="status" className="notice notice-success">{notice}</div>}
 
       {!match.advancedTo && ["COMPLETED", "INNINGS_BREAK"].includes(match.status) && (
         <div className="scoring-footer">
-          <button className="button button-soft" disabled={saving || !lastInnings} onClick={undo}>Undo last ball</button>
+          <button className="button button-soft" disabled={saving || stale || !lastInnings} onClick={undo}>Undo last ball</button>
           <span>Correct the final delivery and recalculate the score.</span>
         </div>
       )}
@@ -234,7 +244,7 @@ function ScoringSession({ id, isAdmin }) {
             setEditingToss(false);
             setError("");
           }}>Keep saved toss</button>}
-          {(!match.tossWinner || editingToss) && <button className="button button-dark" disabled={saving} onClick={saveToss}>Save toss →</button>}
+          {(!match.tossWinner || editingToss) && <button className="button button-dark" disabled={saving || stale} onClick={saveToss}>Save toss →</button>}
           {match.tossWinner && !editingToss && <span className="notice notice-success">Toss recorded · {teamName(match.tossWinner)} chose to {match.tossDecision?.toLowerCase()}.</span>}
         </div>}
         <div className="setup-fields">
@@ -283,7 +293,7 @@ function ScoringSession({ id, isAdmin }) {
           aria-pressed={locked} onClick={() => setLocked(!locked)}>
           {locked ? "Unlock scoring" : "Lock scoring"}
         </button>
-        <fieldset className="score-entry" disabled={locked}>
+        <fieldset className="score-entry" disabled={locked || stale}>
           <legend className="sr-only">Record a delivery</legend>
         <div className="scoring-players">
           <label>Striker<select disabled={saving || Boolean(current?.strikerId)} value={strikerId} onChange={(e) => setStrikerId(e.target.value)}><option value="">Select batter</option>{battingPlayers.map((player) => <option disabled={String(player.id) === nonStrikerId} key={player.id} value={player.id}>{batterLabel(player, current)}</option>)}</select></label>
@@ -322,7 +332,7 @@ function ScoringSession({ id, isAdmin }) {
             <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 5, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
             <label>Commentary (optional)<input disabled={saving} maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" /></label>
           </div>
-          <div className="scoring-footer"><button className="button button-soft" disabled={saving || !lastInnings} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
+          <div className="scoring-footer"><button className="button button-soft" disabled={saving || stale || !lastInnings} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
         </div>
         </fieldset>
       </section>}
