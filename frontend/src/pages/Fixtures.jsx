@@ -1,3 +1,4 @@
+import useSavedMatches from "../matchday/useSavedMatches";
 import Reschedule from "./Reschedule";
 import { chaseSummary } from "../matchday/chase";
 import { roundName } from "../cup/draw";
@@ -34,6 +35,8 @@ export default function Fixtures() {
   const day = params.get("date") || "";
   const search = params.get("q") || "";
   const opponent = params.get("opponent");
+  const { saved } = useSavedMatches();
+  const savedOnly = params.get("saved") === "1";
   const pending = params.get("pending") === "1";
   const ground = params.get("ground") || "";
   const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
@@ -78,6 +81,7 @@ export default function Fixtures() {
     .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
     .filter(match => !side || !opponent || [match.team1, match.team2].some(team => String(team.id) === opponent))
     .filter(match => !competition || (competition === "league" ? !match.cupName : "cup:" + match.cupName === competition))
+    .filter(match => !savedOnly || saved.includes(match.id))
     .filter(match => !pending || (match.status === "SCHEDULED" && (!match.venue?.trim() || !match.scheduledAt)))
     .filter(match => !ground || match.venue?.trim() === ground)
     .filter(match => !day || fixtureDay(match) === day)
@@ -150,7 +154,11 @@ export default function Fixtures() {
             }
             setParams(next, { replace: true });
           }}>{pending ? "Show all booking details" : "Missing time or ground"}</button>}
-          {(pending || ground || competition || side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
+          <button className="button button-soft" aria-pressed={savedOnly}
+            onClick={() => changeFilter("saved", savedOnly ? "" : "1")}>
+            {savedOnly ? "Include other fixtures" : "Saved matches only"}
+          </button>
+          {(savedOnly || pending || ground || competition || side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
               setParams({}, { replace: true });
             }}>Clear filters</button>}
         </div>
@@ -186,7 +194,7 @@ export default function Fixtures() {
               refresh();
             }} />}
           </article>
-        ))}</div> : <div className="empty-panel">There are no matches in this filter.</div>}</>}
+        ))}</div> : <div className="empty-panel">{savedOnly && !saved.length ? "Open a scorecard and select Save match to follow it here." : "There are no matches in this filter."}</div>}</>}
       </section>
     </div>
   );
