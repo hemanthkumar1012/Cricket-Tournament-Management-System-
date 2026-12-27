@@ -33,12 +33,14 @@ export default function Fixtures() {
   const cups = [...new Set(matches?.map(match => match.cupName).filter(Boolean))];
   const day = params.get("date") || "";
   const search = params.get("q") || "";
+  const pending = params.get("pending") === "1";
   const ground = params.get("ground") || "";
   const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
   const status = params.get("status");
   const filter = ["LIVE", "SCHEDULED", "COMPLETED"].includes(status) ? status : "ALL";
   function changeFilter(key, value) {
     const next = new URLSearchParams(params);
+    if (key === "status") next.delete("pending");
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
@@ -70,6 +72,7 @@ export default function Fixtures() {
   const visible = [...live, ...upcoming, ...results, ...other]
     .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
     .filter(match => !competition || (competition === "league" ? !match.cupName : "cup:" + match.cupName === competition))
+    .filter(match => !pending || (match.status === "SCHEDULED" && (!match.venue?.trim() || !match.scheduledAt)))
     .filter(match => !ground || match.venue?.trim() === ground)
     .filter(match => !day || fixtureDay(match) === day)
     .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
@@ -126,7 +129,16 @@ export default function Fixtures() {
             {ground && !grounds.includes(ground) && <option>{ground}</option>}
             {grounds.map(name => <option key={name}>{name}</option>)}
           </select>}
-          {(ground || competition || side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
+          {isAdmin && <button className="button button-soft" aria-pressed={pending} onClick={() => {
+            const next = new URLSearchParams(params);
+            if (pending) next.delete("pending");
+            else {
+              next.set("pending", "1");
+              next.delete("status");
+            }
+            setParams(next, { replace: true });
+          }}>{pending ? "Show all booking details" : "Missing time or ground"}</button>}
+          {(pending || ground || competition || side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
               setParams({}, { replace: true });
             }}>Clear filters</button>}
         </div>
