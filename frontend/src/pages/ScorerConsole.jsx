@@ -233,6 +233,7 @@ function ScoringSession({ id, isAdmin }) {
   const team2Name = teamName(match.team2);
   const needsSetup = match.status === "SCHEDULED" || match.status === "INNINGS_BREAK";
   const shortSquads = [match.team1, match.team2].filter(team => selectPlayers(team).length < 2);
+  const openingLimit = Math.min(10, (battingTeam?.players?.length ?? 0) - 1);
   const dismissal = dismissalScore(dismissalType, delivery, completed);
   const reachesTarget = current?.target != null &&
     current.runs + dismissal.extraRuns + dismissal.runsOffBat >= current.target;
@@ -265,6 +266,9 @@ function ScoringSession({ id, isAdmin }) {
       {match.status === "ABANDONED" && <p role="status" className="notice notice-success">{match.result}</p>}
       {needsSetup ? <section className="surface-panel setup-panel">
         <div className="panel-heading"><div><span className="section-kicker">{secondInnings ? "SECOND INNINGS" : "MATCH SETUP"}</span><h3>{secondInnings ? "Set the chase" : "Toss & opening players"}</h3></div><span className="panel-step">SCORER SETUP</span></div>
+        {openingLimit > 0 && openingLimit < 10 && <p className="setup-check">
+          {battingTeam.name} can lose {openingLimit} {openingLimit === 1 ? "wicket" : "wickets"} before they are all out.
+        </p>}
         {!secondInnings && <div className="setup-fields">
           <label>Toss won by<select disabled={saving || (Boolean(match.tossWinner) && !editingToss)} value={tossWinnerId || (match.tossWinner ? String(match.tossWinner.id) : "")} onChange={(e) => setTossWinnerId(e.target.value)}><option value="">Select team</option>{[match.team1, match.team2].map((team) => <option key={team.id} value={team.id}>{teamName(team)}</option>)}</select></label>
           <label>Decision<select disabled={saving || (Boolean(match.tossWinner) && !editingToss)} value={tossDecision} onChange={(e) => setTossDecision(e.target.value)}><option value="BAT">Bat first</option><option value="BOWL">Bowl first</option></select></label>
