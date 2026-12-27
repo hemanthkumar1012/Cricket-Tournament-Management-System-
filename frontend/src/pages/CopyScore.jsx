@@ -37,6 +37,6 @@ export default function CopyScore({ match }) {
     <button className="button button-soft" onClick={copy}>{match.status === "SCHEDULED" ? "Copy fixture" : "Copy match score"}</button>
     <span role="status">{status}</span>
     {status && status !== "Copied." &&
-      <textarea readOnly aria-label="Match score" rows={5} onFocus={e => e.target.select()} value={score} />}
+      <textarea autoFocus readOnly aria-label="Match score" rows={5} onFocus={e => e.target.select()} value={score} />}
   </>;
 }

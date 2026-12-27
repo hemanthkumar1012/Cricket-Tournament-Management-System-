@@ -80,6 +80,7 @@ def exercise(browser, width):
     tap(page.locator(".cup-focus a").first)
     expect(page.locator(".cup-back")).to_contain_text("College Shield")
     button("Copy fixture")
+    expect(page.locator(".print-innings [role=status]").last).not_to_be_empty()
     if page.locator(".print-innings textarea").count():
         expect(page.locator(".print-innings textarea")).to_have_value(re.compile("Campus Oval"))
     else:
