@@ -2,7 +2,7 @@ import { acceptUpdate } from "../matchday/updates";
 import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import Partnerships from "./Partnerships";
-import { overSeries } from "../matchday/overSeries";
+import { overSeries, compareOvers } from "../matchday/overSeries";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -182,6 +182,7 @@ function MatchView({ id, isAdmin }) {
   if (oldestFirst) highlights.reverse();
   const reviewed = current?.overScores?.find(item => String(item.number) === over);
   const chart = overSeries(current?.overScores || [], cumulative);
+  const comparison = compareOvers(match.innings?.[0]?.overScores, match.innings?.[1]?.overScores);
   const peak = Math.max(1, ...chart.map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
@@ -222,6 +223,19 @@ function MatchView({ id, isAdmin }) {
         <CopyScore key={match.id + "-" + match.nextSequence} match={match} />
         <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>
       </div>}
+      {comparison.length > 0 && <details className="over-chart comparison">
+        <summary>Compare scores after each completed over</summary>
+        <table>
+          <thead><tr><th>Over</th><th>{teamName(match.innings[0].battingTeam)}</th>
+            <th>{teamName(match.innings[1].battingTeam)}</th><th>Chase</th></tr></thead>
+          <tbody>{comparison.map(row => <tr key={row.number}>
+            <th scope="row">{row.number}</th>
+            <td>{row.first.runs}/{row.first.wickets}</td>
+            <td>{row.second.runs}/{row.second.wickets}</td>
+            <td>{row.difference === 0 ? "Level" : (row.difference > 0 ? "+" : "") + row.difference}</td>
+          </tr>)}</tbody>
+        </table>
+      </details>}
       {current && <RunBreakdown innings={current} />}
       {current && <Partnerships innings={current} />}
       {!!current?.overScores?.length && <details className="over-chart">

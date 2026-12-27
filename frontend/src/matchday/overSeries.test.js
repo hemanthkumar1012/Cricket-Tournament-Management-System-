@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { overSeries } from "./overSeries";
+import { overSeries, compareOvers } from "./overSeries";
 
 it("keeps the balls in a partial over separate from the running score", () => {
   const overs = [
@@ -8,4 +8,13 @@ it("keeps the balls in a partial over separate from the running score", () => {
   ];
   expect(overSeries(overs, true)[1]).toEqual({ runs: 9, wickets: 1, legalBalls: 0 });
   expect(overSeries(overs, false)[1].runs).toBe(2);
+});
+
+it("compares cumulative scores only at the end of the same completed over", () => {
+  const over = (number, runs, legalBalls = 6) => ({ number, runs, wickets: 0, legalBalls });
+  const first = [over(1, 8), over(2, 2), over(3, 6)];
+  const second = [over(1, 4), over(2, 8), over(3, 10, 3)];
+  expect(compareOvers(first, second).map(row => row.difference)).toEqual([-4, 2]);
+  expect(compareOvers(second, first)).toHaveLength(2);
+  expect(compareOvers(first, [])).toEqual([]);
 });
