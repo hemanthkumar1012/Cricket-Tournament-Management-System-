@@ -1,4 +1,5 @@
 import { acceptUpdate } from "../matchday/updates";
+import useSavedMatches from "../matchday/useSavedMatches";
 import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import Partnerships from "./Partnerships";
@@ -25,6 +26,7 @@ export default function MatchCentre() {
 }
 
 function MatchView({ id, isAdmin }) {
+  const { saved, toggle, temporary } = useSavedMatches();
   const [reload, setReload] = useState(0);
   const [match, setMatch] = useState(null);
   const [query, setQuery] = useState("");
@@ -222,6 +224,11 @@ function MatchView({ id, isAdmin }) {
       </p>}
       {match.status !== "INNINGS_BREAK" && match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} aria-pressed={selectedInnings === inning.number} onClick={() => setPinnedInnings(inning.number === match.currentInnings ? null : inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
 
+      <div className="print-innings">
+        <button className="button button-soft" aria-pressed={saved.includes(match.id)}
+          onClick={() => toggle(match.id)}>{saved.includes(match.id) ? "Remove from saved matches" : "Save match"}</button>
+        {temporary && <span role="status">This selection is available only on this page.</span>}
+      </div>
       {current && <div className="print-innings">
         <CopyScore key={match.id + "-" + match.nextSequence} match={match} />
         <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>
