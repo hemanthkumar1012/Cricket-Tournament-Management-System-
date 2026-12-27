@@ -8,6 +8,8 @@ services:
     healthCheckPath: /api/ready
     autoDeploy: true
     envVars:
+      - key: DB_RETRY_INTERVAL
+        value: "5s"
       - key: DB_CONNECT_RETRIES
         value: "2"
       - key: DB_POOL_SIZE

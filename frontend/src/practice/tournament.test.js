@@ -289,3 +289,33 @@ it("removes the bowler’s extra delivery when a wide is undone", async () => {
   const dot = await api.recordBall(4, { ...ball, extraType: "NONE", extraRuns: 0 });
   expect(figures(dot).dotBalls).toBe(before.dotBalls + 1);
 });
+
+it("rejects a toss correction and a match start from an outdated scorer", async () => {
+  const api = practiceApi();
+  const game = await api.match(5);
+  const choice = { winnerTeamId: game.team1.id, decision: "BAT" };
+  await api.saveToss(5, choice, game.nextSequence);
+  await expect(api.saveToss(5, { ...choice, decision: "BOWL" }, game.nextSequence)).rejects.toThrow("changed");
+  await expect(api.startMatch(5, {}, game.nextSequence)).rejects.toThrow("changed");
+  expect((await api.match(5)).tossDecision).toBe("BAT");
+});
+
+it("blocks a clashing league match but allows a replacement after a washout", async () => {
+  const api = practiceApi();
+  const slot = { team1Id: 1, team2Id: 2, scheduledAt: "2030-03-05T09:00", oversPerInnings: 5 };
+  const game = await api.createMatch(slot);
+  await expect(api.createMatch({ ...slot, team2Id: 3 })).rejects.toThrow("booked");
+  await api.recordWashout(game.id, 1);
+  expect((await api.createMatch(slot)).status).toBe("SCHEDULED");
+});
+
+it("keeps the fixture ID when moving play and prevents changes after the toss", async () => {
+  const api = practiceApi();
+  const game = await api.match(5);
+  const time = { venue: "Park", scheduledAt: "2028-02-05T15:00" };
+  const moved = await api.reschedule(5, time, game.nextSequence);
+  expect(moved).toMatchObject({ ...time, id: 5 });
+  await expect(api.reschedule(5, time, game.nextSequence)).rejects.toThrow("changed");
+  await api.saveToss(5, { winnerTeamId: game.team1.id, decision: "BAT" });
+  await expect(api.reschedule(5, time)).rejects.toThrow("toss");
+});

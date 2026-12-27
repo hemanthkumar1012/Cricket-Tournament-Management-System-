@@ -14,6 +14,7 @@ export default function RunBreakdown({ innings }) {
   return (
     <section className="run-split" aria-label="Runs by source">
       <h3>Where the runs came from</h3>
+      <p>{fours + sixes} of {innings.runs} from boundaries · {Math.round(100 * (fours + sixes) / innings.runs)}%</p>
       <div aria-hidden="true">
         {parts.map(([name, runs]) => (
           <i key={name} style={{ width: (100 * runs) / innings.runs + "%" }} />

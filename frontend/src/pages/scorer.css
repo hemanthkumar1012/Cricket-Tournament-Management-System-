@@ -77,3 +77,22 @@ dialog.wicket-modal:not([open]) { display: none; }
 .setup-check { margin: 8px var(--inset); color: #355346; font-size: 14px; }
 
 .next-player { background: #fff3cf; color: #5a420b; border-radius: 10px; padding: 12px; font-size: 14px; }
+
+.scorer-console [role="alert"] {
+  scroll-margin-block: 90px;
+  overflow-wrap: anywhere;
+}
+.scorer-console [role="alert"] button { min-height: 44px; }
+
+.scorer-console .notice-error[role="alert"] {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.scorer-console .notice-error button { flex: none; }
+@media (max-width: 480px) {
+  .scorer-console .notice-error button { width: 100%; }
+}

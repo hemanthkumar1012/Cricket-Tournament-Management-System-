@@ -1,8 +1,9 @@
 import { acceptUpdate } from "../matchday/updates";
+import useSavedMatches from "../matchday/useSavedMatches";
 import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import Partnerships from "./Partnerships";
-import { overSeries } from "../matchday/overSeries";
+import { overSeries, compareOvers, recentOvers } from "../matchday/overSeries";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -25,6 +26,7 @@ export default function MatchCentre() {
 }
 
 function MatchView({ id, isAdmin }) {
+  const { saved, toggle, temporary } = useSavedMatches();
   const [reload, setReload] = useState(0);
   const [match, setMatch] = useState(null);
   const [query, setQuery] = useState("");
@@ -182,6 +184,8 @@ function MatchView({ id, isAdmin }) {
   if (oldestFirst) highlights.reverse();
   const reviewed = current?.overScores?.find(item => String(item.number) === over);
   const chart = overSeries(current?.overScores || [], cumulative);
+  const comparison = compareOvers(match.innings?.[0]?.overScores, match.innings?.[1]?.overScores);
+  const recent = recentOvers(current?.overScores || []);
   const peak = Math.max(1, ...chart.map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
@@ -209,6 +213,8 @@ function MatchView({ id, isAdmin }) {
             <span><small>NEED</small><b>{current.completed || current.runsNeeded == null ? "—" : current.runsNeeded + " off " + current.ballsLeft}</b></span>
           </div>
         </div> : <div className="score-placeholder"><strong>{teamName(match.team1)} vs {teamName(match.team2)}</strong>{match.status !== "ABANDONED" && <span>Live score will appear when the scorer starts the innings.</span>}</div>}
+        {current?.wicketLimit > 0 && current.wickets === current.wicketLimit &&
+          <p>All out · {current.wicketLimit} {current.wicketLimit === 1 ? "wicket" : "wickets"} in this innings</p>}
         {match.result && <div className="result-banner">{match.result}</div>}
         {isAdmin && match.status !== "COMPLETED" && match.status !== "ABANDONED" && <Link className="button button-lime" to={"/scorer/" + match.id}>Open scorer console →</Link>}
       </section>
@@ -218,14 +224,32 @@ function MatchView({ id, isAdmin }) {
       </p>}
       {match.status !== "INNINGS_BREAK" && match.innings?.length > 0 && <div className="innings-tabs">{match.innings.map((inning) => <button key={inning.number} className={selectedInnings === inning.number ? "active" : ""} aria-pressed={selectedInnings === inning.number} onClick={() => setPinnedInnings(inning.number === match.currentInnings ? null : inning.number)}>Innings {inning.number} · {inning.runs}/{inning.wickets}</button>)}</div>}
 
-      {current && <div className="print-innings">
+      <div className="print-innings">
+        <button className="button button-soft" aria-pressed={saved.includes(match.id)}
+          onClick={() => toggle(match.id)}>{saved.includes(match.id) ? "Remove from saved matches" : "Save match"}</button>
+        {temporary && <span role="status">This selection is available only on this page.</span>}
         <CopyScore key={match.id + "-" + match.nextSequence} match={match} />
-        <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>
+        {current && <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>}
       </div>}
+      {comparison.length > 0 && <details className="over-chart comparison">
+        <summary>Compare scores after each completed over</summary>
+        <p>Chase shows the second side’s lead (+) or deficit (−) in runs.</p>
+        <table>
+          <thead><tr><th>Over</th><th>{teamName(match.innings[0].battingTeam)}</th>
+            <th>{teamName(match.innings[1].battingTeam)}</th><th>Chase</th></tr></thead>
+          <tbody>{comparison.map(row => <tr key={row.number}>
+            <th scope="row">{row.number}</th>
+            <td>{row.first.runs}/{row.first.wickets}</td>
+            <td>{row.second.runs}/{row.second.wickets}</td>
+            <td>{row.difference === 0 ? "Level" : (row.difference > 0 ? "+" : "") + row.difference}</td>
+          </tr>)}</tbody>
+        </table>
+      </details>}
       {current && <RunBreakdown innings={current} />}
       {current && <Partnerships innings={current} />}
       {!!current?.overScores?.length && <details className="over-chart">
         <summary>Runs per over · Innings {current.number}</summary>
+        {recent.count > 1 && <p>Last {recent.count} overs including the current over · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
         <p>Most runs in an over · {Math.max(...current.overScores.map(o => o.runs))} (including extras)</p>
         <button className="chart-mode" aria-pressed={cumulative} onClick={() => setCumulative(!cumulative)}>
           Cumulative score

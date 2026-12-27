@@ -189,3 +189,18 @@
 
 .bowling-detail { display: block; margin-top: 4px; line-height: 1.45; }
 .match-centre .bowling-table td:first-child { min-width: 128px; }
+
+.comparison table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 16px; }
+.comparison :is(td, th) {
+  padding: 10px 3px;
+  text-align: center;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  border-bottom: 1px solid var(--cp-line);
+}
+.comparison :is(th, td):first-child { width: 44px; }
+.comparison :is(th, td):last-child { width: 56px; font-weight: 800; }
+
+.stands .stand-total { display: grid; gap: 4px; text-align: right; }

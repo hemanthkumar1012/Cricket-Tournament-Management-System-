@@ -144,3 +144,31 @@ SELECT id FROM cricpulse.matches WHERE NOT (
     AND (winner_id IS NULL OR status = 'COMPLETED')
     AND (status <> 'ABANDONED' OR cup_name IS NULL)
 );
+
+-- A dismissal can leave one end vacant while the scorer selects the incoming batter.
+SELECT i.id FROM cricpulse.innings i
+LEFT JOIN cricpulse.players s ON s.id = i.current_striker_id
+LEFT JOIN cricpulse.players n ON n.id = i.current_non_striker_id
+LEFT JOIN cricpulse.players b ON b.id = i.current_bowler_id
+WHERE i.current_striker_id = i.current_non_striker_id
+   OR s.team_id <> i.batting_team_id OR n.team_id <> i.batting_team_id
+   OR b.team_id <> i.bowling_team_id;
+
+-- A change within an over or the same bowler in consecutive overs needs review.
+WITH overs AS (
+    SELECT innings_id, over_number, MIN(bowler_id) AS bowler, COUNT(DISTINCT bowler_id) AS bowlers
+    FROM cricpulse.ball_events GROUP BY innings_id, over_number
+), pairs AS (
+    SELECT *, LAG(bowler) OVER (PARTITION BY innings_id ORDER BY over_number) AS previous
+    FROM overs
+)
+SELECT innings_id, over_number FROM pairs WHERE bowlers > 1 OR bowler = previous;
+
+-- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
+WITH departures AS (
+    SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
+    FROM cricpulse.ball_events WHERE is_wicket GROUP BY innings_id, player_out_id
+)
+SELECT b.id FROM cricpulse.ball_events b
+JOIN departures d ON b.innings_id = d.innings_id AND b.sequence_number > d.dismissed_at
+WHERE d.player_out_id IN (b.striker_id, b.non_striker_id);

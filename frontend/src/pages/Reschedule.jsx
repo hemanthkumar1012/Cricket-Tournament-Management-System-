@@ -1,0 +1,58 @@
+import React, { useState } from "react";
+import { api } from "../lib/api";
+import { simultaneousFixture } from "../matchday/fixtures";
+
+export default function Reschedule({ match, matches, onSaved }) {
+  const [draft, setDraft] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (match.cupName || match.status !== "SCHEDULED" || match.tossWinner) return null;
+  if (!draft) return (
+    <button className="button button-soft" onClick={() => setDraft({
+      venue: match.venue || "",
+      scheduledAt: match.scheduledAt?.slice(0, 16) || "",
+      expected: match.nextSequence ?? 1,
+    })}>Change time or ground</button>
+  );
+
+  const clash = simultaneousFixture(matches.filter(item => item.id !== match.id), {
+    ...draft, team1Id: match.team1.id, team2Id: match.team2.id,
+  });
+  async function save(event) {
+    event.preventDefault();
+    if (busy || clash) return;
+    setBusy(true);
+    try {
+      const { expected, ...fields } = draft;
+      await api.reschedule(match.id, fields, expected);
+      setDraft(null);
+      onSaved(match.id);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function field(name, type, label) {
+    return <label>{label}
+      <input required type={type} maxLength={180} value={draft[name]} disabled={busy}
+        onChange={event => {
+          setError("");
+          setDraft({ ...draft, [name]: event.target.value });
+        }} />
+    </label>;
+  }
+  return (
+    <form className="change-slot" onSubmit={save} aria-label={"Reschedule match " + match.id}>
+      {field("venue", "text", "Ground")}
+      {field("scheduledAt", "datetime-local", "Match start")}
+      {clash && <p role="status">This slot clashes with match #{clash.id}.</p>}
+      {error && <p role="alert">{error}</p>}
+      <button className="button button-dark" disabled={busy || !!clash || !draft.venue.trim()}>
+        {busy ? "Saving…" : "Save schedule"}
+      </button>
+      <button type="button" className="button button-soft" disabled={busy}
+        onClick={() => { setDraft(null); setError(""); }}>Cancel</button>
+    </form>
+  );
+}

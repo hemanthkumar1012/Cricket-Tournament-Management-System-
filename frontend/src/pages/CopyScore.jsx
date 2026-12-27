@@ -6,25 +6,37 @@ export default function CopyScore({ match }) {
   const [status, setStatus] = useState("");
   const score = [
     (source.practice ? "Local match · " : "") + match.team1.name + " vs " + match.team2.name,
+    match.cupName && match.cupName + " · Match #" + match.id,
+    match.status === "SCHEDULED" && [
+      match.venue || "Ground to be confirmed",
+      match.scheduledAt ? new Date(match.scheduledAt).toLocaleString("en-IN", {
+        dateStyle: "medium", timeStyle: "short",
+      }) : "Time to be confirmed",
+      match.oversPerInnings + (match.oversPerInnings === 1 ? " over" : " overs") + " per innings",
+    ].join(" · "),
     ...match.innings.filter(inn => match.status !== "INNINGS_BREAK" || inn.number === 1)
       .map(inn => inn.battingTeam.name + " " + inn.runs + "/" + inn.wickets + " (" + inn.overs + " overs)"),
     match.status === "INNINGS_BREAK" ? "Target " + (match.innings[0].runs + 1) : match.result || chaseSummary(match),
+    match.status === "LIVE" && match.innings.find(inn => inn.number === match.currentInnings)?.battingCard
+      ?.filter(line => line.howOut === "not out")
+      .map(line => line.player + (line.onStrike ? "*" : "") + " " + line.runs + " (" + line.balls + ")")
+      .join(", "),
     !source.practice && location.origin + "/matches/" + match.id,
   ].filter(Boolean).join("\n");
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(score);
-      setStatus("Score copied.");
+      setStatus("Copied.");
     } catch {
-      setStatus("Select the score below and copy it.");
+      setStatus("Select the details below and copy them.");
     }
   }
 
   return <>
-    <button className="button button-soft" onClick={copy}>Copy match score</button>
+    <button className="button button-soft" onClick={copy}>{match.status === "SCHEDULED" ? "Copy fixture" : "Copy match score"}</button>
     <span role="status">{status}</span>
-    {status && status !== "Score copied." &&
-      <textarea readOnly aria-label="Match score" rows={5} onFocus={e => e.target.select()} value={score} />}
+    {status && status !== "Copied." &&
+      <textarea autoFocus readOnly aria-label="Match score" rows={5} onFocus={e => e.target.select()} value={score} />}
   </>;
 }

@@ -1,6 +1,7 @@
 """Run after npm run portable with Playwright for Python and Chromium installed."""
 
 import os
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -10,13 +11,14 @@ APP = (Path(__file__).resolve().parents[1] / "dist/CricPulse.html").as_uri()
 
 
 def exercise(browser, width):
-    page = browser.new_page(
+    context = browser.new_context(
         viewport={"width": width, "height": 390 if width == 844 else 850},
         has_touch=width < 1000,
         reduced_motion="reduce" if width == 390 else "no-preference",
         offline=True,
     )
-    page.set_default_timeout(5000)
+    page = context.new_page()
+    page.set_default_timeout(8000)
     page.on("dialog", lambda dialog: dialog.accept())
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -78,9 +80,19 @@ def exercise(browser, width):
     expect(page.locator(".cup-rounds article")).to_have_count(3)
     tap(page.locator(".cup-focus a").first)
     expect(page.locator(".cup-back")).to_contain_text("College Shield")
+    button("Copy fixture")
+    expect(page.locator(".print-innings [role=status]").last).not_to_be_empty()
+    if page.locator(".print-innings textarea").count():
+        expect(page.locator(".print-innings textarea")).to_have_value(re.compile("Campus Oval"))
+    else:
+        expect(page.locator(".print-innings")).to_contain_text("Copied.")
+    button("Save match")
     tap(page.locator(".cup-back"))
     expect(page.locator(".cup-rounds article")).to_have_count(3)
     open_page("fixtures")
+    button("Saved matches only")
+    expect(page.locator(".fixture-card")).to_have_count(1)
+    button("Include other fixtures")
     page.get_by_label("Fixture competition").select_option(label="College Shield")
     expect(page.locator(".fixture-card")).to_have_count(2)
     check("filters", ".directory-filters")
@@ -99,9 +111,46 @@ def exercise(browser, width):
     form.locator('input[type="datetime-local"]').fill(scheduled)
     page.locator(".board-warning").first.wait_for()
     check("fixture", ".fixture-form")
+    expect(form.locator("button")).to_be_disabled()
+    button("Upcoming")
+    card = page.locator(".fixture-card").filter(has_text="Match #5").first
+    tap(card.get_by_text("Change time or ground"))
+    draft = card.locator(".change-slot")
+    draft.get_by_label("Ground").fill("Campus Oval")
+    draft.get_by_label("Match start").fill(scheduled)
+    expect(draft.get_by_text("This slot clashes", exact=False)).to_be_visible()
+    expect(draft.get_by_text("Save schedule")).to_be_disabled()
+    check("reschedule", ".change-slot")
+    later = (date.today() + timedelta(days=31)).isoformat()
+    draft.get_by_label("Match start").fill(later + "T09:00")
+    tap(draft.get_by_text("Save schedule"))
+    expect(page.locator(".notice-success")).to_contain_text("Fixture #5")
+    page.get_by_label("Fixtures by ground").select_option(label="Campus Oval")
+    page.get_by_label("Match date").fill(later)
+    expect(page.locator(".fixture-card")).to_have_count(1)
+    button("Previous match day")
+    expect(page.locator(".fixture-card")).to_have_count(2)
+    button("Next match day")
+    expect(page.locator(".fixture-card")).to_have_count(1)
+    check("days", ".fixture-days")
+    button("Clear filters")
+    page.get_by_label("Fixtures by team").select_option("2")
+    page.get_by_label("Fixtures against").select_option("5")
+    check("pair", ".directory-filters")
+    tap(page.get_by_text("Player rankings for this pairing"))
+    expect(page.get_by_label("Filter by opponent")).to_have_value("5")
 
     open_page("scorer/5")
-    button("Save toss →")
+    peer = page.context.new_page()
+    peer.goto(APP + "#/scorer/5")
+    peer.get_by_role("button", name="Save toss →").click()
+    expect(page.get_by_role("alert")).to_contain_text("Another tab")
+    check("stale", ".notice-error")
+    expect(page.get_by_role("alert")).to_be_focused()
+    expect(page.get_by_role("button", name="Save toss →")).to_be_disabled()
+    button("Refresh score")
+    peer.close()
+    expect(page.get_by_role("button", name="Correct toss")).to_be_visible()
     button("Correct toss")
     button("Keep saved toss")
     setup = page.locator(".setup-fields select")
@@ -119,7 +168,14 @@ def exercise(browser, width):
     button("Unlock scoring")
     page.keyboard.press("5")
     expect(page.locator(".scoring-topline")).to_contain_text("5/0")
+    extras = page.get_by_label("Extra runs (including penalty)")
+    extras.fill("0")
+    expect(page.get_by_role("button", name="Wide", exact=True)).to_be_disabled()
+    extras.fill("2")
     page.get_by_label("No-ball bat runs").select_option("5")
+    expect(page.get_by_role("button", name="No-ball", exact=True)).to_be_disabled()
+    expect(page.get_by_role("button", name="Wide", exact=True)).to_be_enabled()
+    extras.fill("1")
     button("No-ball")
     expect(page.locator(".scoring-topline")).to_contain_text("11/0")
     check("controls", ".scoring-controls")
@@ -151,9 +207,12 @@ def exercise(browser, width):
     expect(page.locator(".bowling-detail").first).to_contain_text("No-balls")
     page.get_by_label("Bowling figures").press("ArrowRight")
     check("bowling", ".bowling-table")
-    page.locator(".over-chart summary").press("Enter")
+    page.locator(".comparison summary").press("Enter")
+    expect(page.locator(".comparison tbody tr")).to_have_count(1)
+    check("comparison", ".comparison")
+    page.locator(".over-chart:not(.comparison) summary").press("Enter")
     button("Cumulative score")
-    check("chart", ".over-chart")
+    check("chart", ".over-chart:not(.comparison)")
     button("Review over 1")
     button("Next over")
     button("Sixes")
@@ -222,7 +281,7 @@ def exercise(browser, width):
     page.get_by_label("Filter by opponent").select_option(index=1)
     button("Completed matches only")
     assert not errors, errors
-    page.close()
+    context.close()
     print(width, "passed")
 
 
