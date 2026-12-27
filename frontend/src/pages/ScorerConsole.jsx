@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { chaseSummary } from "../matchday/chase";
 import "./scorer.css";
 import DismissalRuns, { dismissalScore } from "./DismissalRuns";
+import { source } from "../lib/source";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -69,6 +70,29 @@ function ScoringSession({ id, isAdmin }) {
     if (wicketOpen) wicketDialog.current.showModal();
     else wicketDialog.current?.close();
   }, [wicketOpen]);
+
+  useEffect(() => {
+    if (!source.practice || !match || saving) return;
+    let active = true;
+    function checkOtherTab(event) {
+      const key = source.personal ? "cricpulse.personal.v1" : "cricpulse.practice.v1";
+      if (event.key !== key) return;
+      api.match(id).then(latest => {
+        if (!active || latest.nextSequence === match.nextSequence && latest.advancedTo === match.advancedTo) return;
+        setStale(true);
+        setWicketOpen(false);
+        setNotice("");
+        setError("Another tab updated this match. Refresh the score before continuing.");
+      }).catch(() => {
+        if (active) setError("Could not check the score saved in another tab.");
+      });
+    }
+    window.addEventListener("storage", checkOtherTab);
+    return () => {
+      active = false;
+      window.removeEventListener("storage", checkOtherTab);
+    };
+  }, [id, match, saving]);
 
   const secondInnings = match?.status === "INNINGS_BREAK";
   const current = useMemo(() => match?.innings?.find((item) => item.number === match.currentInnings) || null, [match]);
