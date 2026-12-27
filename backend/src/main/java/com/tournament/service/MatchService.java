@@ -58,6 +58,29 @@ public class MatchService {
     }
 
     @Transactional
+    public MatchView reschedule(Long id, ScheduleRequest request, long expected) {
+        Match match = checkScore(id, expected);
+        if (match.getStatus() != MatchStatus.SCHEDULED || match.getTossWinner() != null || match.getCupName() != null) {
+            throw new IllegalStateException("Only a league fixture awaiting the toss can be rescheduled.");
+        }
+        String venue = request.venue().strip();
+        if (request.scheduledAt().equals(match.getScheduledAt()) && venue.equals(match.getVenue())) {
+            throw new IllegalArgumentException("Change the ground or the start time.");
+        }
+        var sides = Set.of(match.getTeam1().getId(), match.getTeam2().getId());
+        for (Match other : matches.findByScheduledAt(request.scheduledAt())) {
+            if (id.equals(other.getId()) || other.getStatus() == MatchStatus.ABANDONED) continue;
+            if (sides.contains(other.getTeam1().getId()) || sides.contains(other.getTeam2().getId())
+                    || venue.equalsIgnoreCase(other.getVenue())) {
+                throw new IllegalArgumentException("A team or the ground is already booked for this start time.");
+            }
+        }
+        match.setVenue(venue);
+        match.setScheduledAt(request.scheduledAt());
+        return publishSetup(match);
+    }
+
+    @Transactional
     public MatchView recordWashout(Long id, Long expected) {
         Match match = checkScore(id, expected);
         if (match.getCupName() != null || match.getStatus() != MatchStatus.SCHEDULED)

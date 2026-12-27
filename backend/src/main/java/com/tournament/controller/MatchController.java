@@ -31,6 +31,12 @@ public class MatchController {
     @PostMapping
     public MatchView createMatch(@Valid @RequestBody MatchRequest request) { return matches.create(request); }
 
+    @PutMapping("/{id}/schedule")
+    public MatchView reschedule(@PathVariable Long id, @RequestParam Long expected,
+                                @Valid @RequestBody ScheduleRequest request) {
+        return matches.reschedule(id, request, expected);
+    }
+
     @PostMapping("/{id}/washout")
     public MatchView recordWashout(@PathVariable Long id, @RequestParam Long expected) {
         return matches.recordWashout(id, expected);

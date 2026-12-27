@@ -19,6 +19,8 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
     long countClashes(@Param("start") java.time.LocalDateTime start,
                       @Param("sides") java.util.List<Long> sides, @Param("venue") String venue);
 
+    java.util.List<Match> findByScheduledAt(java.time.LocalDateTime scheduledAt);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from Match m where m.id = :id")
     Optional<Match> findForUpdate(@Param("id") Long id);

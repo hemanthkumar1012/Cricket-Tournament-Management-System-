@@ -51,6 +51,21 @@ class SecurityIntegrationTest {
 
     @Test
     @Transactional
+    void reschedulingKeepsTheMatchLinkAndStopsAtTheToss() {
+        Long a = teams.create(new TeamRequest("Town", "TW", "Manu")).id();
+        Long b = teams.create(new TeamRequest("City", "CT", "Usha")).id();
+        var game = matches.create(new MatchRequest(a, b, null, null, 10));
+        var slot = new ScheduleRequest("Oval", java.time.LocalDateTime.of(2027, 2, 3, 9, 0));
+        var moved = matches.reschedule(game.id(), slot, game.nextSequence());
+        assertEquals(game.id(), moved.id());
+        assertEquals(slot.scheduledAt(), moved.scheduledAt());
+        assertThrows(IllegalStateException.class, () -> matches.reschedule(game.id(), slot, game.nextSequence()));
+        var toss = matches.saveToss(game.id(), new TossRequest(a, TossDecision.BAT));
+        assertThrows(IllegalStateException.class, () -> matches.reschedule(game.id(), slot, toss.nextSequence()));
+    }
+
+    @Test
+    @Transactional
     void chaseCanBeReopenedAfterAWinningWide() {
         Long home = teams.create(new TeamRequest("Lake XI", "LXI", "Ravi")).id();
         Long away = teams.create(new TeamRequest("Hill XI", "HXI", "Manu")).id();
