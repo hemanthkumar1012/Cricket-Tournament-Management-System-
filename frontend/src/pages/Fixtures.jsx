@@ -161,6 +161,11 @@ export default function Fixtures() {
           <button className="button button-soft" disabled={!nextDay}
             onClick={() => changeFilter("date", nextDay)}>Next match day</button>
         </div>}
+        {side && opponent && side !== opponent && (
+          <Link className="button button-soft" to={"/stats?" + new URLSearchParams({
+            team: side, opponent, ...(competition && { competition }),
+          })}>Player rankings for this pairing</Link>
+        )}
         {!matches && refreshing && <p role="status">Loading fixtures…</p>}
         {matches && <><p className="fixture-count" role="status">{visible.length} {visible.length === 1 ? "match" : "matches"} shown</p>
         {visible.length ? <div className="fixture-grid">{visible.map((match) => (
