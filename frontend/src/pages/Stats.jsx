@@ -195,6 +195,8 @@ export default function Stats() {
               {row.appearances.length} innings · {row.runs} {row.runs === 1 ? "run" : "runs"}
               {isBowlingMetric(metric) ? " conceded in " + formatOvers(row.balls) + " overs"
                 : " off " + row.balls + (row.balls === 1 ? " ball" : " balls")}
+              {row.wickets != null && <> · {row.wickets} {row.wickets === 1 ? "wicket" : "wickets"}
+                {" · Average "}{row.average} · Balls per wicket {row.bowlingStrikeRate}</>}
               {row.outs != null && <> · {row.outs} {row.outs === 1 ? "dismissal" : "dismissals"} · Average {row.average}</>}
             </p>
             {row.appearances.map((a) => (

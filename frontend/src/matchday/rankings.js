@@ -60,6 +60,11 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
   rows.forEach((row, index) => {
     const previous = rows[index - 1];
     row.rank = previous?.value === row.value ? previous.rank : index + 1;
+    if (bowling) {
+      row.wickets = row.appearances.reduce((sum, a) => sum + (a.wickets || 0), 0);
+      row.average = row.wickets ? (row.runs / row.wickets).toFixed(2) : "—";
+      row.bowlingStrikeRate = row.wickets ? (row.balls / row.wickets).toFixed(2) : "—";
+    }
     if (!bowling && row.appearances.every(a => a.howOut)) {
       row.outs = row.appearances.filter(a => a.howOut !== "not out").length;
       row.average = row.outs ? (row.runs / row.outs).toFixed(2) : "—";

@@ -14,7 +14,7 @@ it("counts a partial over as deliveries and combines figures before rounding", (
     ],
   });
   const [row] = rankings([game(1, { overs: "1.5" }), game(2, { legalBalls: 1 })], "wickets");
-  expect(row).toMatchObject({ value: 2, balls: 12, rate: "5.00" });
+  expect(row).toMatchObject({ value: 2, balls: 12, rate: "5.00", average: "5.00", bowlingStrikeRate: "6.00" });
   expect(rankings([game(1, { overs: "0.0" })], "wickets")[0].rate).toBe("—");
 });
 
