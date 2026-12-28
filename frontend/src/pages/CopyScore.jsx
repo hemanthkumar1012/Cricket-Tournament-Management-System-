@@ -14,8 +14,11 @@ export default function CopyScore({ match }) {
       }) : "Time to be confirmed",
       match.oversPerInnings + (match.oversPerInnings === 1 ? " over" : " overs") + " per innings",
     ].join(" · "),
+    match.tossWinner && match.tossWinner.name + " won the toss and chose to "
+      + (match.tossDecision === "BAT" ? "bat" : "bowl") + " first.",
     ...match.innings.filter(inn => match.status !== "INNINGS_BREAK" || inn.number === 1)
       .map(inn => inn.battingTeam.name + " " + inn.runs + "/" + inn.wickets + " (" + inn.overs + " overs)"),
+    match.status === "LIVE" && match.currentInnings === 2 && "Target " + (match.innings[0].runs + 1),
     match.status === "INNINGS_BREAK" ? "Target " + (match.innings[0].runs + 1) : match.result || chaseSummary(match),
     match.status === "LIVE" && match.innings.find(inn => inn.number === match.currentInnings)?.battingCard
       ?.filter(line => line.howOut === "not out")
