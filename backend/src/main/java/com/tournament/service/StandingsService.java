@@ -34,9 +34,7 @@ public class StandingsService {
         Map<Long, Totals> totals = new HashMap<>();
         allTeams.forEach(team -> totals.put(team.getId(), new Totals()));
 
-        for (Match match : matches.findAll()) {
-            if (match.getCupName() != null) continue;
-            if (match.getStatus() != MatchStatus.COMPLETED && match.getStatus() != MatchStatus.ABANDONED) continue;
+        for (Match match : matches.leagueResults()) {
             Totals first = totals.get(match.getTeam1().getId());
             Totals second = totals.get(match.getTeam2().getId());
             if (first == null || second == null) continue;

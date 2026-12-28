@@ -53,7 +53,7 @@ class StandingsServiceTest {
         second.setLegalBalls(90);
 
         when(teams.findAll()).thenReturn(List.of(firstTeam, secondTeam));
-        when(matches.findAll()).thenReturn(List.of(completed));
+        when(matches.leagueResults()).thenReturn(List.of(completed));
         when(innings.findByMatch_StatusAndMatch_CupNameIsNull(MatchStatus.COMPLETED)).thenReturn(List.of(first, second));
         when(players.countByTeam_Id(1L)).thenReturn(11L);
         when(players.countByTeam_Id(2L)).thenReturn(11L);
@@ -83,7 +83,7 @@ class StandingsServiceTest {
         assertEquals(firstCalculation, secondCalculation);
         assertEquals(1, firstCalculation.get(0).played());
         assertEquals(1, firstCalculation.get(0).won());
-        verify(matches, times(2)).findAll();
+        verify(matches, times(2)).leagueResults();
     }
 
     @Test
