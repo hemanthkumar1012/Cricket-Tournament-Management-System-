@@ -85,3 +85,17 @@
 
 .played-filter { display: flex; align-items: center; gap: 10px; margin: 0 16px; min-height: 44px; }
 .played-filter input { height: 20px; width: 20px; accent-color: #085843; }
+
+.league-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; align-items: center; }
+.league-form span { flex-basis: 100%; font-size: 14px; }
+.league-form a {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: #edf2ee;
+  font-weight: 800;
+}
+.league-form a[data-result="W"] { color: #075238; background: #daf7e1; }
+.league-form a[data-result="L"] { color: #862821; background: #ffe9e6; }

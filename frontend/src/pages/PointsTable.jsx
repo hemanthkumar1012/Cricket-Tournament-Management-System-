@@ -5,6 +5,21 @@ import React, { useEffect, useState } from "react";
 import "./league.css";
 import { api } from "../lib/api";
 
+const outcomes = { W: "Won", L: "Lost", T: "Tied", NR: "No result" };
+
+function RecentForm({ team, form }) {
+  if (!form?.length) return null;
+  return (
+    <nav aria-label={team + " recent results"} className="league-form">
+      <span>Latest first</span>
+      {form.map(({ matchId, outcome }) => (
+        <Link key={matchId} to={"/matches/" + matchId} data-result={outcome}
+          aria-label={outcomes[outcome] + ", match " + matchId}>{outcome}</Link>
+      ))}
+    </nav>
+  );
+}
+
 export default function PointsTable() {
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState([]);
@@ -190,13 +205,14 @@ export default function PointsTable() {
         )}
       </section>
       {rows.some(row => row.faced != null) && <section className="rate-check">
-        <label>Check a team’s net run rate
+        <label>Check a team’s form and net run rate
           <select value={inspect} onChange={event => setInspect(event.target.value)}>
             <option value="">Select a team</option>
             {rows.map(row => <option key={row.teamId} value={row.teamId}>{row.team}</option>)}
           </select>
         </label>
         {selected && <div role="status">
+          <RecentForm {...selected} />
           {selected.noResult != null && <p>Tied {selected.tied} · No result {selected.noResult}</p>}
           <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs</p>
           <p>Conceded {selected.conceded} in {formatOvers(selected.bowled)} overs</p>
