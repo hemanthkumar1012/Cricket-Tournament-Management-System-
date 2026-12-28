@@ -179,6 +179,14 @@ SELECT chase.id FROM cricpulse.innings chase JOIN cricpulse.innings first
   ON first.match_id = chase.match_id AND first.innings_number = 1
 WHERE chase.innings_number = 2 AND chase.batting_team_id <> first.bowling_team_id;
 
+-- Check league winners against both innings.
+SELECT m.id FROM cricpulse.matches m
+LEFT JOIN cricpulse.innings a ON a.match_id = m.id AND a.innings_number = 1
+LEFT JOIN cricpulse.innings b ON b.match_id = m.id AND b.innings_number = 2
+WHERE m.status = 'COMPLETED' AND m.cup_name IS NULL
+  AND (a.completed IS NOT TRUE OR b.completed IS NOT TRUE OR m.winner_id IS DISTINCT FROM
+       CASE WHEN a.runs > b.runs THEN a.batting_team_id WHEN b.runs > a.runs THEN b.batting_team_id END);
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
