@@ -248,6 +248,9 @@ export default function PointsTable() {
           </p>
           <strong>Net run rate {Number(selected.netRunRate).toFixed(3)}</strong>
           <p>Overs include the full quota for all-out innings.</p>
+          <Link className="button button-soft" to={"/stats?competition=league&team=" + selected.teamId}>
+            View league players
+          </Link>
         </div>}
       </section>}
       <details className="league-guide">
