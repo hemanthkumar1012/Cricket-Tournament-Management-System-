@@ -22,7 +22,7 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(14, flyway.migrate().migrationsExecuted);
+            assertEquals(15, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
@@ -32,6 +32,10 @@ class PostgresMigrationTest {
                 assertFalse(check.getBoolean(1));
             }
             sql.execute("INSERT INTO teams (team_name, captain) VALUES ('Stars', 'Asha'), ('Kings', 'Ravi')");
+            for (String column : new String[]{"team_name", "captain"}) {
+                assertEquals("23514", assertThrows(SQLException.class, () ->
+                        sql.execute("UPDATE teams SET " + column + " = '  ' WHERE id = 1")).getSQLState());
+            }
             sql.execute("INSERT INTO matches (team1_id, team2_id) VALUES (1, 2)");
             try (var rows = sql.executeQuery("SELECT next_sequence, status, cup_name FROM matches")) {
                 assertTrue(rows.next());
