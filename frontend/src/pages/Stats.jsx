@@ -13,6 +13,10 @@ const singular = { boundaries: "boundary", dotBalls: "dot ball", runs: "run", wi
 const labels = { dotBalls: "Dot balls", highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
 const metricUnit = key => key === "dotBalls" ? "dot balls" : key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
 const metrics = Object.keys(singular);
+const groups = [
+  ["Batting", metrics.filter(key => !isBowlingMetric(key))],
+  ["Bowling", metrics.filter(isBowlingMetric)],
+];
 
 export default function Stats() {
   const { matches, failed, refresh, refreshing } = useTournament(feeds);
@@ -75,13 +79,16 @@ export default function Stats() {
         </div>
       </header>
       <div className="rank-controls">
-        <div role="group" aria-label="Rank players by">
-          {metrics.map((key) => (
-            <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
-              {labels[key] || key[0].toUpperCase() + key.slice(1)}
-            </button>
-          ))}
-        </div>
+        {groups.map(([name, keys]) => (
+          <div key={name} role="group" aria-label={name}>
+            <strong>{name}</strong>
+            {keys.map(key => (
+              <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+                {labels[key] || key[0].toUpperCase() + key.slice(1)}
+              </button>
+            ))}
+          </div>
+        ))}
         <button aria-pressed={finalOnly} onClick={() => { setFinalOnly(value => !value); setOpponent(""); setTeam(""); }}>
           Completed matches only
         </button>
