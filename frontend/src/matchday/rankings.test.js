@@ -105,3 +105,12 @@ it("isolates performances in the chase", () => {
   expect(rows.length).toBeGreaterThan(0);
   expect(rows.flatMap(row => row.appearances).every(a => a.innings === 2)).toBe(true);
 });
+
+it("applies the minimum balls across matches before awarding ranks", () => {
+  const game = { status: "COMPLETED", innings: [{ battingTeam: { id: 2 }, battingCard: [
+    { playerId: 1, player: "A", balls: 2, runs: 12 }, { playerId: 2, player: "B", balls: 3, runs: 5 },
+  ] }] };
+  const rows = rankings([game, game], "runs", "", "", "", 6);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ rank: 1, name: "B" });
+});

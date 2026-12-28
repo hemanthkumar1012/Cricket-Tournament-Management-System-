@@ -33,6 +33,7 @@ export default function Stats() {
   for (const match of games) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
   }
+  const [minimum, setMinimum] = useState(["6", "12", "30", "60"].includes(params.get("min")) ? params.get("min") : "");
   const [innings, setInnings] = useState(["1", "2"].includes(params.get("innings")) ? params.get("innings") : "");
   const [venue, setVenue] = useState(params.get("venue") || "");
   const venues = [...new Set((matches || []).map(match => match.venue?.trim()).filter(Boolean))].sort();
@@ -41,6 +42,7 @@ export default function Stats() {
   useEffect(() => {
     const next = new URLSearchParams();
     if (metric !== "runs") next.set("metric", metric);
+    if (minimum) next.set("min", minimum);
     if (innings) next.set("innings", innings);
     if (venue) next.set("venue", venue);
     if (team) next.set("team", team);
@@ -49,9 +51,9 @@ export default function Stats() {
     if (finalOnly) next.set("completed", "1");
     if (query) next.set("q", query);
     if (params.toString() !== next.toString()) setParams(next, { replace: true });
-  }, [metric, team, opponent, venue, innings, competition, finalOnly, query, params, setParams]);
-  const leaders = React.useMemo(() => rankings(games.filter(game => !venue || game.venue?.trim() === venue), metric, team, opponent, innings),
-    [games, metric, team, opponent, venue, innings]);
+  }, [metric, team, opponent, venue, innings, minimum, competition, finalOnly, query, params, setParams]);
+  const leaders = React.useMemo(() => rankings(games.filter(game => !venue || game.venue?.trim() === venue), metric, team, opponent, innings, Number(minimum)),
+    [games, metric, team, opponent, venue, innings, minimum]);
   const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = rows.length > 0;
   useEffect(() => {
@@ -102,6 +104,12 @@ export default function Stats() {
             ))}
           </select>
         )}
+        <select value={minimum} aria-label="Minimum balls" onChange={event => setMinimum(event.target.value)}>
+          <option value="">Any number of balls</option>
+          {[6, 12, 30, 60].map(n => <option key={n} value={n}>
+            At least {n} balls {isBowlingMetric(metric) ? "bowled" : "faced"}
+          </option>)}
+        </select>
         <select value={innings} aria-label="Innings in the match" onChange={event => setInnings(event.target.value)}>
           <option value="">Both innings</option>
           <option value="1">First innings</option>
@@ -131,12 +139,13 @@ export default function Stats() {
         </select>
         <input className="directory-search" type="search" aria-label="Search players"
           placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
-        {(query || innings || venue || competition || finalOnly || team || opponent) && (
+        {(query || minimum || innings || venue || competition || finalOnly || team || opponent) && (
           <button onClick={() => {
             setTeam("");
             setOpponent("");
             setCompetition("");
             setFinalOnly(false);
+            setMinimum("");
             setInnings("");
             setVenue("");
             setQuery("");
@@ -156,6 +165,7 @@ export default function Stats() {
           ? ready
             ? (metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + (labels[metric] || metric).toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
             : leaders.length ? "No player matches your search."
+            : minimum ? "No players qualify. Try fewer balls."
             : metric === "highest" ? "No runs recorded yet." : "No " + metricUnit(metric) + " recorded yet."
           : refreshing
             ? "Loading scorecards…"
