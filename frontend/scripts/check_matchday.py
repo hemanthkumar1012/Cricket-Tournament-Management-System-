@@ -206,6 +206,9 @@ def exercise(browser, width):
     open_page("matches/4")
     expect(page.locator(".bowling-detail").first).to_contain_text("No-balls")
     page.get_by_label("Bowling figures").press("ArrowRight")
+    assert page.locator(".print-innings").evaluate(
+        "el => el.nextSibling?.textContent?.trim() !== '}'"
+    )
     check("bowling", ".bowling-table")
     page.locator(".comparison summary").press("Enter")
     expect(page.locator(".comparison tbody tr")).to_have_count(1)

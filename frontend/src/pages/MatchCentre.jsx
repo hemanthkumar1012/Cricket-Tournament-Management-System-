@@ -230,7 +230,7 @@ function MatchView({ id, isAdmin }) {
         {temporary && <span role="status">This selection is available only on this page.</span>}
         <CopyScore key={match.id + "-" + match.nextSequence} match={match} />
         {current && <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>}
-      </div>}
+      </div>
       {comparison.length > 0 && <details className="over-chart comparison">
         <summary>Compare scores after each completed over</summary>
         <p>Chase shows the second side’s lead (+) or deficit (−) in runs.</p>
