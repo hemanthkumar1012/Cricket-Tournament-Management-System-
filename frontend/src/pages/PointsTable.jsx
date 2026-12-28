@@ -154,7 +154,7 @@ export default function PointsTable() {
             <span className="section-kicker">CURRENT STANDINGS</span>
             <h3>League table</h3>
           </div>
-          <span className="panel-step">{rows.length} SIDES</span>
+          <span className="panel-step">{visible.length} of {rows.length} {rows.length === 1 ? "side" : "sides"}</span>
         </div>
         <input type="search" className="directory-search" aria-label="Find a team in the table"
           placeholder="Find a team" value={query} onChange={e => filter("q", e.target.value)} />
@@ -162,6 +162,14 @@ export default function PointsTable() {
           <input type="checkbox" checked={playedOnly} onChange={event => filter("played", event.target.checked ? "1" : "")} />
           Only teams with a result
         </label>
+        {(query || playedOnly) && (
+          <button className="button button-soft" onClick={() => {
+            const next = new URLSearchParams(params);
+            next.delete("played");
+            next.delete("q");
+            setParams(next, { replace: true });
+          }}>Clear table filters</button>
+        )}
         {!!rows.length && !visible.length && <p role="status">No teams match these filters.</p>}
         <ol className="mobile-points">
           {visible.map(row => (
