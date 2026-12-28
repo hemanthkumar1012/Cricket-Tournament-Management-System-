@@ -335,6 +335,12 @@ function ScoringSession({ id, isAdmin }) {
             })}
           </div>
           <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}</span>
+          {current.fallOfWickets?.length > 0 && (
+            <span className="last-dismissal">
+              Last wicket · {current.fallOfWickets.at(-1).batter} at {current.fallOfWickets.at(-1).score}/{current.wickets}
+              {" in "}{current.fallOfWickets.at(-1).overs} overs
+            </span>
+          )}
           {!!current.overScores?.length && <strong>
             {current.overScores.at(-1).legalBalls === 6 ? "Last over" : "This over"} · {current.overScores.at(-1).runs} runs · {current.overScores.at(-1).wickets} wickets
           </strong>}

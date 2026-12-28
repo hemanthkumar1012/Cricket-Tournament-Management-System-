@@ -110,3 +110,5 @@ dialog.wicket-modal:not([open]) { display: none; }
 .scorer-extras { width: 100%; border-block: 1px solid var(--cp-line); }
 .scorer-extras summary { cursor: pointer; padding: 12px 0; min-height: 44px; font-weight: 800; }
 .scorer-extras p { margin: 0 0 12px; }
+
+.last-dismissal { overflow-wrap: anywhere; color: #733611; }
