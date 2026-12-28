@@ -37,6 +37,8 @@ export default function Stats() {
   for (const match of games) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
   }
+  const [overs, setOvers] = useState(params.get("overs") || "");
+  const formats = [...new Set((matches || []).map(game => game.oversPerInnings))].sort((a, b) => a - b);
   const [minimum, setMinimum] = useState(["6", "12", "30", "60"].includes(params.get("min")) ? params.get("min") : "");
   const [innings, setInnings] = useState(["1", "2"].includes(params.get("innings")) ? params.get("innings") : "");
   const [venue, setVenue] = useState(params.get("venue") || "");
@@ -46,6 +48,7 @@ export default function Stats() {
   useEffect(() => {
     const next = new URLSearchParams();
     if (metric !== "runs") next.set("metric", metric);
+    if (overs) next.set("overs", overs);
     if (minimum) next.set("min", minimum);
     if (innings) next.set("innings", innings);
     if (venue) next.set("venue", venue);
@@ -55,9 +58,12 @@ export default function Stats() {
     if (finalOnly) next.set("completed", "1");
     if (query) next.set("q", query);
     if (params.toString() !== next.toString()) setParams(next, { replace: true });
-  }, [metric, team, opponent, venue, innings, minimum, competition, finalOnly, query, params, setParams]);
-  const leaders = React.useMemo(() => rankings(games.filter(game => !venue || game.venue?.trim() === venue), metric, team, opponent, innings, Number(minimum)),
-    [games, metric, team, opponent, venue, innings, minimum]);
+  }, [metric, team, opponent, venue, innings, minimum, overs, competition, finalOnly, query, params, setParams]);
+  const leaders = React.useMemo(() => {
+    const fixtures = games.filter(game =>
+      (!venue || game.venue?.trim() === venue) && (!overs || String(game.oversPerInnings) === overs));
+    return rankings(fixtures, metric, team, opponent, innings, Number(minimum));
+  }, [games, metric, team, opponent, venue, innings, minimum, overs]);
   const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = rows.length > 0;
   useEffect(() => {
@@ -111,6 +117,12 @@ export default function Stats() {
             ))}
           </select>
         )}
+        {(formats.length > 1 || overs) && (
+          <select value={overs} aria-label="Overs per innings" onChange={event => setOvers(event.target.value)}>
+            <option value="">All formats</option>
+            {formats.map(n => <option key={n} value={n}>{n} {n === 1 ? "over" : "overs"} per innings</option>)}
+          </select>
+        )}
         <select value={minimum} aria-label="Minimum balls" onChange={event => setMinimum(event.target.value)}>
           <option value="">Any number of balls</option>
           {[6, 12, 30, 60].map(n => <option key={n} value={n}>
@@ -146,12 +158,13 @@ export default function Stats() {
         </select>
         <input className="directory-search" type="search" aria-label="Search players"
           placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
-        {(query || minimum || innings || venue || competition || finalOnly || team || opponent) && (
+        {(query || overs || minimum || innings || venue || competition || finalOnly || team || opponent) && (
           <button onClick={() => {
             setTeam("");
             setOpponent("");
             setCompetition("");
             setFinalOnly(false);
+            setOvers("");
             setMinimum("");
             setInnings("");
             setVenue("");
