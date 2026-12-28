@@ -191,6 +191,11 @@ export default function Stats() {
               </span>
               <ChevronDown size={18} aria-hidden="true" />
             </summary>
+            <p className="player-totals">
+              {row.appearances.length} innings · {row.runs} {row.runs === 1 ? "run" : "runs"}
+              {isBowlingMetric(metric) ? " conceded in " + formatOvers(row.balls) + " overs"
+                : " off " + row.balls + (row.balls === 1 ? " ball" : " balls")}
+            </p>
             {row.appearances.map((a) => (
               <Link key={a.matchId} to={"/matches/" + a.matchId + "?innings=" + a.innings}>
                 <span>#{a.matchId} vs {teamName(a.opponent)}
