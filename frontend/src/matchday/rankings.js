@@ -31,11 +31,11 @@ export function rankings(matches, metric, teamId = "", opponentId = "") {
           balls: 0,
           appearances: [],
         };
-        let value = line[metric];
+        let value = line[metric] ?? 0;
         if (metric === "boundaries") value = (line.fours || 0) + (line.sixes || 0);
         if (metric === "highest") value = line.runs;
         if (metric === "boundaryRuns") value = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
-        if (metric === "bestWickets") value = line.wickets;
+        if (metric === "bestWickets") value = line.wickets ?? 0;
         row.value = metric === "highest" || metric === "bestWickets" ? Math.max(row.value, value) : row.value + value;
         row.runs += line.runs;
         row.balls += bowling ? deliveries(line) : line.balls;

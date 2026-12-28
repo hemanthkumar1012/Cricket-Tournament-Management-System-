@@ -92,3 +92,10 @@ it("distinguishes the number of boundaries from runs scored in boundaries", () =
   expect(rankings(matches, "boundaries")[0].value).toBe(3);
   expect(rankings(matches, "boundaryRuns")[0].value).toBe(14);
 });
+
+it("counts earlier sixes when an older innings lacks a boundary breakdown", () => {
+  const games = [2, undefined].map(sixes => ({ status: "COMPLETED", innings: [{
+    battingTeam: { id: 1 }, battingCard: [{ playerId: 1, player: "Sai", runs: 18, balls: 10, sixes }],
+  }] }));
+  expect(rankings(games, "sixes")[0].value).toBe(2);
+});
