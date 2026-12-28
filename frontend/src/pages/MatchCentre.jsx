@@ -324,6 +324,11 @@ function MatchView({ id, isAdmin }) {
               <button disabled={reviewed.number === current.overScores.length}
                 onClick={() => setOver(reviewed.number + 1)}>Next over</button>
             </div>}
+            {highlights.length > 0 && (query || filter !== "All") && (
+              <small className="filtered-total">
+                Selected deliveries · {highlights.reduce((sum, ball) => sum + (ball.runsOffBat || 0) + (ball.extraRuns || 0), 0)}/{highlights.filter(ball => ball.wicket).length}
+              </small>
+            )}
             <small role="status">Showing {highlights.length} of {!over && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
           </div>}
           <div className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
