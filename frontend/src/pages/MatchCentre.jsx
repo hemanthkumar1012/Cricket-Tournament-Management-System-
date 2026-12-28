@@ -29,6 +29,7 @@ function MatchView({ id, isAdmin }) {
   const { saved, toggle, temporary } = useSavedMatches();
   const [reload, setReload] = useState(0);
   const [match, setMatch] = useState(null);
+  const [bestOnly, setBestOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [review, setReview] = useState(null);
   const [cumulative, setCumulative] = useState(false);
@@ -189,6 +190,7 @@ function MatchView({ id, isAdmin }) {
   const comparison = compareOvers(match.innings?.[0]?.overScores, match.innings?.[1]?.overScores);
   const recent = recentOvers(current?.overScores || []);
   const atOver = reviewed && overSeries(current.overScores, true).find(item => item.number === reviewed.number);
+  const bestOver = Math.max(0, ...(current?.overScores || []).map(item => item.runs));
   const peak = Math.max(1, ...chart.map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
@@ -255,12 +257,15 @@ function MatchView({ id, isAdmin }) {
       {!!current?.overScores?.length && <details className="over-chart">
         <summary>Runs per over · Innings {current.number}</summary>
         {recent.count > 1 && <p>Last {recent.count} overs including the current over · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
-        <p>Most runs in an over · {Math.max(...current.overScores.map(o => o.runs))} (including extras)</p>
+        <p>Most runs in an over · {bestOver} (including extras)</p>
+        <button className="chart-mode" aria-pressed={bestOnly} onClick={() => setBestOnly(value => !value)}>
+          Highest scoring overs only
+        </button>
         <button className="chart-mode" aria-pressed={cumulative} onClick={() => setCumulative(!cumulative)}>
           Cumulative score
         </button>
-        <ol tabIndex={0} aria-label="Over scores">{chart.map(over => <li key={over.number}>
-          <button aria-label={"Review over " + over.number} onClick={() => {
+        <ol tabIndex={0} aria-label="Over scores">{chart.filter((_, index) => !bestOnly || current.overScores[index].runs === bestOver).map(over => <li key={over.number}>
+          <button aria-pressed={String(over.number) === String(reviewed?.number)} aria-label={"Review over " + over.number} onClick={() => {
             setQuery("");
             setFilter("All");
             setOver(String(over.number));
