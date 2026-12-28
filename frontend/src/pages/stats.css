@@ -94,7 +94,7 @@
   line-height: 38px;
   text-align: center;
 }
-.player-stats details:first-child .place {
+.player-stats .place[data-leader="true"] {
   background: var(--pulse);
 }
 .player-stats small {

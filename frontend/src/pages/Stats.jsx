@@ -145,7 +145,7 @@ export default function Stats() {
         {rows.map((row) => (
           <details key={row.id}>
             <summary>
-              <b className="place">{row.rank}</b>
+              <b className="place" data-leader={row.rank === 1}>{row.rank}</b>
               <span>
                 <strong>{row.name}</strong>
                 <small>{teamName(row.team)}</small>
