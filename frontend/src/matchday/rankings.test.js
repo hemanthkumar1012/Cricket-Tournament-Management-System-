@@ -114,3 +114,11 @@ it("applies the minimum balls across matches before awarding ranks", () => {
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ rank: 1, name: "B" });
 });
+
+it("includes unbeaten runs in the batting average without charging a dismissal", () => {
+  const games = ["not out", "caught"].map(howOut => ({ status: "COMPLETED", innings: [{
+    battingTeam: { id: 4 }, battingCard: [{ playerId: 2, player: "Sai", runs: 15, balls: 6, howOut }],
+  }] }));
+  expect(rankings(games, "runs")[0].average).toBe("30.00");
+  expect(rankings(games.slice(0, 1), "runs")[0].average).toBe("—");
+});

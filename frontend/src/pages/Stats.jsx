@@ -195,6 +195,7 @@ export default function Stats() {
               {row.appearances.length} innings · {row.runs} {row.runs === 1 ? "run" : "runs"}
               {isBowlingMetric(metric) ? " conceded in " + formatOvers(row.balls) + " overs"
                 : " off " + row.balls + (row.balls === 1 ? " ball" : " balls")}
+              {row.outs != null && <> · {row.outs} {row.outs === 1 ? "dismissal" : "dismissals"} · Average {row.average}</>}
             </p>
             {row.appearances.map((a) => (
               <Link key={a.matchId} to={"/matches/" + a.matchId + "?innings=" + a.innings}>
