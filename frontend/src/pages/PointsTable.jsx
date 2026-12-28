@@ -90,11 +90,18 @@ export default function PointsTable() {
           setLoaded(true);
           setRows(latest);
           revision++;
+          clearInterval(timer);
+          timer = null;
+          document.removeEventListener("visibilitychange", load);
           setConnection("Live");
           setError("");
         }
       } catch {
-        if (active) setError("Received an unreadable standings update");
+        if (active) {
+          setError("Could not read the live table. Checking the latest scores.");
+          poll();
+          load();
+        }
       }
     });
     stream.onerror = poll;
