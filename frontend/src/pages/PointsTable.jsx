@@ -54,10 +54,14 @@ export default function PointsTable() {
     load();
     if (source.practice) {
       setConnection("Local scores");
-      window.addEventListener("storage", load);
+      const key = source.personal ? "cricpulse.personal.v1" : "cricpulse.practice.v1";
+      const onStorage = event => {
+        if (event.key === key || event.key === null) load();
+      };
+      window.addEventListener("storage", onStorage);
       return () => {
         active = false;
-        window.removeEventListener("storage", load);
+        window.removeEventListener("storage", onStorage);
       };
     }
     const poll = () => {
