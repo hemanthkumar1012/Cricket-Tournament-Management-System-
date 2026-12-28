@@ -58,3 +58,18 @@ it("does not repeat a delivery when the server fails to acknowledge it", async (
     vi.unstubAllGlobals();
   }
 });
+
+it("does not mistake a tracking parameter for an explicit live tournament request", async () => {
+  vi.resetModules();
+  vi.stubGlobal("location", { protocol: "https:", pathname: "/", search: "?notlive=1" });
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("[]")));
+  try {
+    const { connect } = await import("./api");
+    const { source } = await import("./source");
+    await connect();
+    expect(source.practice).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  }
+});

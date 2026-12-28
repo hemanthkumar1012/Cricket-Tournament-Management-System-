@@ -115,7 +115,7 @@ export async function connect() {
       !teams.length &&
       !matches.length &&
       location.pathname === "/" &&
-      !location.search.includes("live=1")
+      new URLSearchParams(location.search).get("live") !== "1"
     )
       api = openPractice("The live tournament has no teams yet.");
   } catch {
