@@ -92,7 +92,7 @@ public class MatchService {
         MatchView response = view(match);
         afterCommit(() -> {
             realtime.publishMatch(id, "snapshot", sequence, response);
-            realtime.publishStandings(standings.calculate());
+            realtime.publishStandings(standings::calculate);
         });
         return response;
     }
@@ -288,7 +288,7 @@ public class MatchService {
         boolean standingsChanged = matchComplete;
         afterCommit(() -> {
             realtime.publishMatch(matchId, publishedType, sequence, response);
-            if (standingsChanged) realtime.publishStandings(standings.calculate());
+            if (standingsChanged) realtime.publishStandings(standings::calculate);
         });
         return response;
     }
@@ -356,7 +356,7 @@ public class MatchService {
         boolean standingsChanged = wasCompleted || match.getStatus() == MatchStatus.COMPLETED;
         afterCommit(() -> {
             realtime.publishMatch(matchId, "undo", undoSequence, response);
-            if (standingsChanged) realtime.publishStandings(standings.calculate());
+            if (standingsChanged) realtime.publishStandings(standings::calculate);
         });
         return response;
     }
