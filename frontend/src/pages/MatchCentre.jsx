@@ -253,6 +253,11 @@ function MatchView({ id, isAdmin }) {
           </tr>)}</tbody>
         </table>
       </details>}
+      {current && <nav className="score-jumps" aria-label="Scorecard sections">
+        <button onClick={() => document.getElementById("batting-card").focus()}>Batting</button>
+        <button onClick={() => document.getElementById("bowling-card").focus()}>Bowling</button>
+        <button onClick={() => document.getElementById("delivery-feed").focus()}>Commentary</button>
+      </nav>}
       {current && <RunBreakdown innings={current} />}
       {current && <Partnerships innings={current} />}
       {!!current?.overScores?.length && <details className="over-chart">
@@ -288,7 +293,7 @@ function MatchView({ id, isAdmin }) {
       {current && <div className="match-data-grid">
         <section className="surface-panel">
           <div className="panel-heading"><div><span className="section-kicker">BATTING SCORECARD</span><h3>{teamName(current.battingTeam)}</h3></div><span className="panel-step">{current.overs} OVERS</span></div>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label="Batting figures"><table className="scorecard-table"><thead><tr><th>Batter</th><th aria-label="Runs">R</th><th aria-label="Balls faced">B</th><th>4s</th><th>6s</th><th aria-label="Strike rate">SR</th></tr></thead><tbody>
+          <div className="table-scroll" id="batting-card" tabIndex={0} role="region" aria-label="Batting figures"><table className="scorecard-table"><thead><tr><th>Batter</th><th aria-label="Runs">R</th><th aria-label="Balls faced">B</th><th>4s</th><th>6s</th><th aria-label="Strike rate">SR</th></tr></thead><tbody>
             {(current.battingCard || []).map((batter) => <tr key={batter.playerId}><td><strong>{batter.player}{batter.onStrike && <><span aria-hidden="true"> *</span><span className="sr-only"> on strike</span></>}</strong><small>{batter.howOut}</small></td><td>{batter.runs}</td><td>{batter.balls}</td><td>{batter.fours}</td><td>{batter.sixes}</td><td>{formatRate(batter.strikeRate)}</td></tr>)}
             {!current.battingCard?.length && <tr><td colSpan="6">No batting figures yet.</td></tr>}
           </tbody></table></div>
@@ -300,7 +305,7 @@ function MatchView({ id, isAdmin }) {
 
         <section className="surface-panel">
           <div className="panel-heading"><div><span className="section-kicker">BOWLING SCORECARD</span><h3>{teamName(current.bowlingTeam)}</h3></div><span className="panel-step">BOWLERS</span></div>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label="Bowling figures"><table className="scorecard-table bowling-table"><thead><tr><th>Bowler</th><th aria-label="Overs">O</th><th aria-label="Maidens">M</th><th aria-label="Runs">R</th><th aria-label="Wickets">W</th><th aria-label="Economy rate">ECO</th></tr></thead><tbody>
+          <div className="table-scroll" id="bowling-card" tabIndex={0} role="region" aria-label="Bowling figures"><table className="scorecard-table bowling-table"><thead><tr><th>Bowler</th><th aria-label="Overs">O</th><th aria-label="Maidens">M</th><th aria-label="Runs">R</th><th aria-label="Wickets">W</th><th aria-label="Economy rate">ECO</th></tr></thead><tbody>
             {(current.bowlingCard || []).map((bowler) => <tr key={bowler.playerId}><td>
               <strong>{bowler.player}</strong>
               {bowler.dotBalls != null && <small className="bowling-detail">
@@ -347,7 +352,7 @@ function MatchView({ id, isAdmin }) {
             )}
             <small role="status">Showing {highlights.length} of {!over && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
           </div>}
-          <div className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
+          <div id="delivery-feed" className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
             {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (!oldestFirst && index === 0 ? "commentary-new" : "")}>
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
               <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} facing {event.bowler}{event.nonStriker && " · Non-striker " + event.nonStriker}</small></div>
