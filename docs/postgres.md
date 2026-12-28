@@ -61,3 +61,5 @@ V13 indexes league results by fixture time and match number. On an isolated copy
 V14 checks player names and roles on new writes. Resolve any blank names or unsupported roles against the team sheet before validating historical rows. Keep MySQL active if any check fails.
 
 V15 checks that team and captain names are present. Correct missing names in the source export and repeat the rehearsal in a fresh schema. Do not edit Flyway history to undo a failed import.
+
+The Render blueprint gives Hikari two seconds to validate a pooled connection within the five-second wait. DB_VALIDATION_MS applies to connections already in the pool. It cannot resolve a refused connection at startup. Keep it below DB_POOL_WAIT_MS during rehearsals.
