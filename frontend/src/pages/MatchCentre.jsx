@@ -188,6 +188,7 @@ function MatchView({ id, isAdmin }) {
   const chart = overSeries(current?.overScores || [], cumulative);
   const comparison = compareOvers(match.innings?.[0]?.overScores, match.innings?.[1]?.overScores);
   const recent = recentOvers(current?.overScores || []);
+  const atOver = reviewed && overSeries(current.overScores, true).find(item => item.number === reviewed.number);
   const peak = Math.max(1, ...chart.map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
@@ -320,6 +321,7 @@ function MatchView({ id, isAdmin }) {
             )}
             {reviewed && <div className="over-review">
               <strong>Over {over} · {reviewed.runs}/{reviewed.wickets} · {reviewed.legalBalls} of 6 balls</strong>
+              {atOver && <strong>Score {reviewed.legalBalls === 6 ? "after" : "during"} this over · {atOver.runs}/{atOver.wickets}</strong>}
               <button disabled={reviewed.number === 1} onClick={() => setOver(reviewed.number - 1)}>Previous over</button>
               <button disabled={reviewed.number === current.overScores.length}
                 onClick={() => setOver(reviewed.number + 1)}>Next over</button>
