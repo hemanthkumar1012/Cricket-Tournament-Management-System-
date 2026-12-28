@@ -240,8 +240,12 @@ export default function PointsTable() {
         {selected && <div role="status">
           <RecentForm {...selected} />
           {selected.noResult != null && <p>Tied {selected.tied} · No result {selected.noResult}</p>}
-          <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs</p>
-          <p>Conceded {selected.conceded} in {formatOvers(selected.bowled)} overs</p>
+          <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs
+            {selected.faced > 0 && <b> · {(selected.scored * 6 / selected.faced).toFixed(3)} per over</b>}
+          </p>
+          <p>Conceded {selected.conceded} in {formatOvers(selected.bowled)} overs
+            {selected.bowled > 0 && <b> · {(selected.conceded * 6 / selected.bowled).toFixed(3)} per over</b>}
+          </p>
           <strong>Net run rate {Number(selected.netRunRate).toFixed(3)}</strong>
           <p>Overs include the full quota for all-out innings.</p>
         </div>}
