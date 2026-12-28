@@ -317,7 +317,7 @@ function ScoringSession({ id, isAdmin }) {
       </section> : match.status === "COMPLETED" ? <section className="score-hero"><span className="section-kicker">MATCH COMPLETED</span><h2>{match.result || "Final result"}</h2><Link className="button button-lime" to={"/matches/" + id}>View full scorecard →</Link></section> : null}
 
       {match.status === "LIVE" && current && <section className="surface-panel scoring-panel">
-        <div className="scoring-topline"><div><span className="section-kicker">INNINGS {current.number} · LIVE SCORING</span><h3>{teamName(current.battingTeam)} <strong>{current.runs}/{current.wickets}</strong></h3><p>{current.overs} overs · CRR {Number(current.currentRunRate).toFixed(2)}{current.target ? " · Target " + current.target : ""}</p></div><span className="status-badge is-live"><i /> LIVE</span></div>
+        <div className="scoring-topline"><div><span className="section-kicker">INNINGS {current.number} · LIVE SCORING</span><h3>{teamName(current.battingTeam)} <strong>{current.runs}/{current.wickets}</strong></h3><p>{current.overs} overs · CRR {current.legalBalls ? Number(current.currentRunRate).toFixed(2) : "—"}{current.target ? " · Target " + current.target : ""}</p></div><span className="status-badge is-live"><i /> LIVE</span></div>
         <div className="delivery-summary" aria-live="polite">
           <OverProgress innings={current} overs={match.oversPerInnings} selectedBowler={selectedBowler} />
           {chaseSummary(match) && <strong>{chaseSummary(match)}</strong>}
