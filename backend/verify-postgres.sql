@@ -174,6 +174,11 @@ SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON i.match_id = m.
 WHERE i.innings_number = 1 AND m.toss_winner_id IS NOT NULL
   AND (i.batting_team_id = m.toss_winner_id) <> (m.toss_decision = 'BAT');
 
+-- Check that the teams change ends for the chase.
+SELECT chase.id FROM cricpulse.innings chase JOIN cricpulse.innings first
+  ON first.match_id = chase.match_id AND first.innings_number = 1
+WHERE chase.innings_number = 2 AND chase.batting_team_id <> first.bowling_team_id;
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at

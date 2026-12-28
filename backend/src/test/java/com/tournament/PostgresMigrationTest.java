@@ -133,6 +133,8 @@ class PostgresMigrationTest {
             connection.setAutoCommit(false);
             checkAudit(sql, audit, "Check the batting order against the toss.",
                     "UPDATE matches SET toss_winner_id = 2, toss_decision = 'BAT' WHERE id = 1");
+            checkAudit(sql, audit, "Check that the teams change ends for the chase.",
+                    "INSERT INTO innings (match_id, innings_number, batting_team_id, bowling_team_id, target) VALUES (1, 2, 1, 2, 6)");
             String departures = audit.substring(audit.indexOf("WITH departures AS"));
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");
