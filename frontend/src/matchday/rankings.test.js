@@ -99,3 +99,9 @@ it("counts earlier sixes when an older innings lacks a boundary breakdown", () =
   }] }));
   expect(rankings(games, "sixes")[0].value).toBe(2);
 });
+
+it("isolates performances in the chase", () => {
+  const rows = rankings(sampleTournament().matches, "runs", "", "", "2");
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.flatMap(row => row.appearances).every(a => a.innings === 2)).toBe(true);
+});

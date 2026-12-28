@@ -8,12 +8,13 @@ function deliveries(line) {
 export const isBowlingMetric = metric =>
   ["wickets", "maidens", "bestWickets", "dotBalls"].includes(metric);
 
-export function rankings(matches, metric, teamId = "", opponentId = "") {
+export function rankings(matches, metric, teamId = "", opponentId = "", inningsNumber = "") {
   const bowling = isBowlingMetric(metric);
   const totals = new Map();
   for (const match of matches) {
     if (!["LIVE", "INNINGS_BREAK", "COMPLETED"].includes(match.status)) continue;
     for (const innings of match.innings || []) {
+      if (inningsNumber && String(innings.number) !== inningsNumber) continue;
       const team = bowling ? innings.bowlingTeam : innings.battingTeam;
       if (!team || (teamId && String(team.id) !== teamId)) continue;
       const opponent = bowling ? innings.battingTeam : innings.bowlingTeam;
