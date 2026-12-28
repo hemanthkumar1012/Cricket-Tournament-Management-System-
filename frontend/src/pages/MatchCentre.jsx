@@ -53,15 +53,14 @@ function MatchView({ id, isAdmin }) {
 
   useEffect(() => {
     setFilter("All");
-    setMatch(null);
-    setCommentary([]);
+    setConnection("Connecting");
     setError("");
     let active = true;
     let revision = 0;
     let latest;
     const apply = data => {
       latest = acceptUpdate(latest, data);
-      setMatch(latest);
+      setMatch(previous => acceptUpdate(previous, latest));
       setError("");
     };
     let failures = 0;
@@ -196,7 +195,9 @@ function MatchView({ id, isAdmin }) {
         <div className="match-status-stack"><span className={"status-badge " + (isLive ? "is-live" : "")}>{isLive ? <i /> : null}{match.status?.replaceAll("_", " ")}</span><span className={"connection-pill " + (connection.startsWith("Checking") ? "is-offline" : "")}><i /> {connection}</span></div>
       </div>
       {demoReplay && <div className="demo-label"><span>DEMO REPLAY</span> This match is being scored automatically for the live product demo.</div>}
-      {error && <div className="notice notice-error">{error}</div>}
+      {error && <div className="notice notice-error" role="alert">
+        {error} <button className="button button-soft" onClick={() => setReload(n => n + 1)}>Reconnect</button>
+      </div>}
 
       {match.advancedTo && <Link className="button button-soft" to={"/matches/" + match.advancedTo}>
         Follow the draw · Match #{match.advancedTo}
