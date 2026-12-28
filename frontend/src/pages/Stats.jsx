@@ -33,20 +33,23 @@ export default function Stats() {
   for (const match of games) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
   }
+  const [venue, setVenue] = useState(params.get("venue") || "");
+  const venues = [...new Set((matches || []).map(match => match.venue?.trim()).filter(Boolean))].sort();
   const [opponent, setOpponent] = useState(params.get("opponent") || "");
   const [query, setQuery] = useState(params.get("q") || "");
   useEffect(() => {
     const next = new URLSearchParams();
     if (metric !== "runs") next.set("metric", metric);
+    if (venue) next.set("venue", venue);
     if (team) next.set("team", team);
     if (opponent) next.set("opponent", opponent);
     if (competition) next.set("competition", competition);
     if (finalOnly) next.set("completed", "1");
     if (query) next.set("q", query);
     if (params.toString() !== next.toString()) setParams(next, { replace: true });
-  }, [metric, team, opponent, competition, finalOnly, query, params, setParams]);
-  const leaders = React.useMemo(() => rankings(games, metric, team, opponent),
-    [games, metric, team, opponent]);
+  }, [metric, team, opponent, venue, competition, finalOnly, query, params, setParams]);
+  const leaders = React.useMemo(() => rankings(games.filter(game => !venue || game.venue?.trim() === venue), metric, team, opponent),
+    [games, metric, team, opponent, venue]);
   const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = rows.length > 0;
   useEffect(() => {
@@ -97,6 +100,13 @@ export default function Stats() {
             ))}
           </select>
         )}
+        {(venues.length > 0 || venue) && (
+          <select aria-label="Rankings by ground" value={venue} onChange={event => setVenue(event.target.value)}>
+            <option value="">All grounds</option>
+            {venue && !venues.includes(venue) && <option value={venue}>{venue}</option>}
+            {venues.map(name => <option key={name}>{name}</option>)}
+          </select>
+        )}
         <select aria-label="Filter by team" value={team} onChange={event => {
           setTeam(event.target.value);
           if (opponent === event.target.value) setOpponent("");
@@ -114,12 +124,13 @@ export default function Stats() {
         </select>
         <input className="directory-search" type="search" aria-label="Search players"
           placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
-        {(query || competition || finalOnly || team || opponent) && (
+        {(query || venue || competition || finalOnly || team || opponent) && (
           <button onClick={() => {
             setTeam("");
             setOpponent("");
             setCompetition("");
             setFinalOnly(false);
+            setVenue("");
             setQuery("");
           }}>Clear filters</button>
         )}
