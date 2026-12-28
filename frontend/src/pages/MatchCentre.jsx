@@ -258,6 +258,10 @@ function MatchView({ id, isAdmin }) {
         <button onClick={() => document.getElementById("bowling-card").focus()}>Bowling</button>
         <button onClick={() => document.getElementById("delivery-feed").focus()}>Commentary</button>
       </nav>}
+      {current && <Link className="text-link" to={"/stats?team=" + current.battingTeam.id
+        + "&opponent=" + current.bowlingTeam.id + "&innings=" + current.number}>
+        Compare batting performances against {teamName(current.bowlingTeam)}
+      </Link>}
       {current && <RunBreakdown innings={current} />}
       {current && <Partnerships innings={current} />}
       {!!current?.overScores?.length && <details className="over-chart">
