@@ -197,6 +197,7 @@ export default function PointsTable() {
           </select>
         </label>
         {selected && <div role="status">
+          {selected.noResult != null && <p>Tied {selected.tied} · No result {selected.noResult}</p>}
           <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs</p>
           <p>Conceded {selected.conceded} in {formatOvers(selected.bowled)} overs</p>
           <strong>Net run rate {Number(selected.netRunRate).toFixed(3)}</strong>

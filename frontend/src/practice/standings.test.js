@@ -8,5 +8,5 @@ it("shares points for a washout without including unfinished scores in net run r
     { battingTeam: team1, bowlingTeam: team2, runs: 18, legalBalls: 6 },
   ] };
   for (const row of standings([team1, team2], [match, { ...match, cupName: "Cup" }]))
-    expect(row).toMatchObject({ played: 1, tiedNoResult: 1, netRunRate: 0, points: 1 });
+    expect(row).toMatchObject({ played: 1, tiedNoResult: 1, tied: 0, noResult: 1, netRunRate: 0, points: 1 });
 });

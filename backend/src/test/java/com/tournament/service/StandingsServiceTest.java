@@ -92,6 +92,25 @@ class StandingsServiceTest {
         assertEquals(-1.767, service.calculate().getFirst().netRunRate());
     }
 
+    @Test
+    void tiesAndWashoutsEarnTheSamePointsButRemainDistinct() {
+        Match tie = new Match();
+        Match washout = new Match();
+        for (Match match : List.of(tie, washout)) {
+            match.setTeam1(firstTeam);
+            match.setTeam2(secondTeam);
+        }
+        tie.setStatus(MatchStatus.COMPLETED);
+        washout.setStatus(MatchStatus.ABANDONED);
+        when(matches.leagueResults()).thenReturn(List.of(tie, washout));
+        for (var row : service.calculate()) {
+            assertEquals(1, row.tied());
+            assertEquals(1, row.noResult());
+            assertEquals(2, row.tiedNoResult());
+            assertEquals(2, row.points());
+        }
+    }
+
     private Team team(long id, String name) {
         Team team = new Team(name, name.substring(0, 2).toUpperCase(), "Captain");
         team.setId(id);

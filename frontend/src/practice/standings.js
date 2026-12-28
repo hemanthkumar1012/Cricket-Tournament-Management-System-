@@ -9,6 +9,8 @@ export function standings(teams, matches) {
         won: 0,
         lost: 0,
         tiedNoResult: 0,
+        tied: 0,
+        noResult: 0,
         points: 0,
         scored: 0,
         faced: 0,
@@ -23,6 +25,7 @@ export function standings(teams, matches) {
       const row = rows.get(side.id);
       row.played++;
       row.tiedNoResult++;
+      row.noResult++;
       row.points++;
     }
   }
@@ -33,6 +36,7 @@ export function standings(teams, matches) {
       batting.played++;
       if (!match.winner) {
         batting.tiedNoResult++;
+        batting.tied++;
         batting.points++;
       } else if (match.winner.id === batting.teamId) {
         batting.won++;
