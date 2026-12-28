@@ -187,6 +187,12 @@ WHERE m.status = 'COMPLETED' AND m.cup_name IS NULL
   AND (a.completed IS NOT TRUE OR b.completed IS NOT TRUE OR m.winner_id IS DISTINCT FROM
        CASE WHEN a.runs > b.runs THEN a.batting_team_id WHEN b.runs > a.runs THEN b.batting_team_id END);
 
+-- Check innings completion against the match limits.
+SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON m.id = i.match_id
+WHERE i.legal_balls > m.overs_per_innings * 6
+   OR (NOT i.completed AND (i.runs >= i.target OR i.wickets >= i.wicket_limit
+                           OR i.legal_balls = m.overs_per_innings * 6));
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
