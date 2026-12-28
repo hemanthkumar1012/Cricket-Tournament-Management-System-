@@ -1,20 +1,16 @@
 import React, { useState } from "react";
+import { parseSquad, repeatedNames, roles } from "./squad";
 import { api } from "../lib/api";
 
-export default function SquadEntry({ team, onSaved }) {
-  const [text, setText] = useState("");
+export default function SquadEntry({ team, onSaved, text, setText }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const names = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const players = names.map(line => {
-    const [name, role = "All rounder"] = line.split("|");
-    return { name: name.trim(), role: role.trim().toUpperCase().replace(/[ -]+/g, "_") };
-  });
-  const invalid = players.findIndex((p, i) => !p.name || p.name.length > 120 ||
-    names[i].split("|").length > 2 || !["BATTER", "BOWLER", "ALL_ROUNDER", "WICKET_KEEPER"].includes(p.role));
+  const { players, errors } = parseSquad(text);
 
+  const repeated = repeatedNames(players, team.players);
   async function save(event) {
     event.preventDefault();
+    if (busy || errors.length || !players.length) return;
     setBusy(true);
     try {
       const updated = await api.addSquad(team.id, players);
@@ -37,9 +33,22 @@ export default function SquadEntry({ team, onSaved }) {
       </label>
       <p>After the name, add | and a role (batter, bowler, wicket keeper or all rounder).
         A player without a role is added as an all rounder.</p>
-      <p role="status">{invalid >= 0 ? "Check player " + (invalid + 1) + "." :
-        players.length > 50 ? "Add up to 50 players at a time." : status}</p>
-      <button className="button button-dark" disabled={busy || !players.length || invalid >= 0 || players.length > 50}>
+      {players.length > 0 && (
+        <ul className="squad-breakdown" aria-label="Players to add by role">
+          {roles.map(role => {
+            const count = players.filter(player => player.role === role).length;
+            return count > 0 && <li key={role}>{role.toLowerCase().replaceAll("_", " ")} · {count}</li>;
+          })}
+        </ul>
+      )}
+      {repeated.length > 0 && (
+        <p role="status">Repeated names · {repeated.join(", ")}. Check that these are different players before saving.</p>
+      )}
+      <div role="status">
+        {errors.map(message => <p key={message}>{message}</p>)}
+        {status}
+      </div>
+      <button className="button button-dark" disabled={busy || !players.length || errors.length > 0}>
         {busy ? "Saving…" : "Add " + players.length + (players.length === 1 ? " player" : " players")}
       </button>
     </form>

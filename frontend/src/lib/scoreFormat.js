@@ -34,7 +34,12 @@ export function ballTone(label) {
 }
 
 export function describeBall(event) {
-  if (event.commentary) return event.commentary;
+  if (event.commentary && event.runsOffBat == null && event.extraRuns == null && !event.wicket) return event.commentary;
+  const outcome = ballOutcome(event);
+  return event.commentary ? outcome + " · " + event.commentary : outcome;
+}
+
+function ballOutcome(event) {
   if (event.wicket) {
     const dismissal = event.dismissalType?.toLowerCase().replaceAll("_", " ") || "out";
     const batter = event.playerOut || "Batter";

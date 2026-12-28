@@ -179,6 +179,31 @@ body {
  width:100%;max-width:540px;min-height:46px;border:1px solid #adbfb6;background:white;
  padding:10px 14px;font-size:16px;border-radius:12px;color:var(--cp-ink);margin:10px 0;
 }
+.league-content .directory-filters .directory-search {
+  margin: 0;
+  flex: 1 1 230px;
+  max-width: none;
+  min-width: 0;
+}
+.league-content .directory-filters select.directory-search { flex: 0 1 220px; }
+@media (max-width: 620px) {
+  .league-content .directory-filters :is(input, select).directory-search { flex: none; }
+}
+
+@media (min-width: 861px) {
+  .league-nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .league-account { justify-self: end; }
+}
+@media (max-width: 680px) {
+  .practice-actions { justify-content: flex-start; }
+  .league-content .page-intro { align-items: stretch; }
+  .league-content .page-intro > :is(.count-pill,.connection-pill) { align-self: flex-start; }
+  .match-status-stack { justify-content: flex-start; }
+}
+
 .league-content :is(.fixture-time,.fixture-count,.fixture-card-foot,.fixture-card-top){font-size:14px;color:#40574c}
 .fixture-time{margin-top:14px;font-weight:700}
 .league-content .fixture-actions a{font-size:13px;min-height:44px;white-space:normal;text-align:center}

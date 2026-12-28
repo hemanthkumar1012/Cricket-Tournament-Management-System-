@@ -22,8 +22,21 @@ async function request(path, options = {}) {
     ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
     ...(options.headers || {}),
   };
-  const response = await fetch(BASE_URL + path, { ...options, headers });
-  const responseText = await response.text();
+  const controller = options.signal ? null : new AbortController();
+  const timeout = controller && setTimeout(() => controller.abort(), 20000);
+  let response;
+  let responseText;
+  try {
+    response = await fetch(BASE_URL + path, { ...options, headers, signal: options.signal || controller.signal });
+    responseText = await response.text();
+  } catch (error) {
+    if (!controller?.signal.aborted) throw error;
+    throw new ApiError(options.method
+      ? "The server did not confirm the change. Refresh before trying again."
+      : "The server took too long to respond. Please try again.", 408);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
   let data = null;
   try {
     data = responseText ? JSON.parse(responseText) : null;
@@ -61,14 +74,21 @@ const online = {
   createCup: (body) => request("/api/cups", json("POST", body)),
   advanceCup: (body) => request("/api/cups/advance", json("POST", body)),
   createMatch: (body) => request("/api/matches", json("POST", body)),
+  reschedule: (id, body, expected) =>
+    request("/api/matches/" + id + "/schedule" + revision(expected), json("PUT", body)),
   recordWashout: (id, expected) => request("/api/matches/" + id + "/washout" + revision(expected), { method: "POST" }),
-  saveToss: (id, body) => request("/api/matches/" + id + "/toss", json("POST", body)),
-  startMatch: (id, body) => request("/api/matches/" + id + "/start", json("POST", body)),
+  saveToss: (id, body, expected) => request("/api/matches/" + id + "/toss" + revision(expected), json("POST", body)),
+  startMatch: (id, body, expected) => request("/api/matches/" + id + "/start" + revision(expected), json("POST", body)),
   recordBall: (id, body, expected) =>
     request("/api/matches/" + id + "/balls" + revision(expected), json("POST", body)),
   undoLastBall: (id, expected) =>
     request("/api/matches/" + id + "/balls/last" + revision(expected), { method: "DELETE" }),
-  commentary: (id, innings) => request("/api/matches/" + id + "/commentary" + (innings ? "?innings=" + innings : "")),
+  commentary: (id, innings, over) => {
+    const query = new URLSearchParams();
+    if (innings) query.set("innings", innings);
+    if (over) query.set("over", over);
+    return request("/api/matches/" + id + "/commentary" + (query.size ? "?" + query : ""));
+  },
   standings: () => request("/api/standings"),
   matchStreamUrl: (id) => BASE_URL + "/api/matches/" + id + "/stream",
   standingsStreamUrl: () => BASE_URL + "/api/standings/stream",

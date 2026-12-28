@@ -31,19 +31,27 @@ public class MatchController {
     @PostMapping
     public MatchView createMatch(@Valid @RequestBody MatchRequest request) { return matches.create(request); }
 
+    @PutMapping("/{id}/schedule")
+    public MatchView reschedule(@PathVariable Long id, @RequestParam Long expected,
+                                @Valid @RequestBody ScheduleRequest request) {
+        return matches.reschedule(id, request, expected);
+    }
+
     @PostMapping("/{id}/washout")
     public MatchView recordWashout(@PathVariable Long id, @RequestParam Long expected) {
         return matches.recordWashout(id, expected);
     }
 
     @PostMapping("/{id}/toss")
-    public MatchView saveToss(@PathVariable Long id, @Valid @RequestBody TossRequest request) {
-        return matches.saveToss(id, request);
+    public MatchView saveToss(@PathVariable Long id, @Valid @RequestBody TossRequest request,
+            @RequestParam(required = false) Long expected) {
+        return matches.saveToss(id, request, expected);
     }
 
     @PostMapping("/{id}/start")
-    public MatchView startMatch(@PathVariable Long id, @Valid @RequestBody StartMatchRequest request) {
-        return matches.start(id, request);
+    public MatchView startMatch(@PathVariable Long id, @Valid @RequestBody StartMatchRequest request,
+            @RequestParam(required = false) Long expected) {
+        return matches.start(id, request, expected);
     }
 
     @PostMapping("/{id}/balls")
@@ -58,8 +66,9 @@ public class MatchController {
     }
 
     @GetMapping("/{id}/commentary")
-    public CommentaryView commentary(@PathVariable Long id, @RequestParam(required = false) Integer innings) {
-        return matches.commentary(id, innings);
+    public CommentaryView commentary(@PathVariable Long id, @RequestParam(required = false) Integer innings,
+                                     @RequestParam(required = false) Integer over) {
+        return matches.commentary(id, innings, over);
     }
 
     @GetMapping(value = "/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -81,6 +90,17 @@ public class MatchController {
             } catch (RuntimeException error) {
                 realtime.closeMatchStream(id, emitter);
                 throw error;
+            }
+            // The database may have advanced between reading the snapshot and loading the replay.
+            if (!missed.isEmpty() && missed.getLast().getSequence() >= snapshot.nextSequence()) {
+                try {
+                    snapshot = matches.findById(id);
+                } catch (RuntimeException error) {
+                    realtime.closeMatchStream(id, emitter);
+                    throw error;
+                }
+                realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
+                return emitter;
             }
             for (BallEvent ball : missed) {
                 String type = snapshot.status() == com.tournament.entity.MatchStatus.COMPLETED ? "match_complete"

@@ -1,0 +1,83 @@
+"""Use only with an empty, disposable database and local Vite and Spring servers."""
+
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = "http://127.0.0.1:5173"
+
+
+def exercise(browser, client, login, teams, width):
+    match = client.post("/api/matches", data={
+        "team1Id": teams[0], "team2Id": teams[1], "oversPerInnings": 2, "venue": "Oval",
+    }).json()
+    path = "/matches/" + str(match["id"])
+    viewport = {"width": width, "height": 390 if width == 844 else 850}
+    scorer = browser.new_page(viewport=viewport, has_touch=width < 1000)
+    spectator = browser.new_page(viewport=viewport)
+    scorer.on("dialog", lambda dialog: dialog.accept())
+    scorer.goto(ROOT + "/scorer/" + str(match["id"]))
+    scorer.get_by_placeholder("Username").fill(login["username"])
+    scorer.get_by_placeholder("Password").fill(login["password"])
+    scorer.locator(".login-panel button").click()
+    scorer.locator(".setup-panel").wait_for()
+
+    def press(name):
+        button = scorer.get_by_role("button", name=name, exact=True)
+        if width < 1000:
+            button.tap()
+        else:
+            button.click()
+
+    client.post("/api" + path + "/toss?expected=1", data={"winnerTeamId": teams[0], "decision": "BAT"})
+    press("Save toss →")
+    expect(scorer.get_by_role("alert")).to_contain_text("changed")
+    if folder := os.getenv("SCREENSHOTS"):
+        scorer.locator(".notice-error").screenshot(path=Path(folder) / f"conflict{width}.png")
+    press("Refresh score")
+    setup = scorer.locator(".setup-fields select")
+    for index, option in [(2, 1), (3, 2), (4, 1)]:
+        setup.nth(index).select_option(index=option)
+    press("Start match →")
+    scorer.locator(".scoring-controls").wait_for()
+    spectator.goto(ROOT + path)
+    score = spectator.locator(".score-main")
+    expect(score).to_contain_text("0/0")
+    press("4")
+    expect(score).to_contain_text("4/0", timeout=8000)
+    press("↶ Undo last ball")
+    expect(score).to_contain_text("0/0", timeout=8000)
+    for page in (scorer, spectator):
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        page.close()
+    print(width, "passed")
+
+
+def run(playwright):
+    if os.getenv("CRICPULSE_DISPOSABLE") != "yes":
+        raise RuntimeError("Use a fresh, disposable local tournament for this check.")
+    login = {"username": os.environ["ADMIN_USERNAME"], "password": os.environ["TEST_ADMIN_PASSWORD"]}
+    public = playwright.request.new_context(base_url=ROOT, fail_on_status_code=True)
+    if public.get("/api/teams").json() or public.get("/api/matches").json():
+        raise RuntimeError("The test tournament must be empty.")
+    token = public.post("/api/auth/login", data=login).json()["token"]
+    public.dispose()
+    client = playwright.request.new_context(base_url=ROOT, fail_on_status_code=True,
+        extra_http_headers={"Authorization": "Bearer " + token})
+    teams = []
+    for name in ("Kings", "Waves"):
+        team = client.post("/api/teams", data={"name": name, "captain": "Anu"}).json()["id"]
+        teams.append(team)
+        players = [{"name": player, "role": "ALL_ROUNDER"} for player in ("Anu", "Raj", "Uma")]
+        client.post(f"/api/teams/{team}/players/batch", data={"players": players})
+    browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+    for width in (320, 390, 768, 844, 1366, 1920):
+        exercise(browser, client, login, teams, width)
+    browser.close()
+    client.dispose()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        run(playwright)

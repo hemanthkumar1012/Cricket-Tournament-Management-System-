@@ -1,6 +1,8 @@
+import useSavedMatches from "../matchday/useSavedMatches";
+import Reschedule from "./Reschedule";
 import { chaseSummary } from "../matchday/chase";
 import { roundName } from "../cup/draw";
-import { fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
+import { simultaneousFixture, fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
 import useTournament from "../matchday/useTournament";
 import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -28,15 +30,37 @@ export default function Fixtures() {
   const [form, setForm] = useState({ team1Id: "", team2Id: "", venue: "", scheduledAt: "", oversPerInnings: 20 });
   const [params, setParams] = useSearchParams();
   const side = params.get("team");
-  const [day, setDay] = useState("");
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("ALL");
+  const competition = params.get("competition") || "";
+  const cups = [...new Set(matches?.map(match => match.cupName).filter(Boolean))];
+  const day = params.get("date") || "";
+  const search = params.get("q") || "";
+  const opponent = params.get("opponent");
+  const { saved } = useSavedMatches();
+  const savedOnly = params.get("saved") === "1";
+  const pending = params.get("pending") === "1";
+  const ground = params.get("ground") || "";
+  const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
+  const days = [...new Set(matches?.map(fixtureDay).filter(Boolean))].sort();
+  const previousDay = days.findLast(date => date < day);
+  const nextDay = days.find(date => date > day);
+  const status = params.get("status");
+  const filter = ["LIVE", "SCHEDULED", "COMPLETED"].includes(status) ? status : "ALL";
+  function changeFilter(key, value) {
+    const next = new URLSearchParams(params);
+    if (key === "team" && (!value || value === opponent)) next.delete("opponent");
+    if (key === "status") next.delete("pending");
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const clash = simultaneousFixture(matches || [], form);
   const schedule = async (event) => {
     event.preventDefault();
+    if (clash) return;
     if (form.team1Id === form.team2Id) { setError("Choose two different teams."); return; }
     setSaving(true); setError(""); setNotice("");
     try {
@@ -55,6 +79,11 @@ export default function Fixtures() {
   const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED", "ABANDONED"].includes(m.status));
   const visible = [...live, ...upcoming, ...results, ...other]
     .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
+    .filter(match => !side || !opponent || [match.team1, match.team2].some(team => String(team.id) === opponent))
+    .filter(match => !competition || (competition === "league" ? !match.cupName : "cup:" + match.cupName === competition))
+    .filter(match => !savedOnly || saved.includes(match.id))
+    .filter(match => !pending || (match.status === "SCHEDULED" && (!match.venue?.trim() || !match.scheduledAt)))
+    .filter(match => !ground || match.venue?.trim() === ground)
     .filter(match => !day || fixtureDay(match) === day)
     .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
   return (
@@ -69,6 +98,10 @@ export default function Fixtures() {
       </div>}
       {isAdmin && <section className="surface-panel">
         <div className="panel-heading"><div><span className="section-kicker">ADMINISTRATION</span><h3>Create a fixture</h3></div><span className="panel-step">02 / SCHEDULE</span></div>
+        {clash && <p className="board-warning" role="status">
+          A team or the ground is already booked for this start time.
+          <Link className="button button-soft" to={"/matches/" + clash.id}>Check fixture #{clash.id}</Link>
+        </p>}
         <form className="fixture-form" onSubmit={schedule}>
           {teams.length < 2 && !refreshing && !failed.includes("teams") && <p>
             Add at least two teams to schedule a match. <Link className="button button-soft" to="/teams">Manage teams</Link>
@@ -77,23 +110,70 @@ export default function Fixtures() {
           <label>Team two<select required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option disabled={String(team.id) === form.team1Id} key={team.id} value={team.id}>{team.name}</option>)}</select></label>
           <label>Venue<input value={form.venue} maxLength="180" onChange={(e) => setForm({ ...form, venue: e.target.value })} placeholder="Ground / venue" /></label>
           <label>Scheduled at<input type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
-          <label>Overs per innings<input type="number" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
-          <button className="button button-dark" disabled={saving || teams.length < 2}>{saving ? "Scheduling…" : "Create fixture"} <span>＋</span></button>
+          <label>Overs per innings<input type="number" required inputMode="numeric" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
+          <button className="button button-dark" disabled={saving || Boolean(clash) || teams.length < 2}>{saving ? "Scheduling…" : "Create fixture"} <span>＋</span></button>
         </form>
       </section>}
 
       <section className="content-section">
         <div className="section-heading"><div><span className="section-kicker">THE MATCH LIST</span><h2>{({ ALL: "All matches", LIVE: "In progress", SCHEDULED: "Upcoming matches", COMPLETED: "Results" })[filter]}</h2></div>
-          <div className="filter-pills fixture-status" role="group" aria-label="Match status">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => setFilter(value)}>{text}</button>)}</div>
+          <div className="filter-pills fixture-status" role="group" aria-label="Match status">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => changeFilter("status", value === "ALL" ? "" : value)}>{text}</button>)}</div>
         </div>
-        <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>setSearch(e.target.value)} />
-        <div className="fixture-date">
-          <label>Match date <input type="date" value={day} onChange={e => setDay(e.target.value)} /></label>
-          {side && <strong>{teams.find(team => String(team.id) === side)?.name || "Team #" + side}</strong>}
-          {(side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
-            setParams({}); setDay(""); setSearch(""); setFilter("ALL");
-          }}>Clear filters</button>}
+        <div className="directory-filters" role="group" aria-label="Fixture filters">
+          <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>changeFilter("q", e.target.value)} />
+          <label>Match date <input type="date" value={day} onChange={e => changeFilter("date", e.target.value)} /></label>
+          <select className="directory-search" aria-label="Fixtures by team" value={side || ""}
+            onChange={event => changeFilter("team", event.target.value)}>
+            <option value="">All teams</option>
+            {teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+          </select>
+          {side && <select className="directory-search" aria-label="Fixtures against" value={opponent || ""}
+            onChange={event => changeFilter("opponent", event.target.value)}>
+            <option value="">All opponents</option>
+            {teams.filter(team => String(team.id) !== side).map(team =>
+              <option key={team.id} value={team.id}>{team.name}</option>)}
+          </select>}
+          {(cups.length > 0 || competition) && <select className="directory-search" aria-label="Fixture competition"
+            value={competition} onChange={event => changeFilter("competition", event.target.value)}>
+            <option value="">All competitions</option>
+            <option value="league">League only</option>
+            {cups.map(name => <option key={name} value={"cup:" + name}>{name}</option>)}
+          </select>}
+          {(ground || grounds.length > 0) && <select className="directory-search" aria-label="Fixtures by ground"
+            value={ground} onChange={event => changeFilter("ground", event.target.value)}>
+            <option value="">All grounds</option>
+            {ground && !grounds.includes(ground) && <option>{ground}</option>}
+            {grounds.map(name => <option key={name}>{name}</option>)}
+          </select>}
+          {isAdmin && <button className="button button-soft" aria-pressed={pending} onClick={() => {
+            const next = new URLSearchParams(params);
+            if (pending) next.delete("pending");
+            else {
+              next.set("pending", "1");
+              next.delete("status");
+            }
+            setParams(next, { replace: true });
+          }}>{pending ? "Show all booking details" : "Missing time or ground"}</button>}
+          <button className="button button-soft" aria-pressed={savedOnly}
+            onClick={() => changeFilter("saved", savedOnly ? "" : "1")}>
+            {savedOnly ? "Include other fixtures" : "Saved matches only"}
+          </button>
+          {(savedOnly || pending || ground || competition || side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
+              setParams({}, { replace: true });
+            }}>Clear filters</button>}
         </div>
+        {day && <div className="fixture-days" role="group" aria-label="Browse match days">
+          <button className="button button-soft" disabled={!previousDay}
+            onClick={() => changeFilter("date", previousDay)}>Previous match day</button>
+          <button className="button button-soft" onClick={() => changeFilter("date", "")}>All dates</button>
+          <button className="button button-soft" disabled={!nextDay}
+            onClick={() => changeFilter("date", nextDay)}>Next match day</button>
+        </div>}
+        {side && opponent && side !== opponent && (
+          <Link className="button button-soft" to={"/stats?" + new URLSearchParams({
+            team: side, opponent, ...(competition && { competition }),
+          })}>Player rankings for this pairing</Link>
+        )}
         {!matches && refreshing && <p role="status">Loading fixtures…</p>}
         {matches && <><p className="fixture-count" role="status">{visible.length} {visible.length === 1 ? "match" : "matches"} shown</p>
         {visible.length ? <div className="fixture-grid">{visible.map((match) => (
@@ -109,8 +189,12 @@ export default function Fixtures() {
             {chaseSummary(match) && <p className="fixture-chase">{chaseSummary(match)}</p>}
             <div className="fixture-card-foot">{match.result || match.venue || "Venue to be confirmed"} <span /></div>
             <div className="fixture-actions"><Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : "Open scorer →"}</Link>}</div>
+            {isAdmin && <Reschedule match={match} matches={matches} onSaved={id => {
+              setNotice(id);
+              refresh();
+            }} />}
           </article>
-        ))}</div> : <div className="empty-panel">There are no matches in this filter.</div>}</>}
+        ))}</div> : <div className="empty-panel">{savedOnly && !saved.length ? "Open a scorecard and select Save match to follow it here." : "There are no matches in this filter."}</div>}</>}
       </section>
     </div>
   );

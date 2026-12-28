@@ -15,11 +15,19 @@ public class ScoringEngine {
 
     public record OverScore(int number, int runs, int wickets, int legalBalls) {}
 
+    public record Partnership(String first, String second, int runs, int balls, boolean broken) {
+        static Partnership from(BallEvent opening, int runs, int balls, boolean broken) {
+            return new Partnership(opening.getStriker().getName(), opening.getNonStriker().getName(),
+                    runs, balls, broken);
+        }
+    }
+
     public record Score(int runs, int wickets, int extras, int legalBalls, boolean completed,
                         double currentRunRate, Double requiredRunRate, Integer runsNeeded,
                         Integer ballsLeft, int partnershipRuns, int partnershipBalls,
                         List<BattingLine> battingCard, List<BowlingLine> bowlingCard,
-                        List<FallOfWicket> fallOfWickets, List<String> lastBalls, Map<ExtraType, Integer> extrasByType, List<OverScore> overScores) {}
+                        List<FallOfWicket> fallOfWickets, List<String> lastBalls, Map<ExtraType, Integer> extrasByType, List<OverScore> overScores,
+                        List<Partnership> partnerships) {}
 
     private static final class Batter {
         final Player player;
@@ -30,7 +38,7 @@ public class ScoringEngine {
 
     private static final class Bowler {
         final Player player;
-        int legalBalls, maidens, conceded, wickets;
+        int legalBalls, maidens, conceded, wickets, dotBalls, wides, noBalls;
         final Map<Integer, int[]> overs = new HashMap<>();
         Bowler(Player player) { this.player = player; }
     }
@@ -50,6 +58,8 @@ public class ScoringEngine {
         int runs = 0, wickets = 0, extras = 0, legalBalls = 0;
         List<OverScore> overScores = new ArrayList<>();
         Map<ExtraType, Integer> extrasByType = new EnumMap<>(ExtraType.class);
+        List<Partnership> partnerships = new ArrayList<>();
+        BallEvent opening = null;
         int partnershipRuns = 0, partnershipBalls = 0;
         Map<Long, Batter> batters = new LinkedHashMap<>();
         Map<Long, Bowler> bowlers = new LinkedHashMap<>();
@@ -79,6 +89,9 @@ public class ScoringEngine {
             if (event.getRunsOffBat() == 6) striker.sixes++;
 
             Bowler bowler = bowlers.computeIfAbsent(event.getBowler().getId(), id -> new Bowler(event.getBowler()));
+            if (legal && total == 0) bowler.dotBalls++;
+            if (event.getExtraType() == ExtraType.WIDE) bowler.wides++;
+            if (event.getExtraType() == ExtraType.NO_BALL) bowler.noBalls++;
             boolean chargedToBowler = event.getExtraType() == ExtraType.NONE
                     || event.getExtraType() == ExtraType.WIDE
                     || event.getExtraType() == ExtraType.NO_BALL;
@@ -101,6 +114,7 @@ public class ScoringEngine {
                 if (event.getDismissalType() != DismissalType.RUN_OUT) bowler.wickets++;
             }
 
+            if (opening == null) opening = event;
             partnershipRuns += total;
             if (legal) partnershipBalls++;
             String label = label(event);
@@ -110,9 +124,15 @@ public class ScoringEngine {
             if (event.isWicket()) {
                 String batterName = event.getPlayerOut() == null ? "Wicket" : event.getPlayerOut().getName();
                 fallOfWickets.add(new FallOfWicket(wickets, runs, overs(legalBalls), batterName));
+                partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, true));
+                opening = null;
                 partnershipRuns = 0;
                 partnershipBalls = 0;
             }
+        }
+
+        if (opening != null) {
+            partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, false));
         }
 
         boolean allOut = wickets >= wicketsLimit;
@@ -142,11 +162,13 @@ public class ScoringEngine {
         List<BowlingLine> bowlingCard = bowlers.values().stream()
                 .map(b -> new BowlingLine(b.player.getId(), b.player.getName(), overs(b.legalBalls),
                         b.maidens, b.conceded, b.wickets,
-                        b.legalBalls == 0 ? 0 : round(b.conceded * 6.0 / b.legalBalls), b.legalBalls))
+                        b.legalBalls == 0 ? 0 : round(b.conceded * 6.0 / b.legalBalls), b.legalBalls,
+                        b.dotBalls, b.wides, b.noBalls))
                 .toList();
 
         return new Score(runs, wickets, extras, legalBalls, completed, crr, rrr, runsNeeded, ballsLeft,
-                partnershipRuns, partnershipBalls, battingCard, bowlingCard, fallOfWickets, List.copyOf(lastBalls), Map.copyOf(extrasByType), List.copyOf(overScores));
+                partnershipRuns, partnershipBalls, battingCard, bowlingCard, fallOfWickets, List.copyOf(lastBalls), Map.copyOf(extrasByType), List.copyOf(overScores),
+                List.copyOf(partnerships));
     }
 
     public static boolean isLegal(ExtraType type) {

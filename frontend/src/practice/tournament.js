@@ -1,3 +1,4 @@
+import { simultaneousFixture } from "../matchday/fixtures";
 import { openingDraw, nextFixture } from "../cup/draw";
 import { startInnings, deliver } from "./score";
 import { standings } from "./standings";
@@ -27,6 +28,24 @@ function addFixture(matches, item) {
 function begin(match, selection) {
   startInnings(match, selection);
   match.openers[match.currentInnings - 1] = { ...selection, offset: match.events.length };
+}
+
+// Derive stands from the full delivery log so older saved matches work after an upgrade.
+function matchView(view) {
+  view.nextSequence ??= view.events.length + 1;
+  for (const innings of view.innings) innings.partnerships = [];
+  const split = view.openers[1]?.offset ?? view.events.length;
+  view.events.forEach((event, index) => {
+    const stands = view.innings[index < split ? 0 : 1].partnerships;
+    if (!stands.length || stands.at(-1).broken) {
+      stands.push({ first: event.striker, second: event.nonStriker, runs: 0, balls: 0, broken: false });
+    }
+    const stand = stands.at(-1);
+    stand.runs += event.runsOffBat + event.extraRuns;
+    if (event.extraType !== "WIDE" && event.extraType !== "NO_BALL") stand.balls++;
+    stand.broken = Boolean(event.wicket);
+  });
+  return view;
 }
 
 function undo(match) {
@@ -154,18 +173,18 @@ export function practiceApi(storage, personal = false) {
     return item;
   }
   function score(id, expected, apply) {
-    return update(id, (match) => {
+    return matchView(update(id, (match, matches) => {
       const sequence = match.nextSequence ?? match.events.length + 1;
       if (expected != null && sequence !== expected)
         throw new Error("The score has changed. Refresh the score before continuing.");
-      apply(match);
+      apply(match, matches);
       match.nextSequence = sequence + 1;
-    });
+    }));
   }
   function update(id, fn) {
     return change((data) => {
       const match = find(data.matches, id);
-      fn(match);
+      fn(match, data.matches);
       match.nextSequence ??= match.events.length + 1;
       return match;
     });
@@ -195,10 +214,12 @@ export function practiceApi(storage, personal = false) {
         for (const item of draw) addFixture(matches, item);
       });
     },
-    async advanceCup({ matchIds, venue, start }) {
+    async advanceCup({ matchIds, venue, start, expected }) {
       change(({ matches }) => {
         const sources = matchIds.map((id) => find(matches, id));
-        const next = addFixture(matches, nextFixture(sources, venue, start));
+        if (expected && sources.some((game, i) => expected[i] !== (game.nextSequence ?? game.events.length + 1)))
+          throw new Error("A qualifying score has changed. Refresh the draw before scheduling.");
+        const next = addFixture(matches, nextFixture(sources, venue, start, matches));
         for (const game of sources) game.advancedTo = next.id;
       });
     },
@@ -213,18 +234,21 @@ export function practiceApi(storage, personal = false) {
     },
     async match(id) {
       const match = find(read().matches, id);
-      return { ...structuredClone(match), nextSequence: match.nextSequence ?? match.events.length + 1 };
+      return matchView(structuredClone(match));
     },
     async standings() {
       const { teams, matches } = read();
       return standings(teams, matches);
     },
-    async commentary(id, innings) {
+    async commentary(id, innings, over) {
       if (innings != null && ![1, 2].includes(innings)) throw new Error("Choose innings 1 or 2.");
-      const {events,openers} = find(read().matches, id);
+      const { events, openers, oversPerInnings } = find(read().matches, id);
+      if (over != null && (!innings || !Number.isInteger(over) || over < 1 || over > oversPerInnings))
+        throw new Error("Choose an innings and an over within the match limit.");
       const split = openers[1]?.offset ?? events.length;
       const selected = innings === 1 ? events.slice(0, split) : innings === 2 ? events.slice(split) : events;
-      return { events: structuredClone(selected.slice(-100).reverse()) };
+      const page = over == null ? selected.slice(-100) : selected.filter(ball => ball.overNumber === over);
+      return { events: structuredClone(page.reverse()) };
     },
     async createTeam(body) {
       return change(({ teams }) => {
@@ -253,6 +277,8 @@ export function practiceApi(storage, personal = false) {
           body.oversPerInnings > 50
         )
           throw new Error("Choose between 1 and 50 overs.");
+        if (simultaneousFixture(matches, { ...body, venue: body.venue || "" }))
+          throw new Error("A team or the ground is already booked for this start time.");
         const match = fixture(
           matches.length + 1,
           structuredClone(find(teams, body.team1Id)),
@@ -265,6 +291,22 @@ export function practiceApi(storage, personal = false) {
         return match;
       });
     },
+    async reschedule(id, body, expected) {
+      return score(id, expected, (match, matches) => {
+        if (match.status !== "SCHEDULED" || match.tossWinner || match.cupName)
+          throw new Error("Only a league fixture awaiting the toss can be rescheduled.");
+        const venue = body.venue.trim();
+        if (!venue || !Number.isFinite(Date.parse(body.scheduledAt)))
+          throw new Error("Enter the ground and start time.");
+        if (venue === match.venue && Date.parse(body.scheduledAt) === Date.parse(match.scheduledAt))
+          throw new Error("Change the ground or the start time.");
+        const booking = { ...body, team1Id: match.team1.id, team2Id: match.team2.id };
+        if (simultaneousFixture(matches.filter(other => other.id !== match.id), booking))
+          throw new Error("A team or the ground is already booked for this start time.");
+        match.venue = venue;
+        match.scheduledAt = body.scheduledAt;
+      });
+    },
     async recordWashout(id, expected) {
       return score(id, expected, match => {
         if (match.cupName || match.status !== "SCHEDULED")
@@ -273,16 +315,16 @@ export function practiceApi(storage, personal = false) {
         match.result = "No result · Match abandoned before play";
       });
     },
-    async saveToss(id, body) {
-      return update(id, (m) => {
+    async saveToss(id, body, expected) {
+      return score(id, expected, (m) => {
         if (m.status !== "SCHEDULED") throw new Error("The match has already started.");
         if (!["BAT", "BOWL"].includes(body.decision)) throw new Error("Choose whether to bat or bowl.");
         m.tossWinner = find([m.team1, m.team2], body.winnerTeamId);
         m.tossDecision = body.decision;
       });
     },
-    async startMatch(id, body) {
-      return update(id, (m) => begin(m, body));
+    async startMatch(id, body, expected) {
+      return score(id, expected, (m) => begin(m, body));
     },
     async recordBall(id, body, expected) {
       return score(id, expected, (m) => deliver(m, { ...body, sequence: m.nextSequence ?? m.events.length + 1 }));

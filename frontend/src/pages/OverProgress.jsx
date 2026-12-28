@@ -1,7 +1,8 @@
 import React from "react";
 
-export default function OverProgress({ innings, overs }) {
+export default function OverProgress({ innings, overs, selectedBowler }) {
   const balls = innings.legalBalls;
+  const wickets = innings.wicketLimit - innings.wickets;
   const remaining = overs * 6 - balls;
   const over = Math.floor(balls / 6) + 1;
   return (
@@ -17,8 +18,13 @@ export default function OverProgress({ innings, overs }) {
       <span>
         {remaining} {remaining === 1 ? "ball" : "balls"} left
       </span>
+      {Number.isInteger(wickets) && wickets > 0 && (
+        <strong>{wickets === 1 ? "Last pair batting" : wickets + " wickets in hand"}</strong>
+      )}
       {balls > 0 && balls % 6 === 0 && !innings.bowlerId && (
-        <strong>Choose another bowler for this over.</strong>
+        <strong>{selectedBowler
+          ? selectedBowler.name + " will bowl over " + over + "."
+          : "Choose a different bowler for this over."}</strong>
       )}
     </div>
   );

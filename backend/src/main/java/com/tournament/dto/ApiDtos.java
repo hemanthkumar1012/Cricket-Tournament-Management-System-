@@ -23,12 +23,18 @@ public final class ApiDtos {
     public record MatchRequest(@NotNull Long team1Id, @NotNull Long team2Id,
                                @Size(max = 180) String venue, LocalDateTime scheduledAt,
                                @NotNull @Min(1) @Max(50) Integer oversPerInnings) {}
+    public record ScheduleRequest(@NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime scheduledAt) {}
     public record CupRequest(@NotBlank @Size(max = 80) String name,
                              @NotNull @Size(min = 4, max = 16) List<@NotNull Long> teamIds,
                              @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start,
                              @Min(1) @Max(50) int overs, @Min(1) @Max(1440) int interval) {}
     public record AdvanceRequest(@NotNull @Size(min = 1, max = 2) List<@NotNull Long> matchIds,
-                                 @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start) {}
+                                 @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start,
+                                 @Size(max = 2) List<@NotNull @Positive Long> expected) {
+        public AdvanceRequest(List<Long> matchIds, String venue, LocalDateTime start) {
+            this(matchIds, venue, start, null);
+        }
+    }
     public record TossRequest(@NotNull Long winnerTeamId, @NotNull TossDecision decision) {}
     public record StartMatchRequest(@NotNull Long strikerId, @NotNull Long nonStrikerId, @NotNull Long bowlerId) {}
 
@@ -41,7 +47,8 @@ public final class ApiDtos {
     public record BattingLine(Long playerId, String player, int runs, int balls, int fours, int sixes,
                               double strikeRate, String howOut, boolean onStrike) {}
     public record BowlingLine(Long playerId, String player, String overs, int maidens, int runs,
-                              int wickets, double economy, int legalBalls) {}
+                              int wickets, double economy, int legalBalls,
+                              int dotBalls, int wides, int noBalls) {}
     public record FallOfWicket(int wicket, int score, String overs, String batter) {}
     public record InningsView(Long id, int number, TeamView battingTeam, TeamView bowlingTeam,
                               int runs, int wickets, String overs, int legalBalls, int extras,
@@ -52,7 +59,9 @@ public final class ApiDtos {
                               Long strikerId, String striker, Long nonStrikerId, String nonStriker,
                               Long bowlerId, String bowler, boolean completed, Integer target, Long previousBowler,
                               java.util.Map<ExtraType, Integer> extrasByType,
-                              List<com.tournament.scoring.ScoringEngine.OverScore> overScores) {}
+                              List<com.tournament.scoring.ScoringEngine.OverScore> overScores,
+                              List<com.tournament.scoring.ScoringEngine.Partnership> partnerships,
+                              int wicketLimit) {}
     public record BallView(long sequence, int overNumber, int ballInOver, String striker,
                            String nonStriker, String bowler, int runsOffBat, ExtraType extraType,
                            int extraRuns, boolean wicket, DismissalType dismissalType,
@@ -64,5 +73,6 @@ public final class ApiDtos {
                             Integer cupAttempt, Long advancedTo, long nextSequence) {}
     public record CommentaryView(List<BallView> events) {}
     public record StandingsRow(Long teamId, String team, int played, int won, int lost,
-                               int tiedNoResult, int points, double netRunRate) {}
+                               int tiedNoResult, int points, double netRunRate,
+                               long scored, long faced, long conceded, long bowled) {}
 }

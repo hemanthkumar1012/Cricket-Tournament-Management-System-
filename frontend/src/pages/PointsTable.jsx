@@ -1,3 +1,4 @@
+import { formatOvers } from "../lib/scoreFormat";
 import { Link } from "react-router-dom";
 import { source } from "../lib/source";
 import React, { useEffect, useState } from "react";
@@ -90,7 +91,11 @@ export default function PointsTable() {
     };
   }, [attempt]);
 
+  const [playedOnly, setPlayedOnly] = useState(false);
+  const [inspect, setInspect] = useState("");
+  const selected = rows.find(row => String(row.teamId) === inspect);
   const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
+    .filter(row => !playedOnly || row.played > 0)
     .filter(row => row.team.toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <div className="page-stack league-points">
@@ -120,7 +125,11 @@ export default function PointsTable() {
         </div>
         <input type="search" className="directory-search" aria-label="Find a team in the table"
           placeholder="Find a team" value={query} onChange={e => setQuery(e.target.value)} />
-        {!!rows.length && !visible.length && <p role="status">No team matches your search.</p>}
+        <label className="played-filter">
+          <input type="checkbox" checked={playedOnly} onChange={event => setPlayedOnly(event.target.checked)} />
+          Only teams with a result
+        </label>
+        {!!rows.length && !visible.length && <p role="status">No teams match these filters.</p>}
         <ol className="mobile-points">
           {visible.map(row => (
             <li key={row.teamId}>
@@ -135,7 +144,7 @@ export default function PointsTable() {
             </li>
           ))}
         </ol>
-        {rows.length ? (
+        {visible.length ? (
           <div className="table-scroll" role="region" aria-label="League points" tabIndex={0}>
             <table className="standings-table">
               <thead>
@@ -174,12 +183,26 @@ export default function PointsTable() {
               </tbody>
             </table>
           </div>
-        ) : (
+        ) : !rows.length && (
           <div className="empty-panel">
             {loaded ? "Register teams to see the league table." : error ? "Standings unavailable." : "Loading standings…"}
           </div>
         )}
       </section>
+      {rows.some(row => row.faced != null) && <section className="rate-check">
+        <label>Check a team’s net run rate
+          <select value={inspect} onChange={event => setInspect(event.target.value)}>
+            <option value="">Select a team</option>
+            {rows.map(row => <option key={row.teamId} value={row.teamId}>{row.team}</option>)}
+          </select>
+        </label>
+        {selected && <div role="status">
+          <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs</p>
+          <p>Conceded {selected.conceded} in {formatOvers(selected.bowled)} overs</p>
+          <strong>Net run rate {Number(selected.netRunRate).toFixed(3)}</strong>
+          <p>Overs include the full quota for all-out innings.</p>
+        </div>}
+      </section>}
       <details className="league-guide">
         <summary>How is net run rate calculated?</summary>
         <p>Subtract the runs conceded per over from the runs scored per over across all qualifying innings.

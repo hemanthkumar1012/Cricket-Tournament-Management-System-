@@ -12,10 +12,10 @@ export DATABASE_URL=jdbc:postgresql://127.0.0.1:55432/postgres
 export DATABASE_USERNAME=tester
 export CRICPULSE_TEST_PG_PORT=55432
 export CRICPULSE_TEST_PG_PASSWORD="$DATABASE_PASSWORD"
-mvn -f backend/pom.xml -Dtest=PostgresMigrationTest test
+mvn -f backend/pom.xml -Dtest=PostgresMigrationTest,PostgresCupTest test
 ```
 
-The test creates a fresh schema each time. Use a disposable instance and retire it after testing. For the app, use the existing admin and JWT settings and launch Spring Boot with the postgres profile. Sample data stays off. For a confirmed Supabase development project use its direct or session JDBC endpoint with certificate verification and a trusted CA. Do not use the transaction pool for migrations.
+Each test creates its own schema. The cup test starts Spring with the PostgreSQL profile, checks Hibernate mappings and verifies that a clash in the second fixture rolls back the whole draw. Use a disposable instance and retire it after testing. For the app, use the existing admin and JWT settings and launch Spring Boot with the postgres profile. Sample data stays off. For a confirmed Supabase development project use its direct or session JDBC endpoint with certificate verification and a trusted CA. Do not use the transaction pool for migrations.
 
 ## Checks and rollback
 
@@ -49,3 +49,15 @@ For a small development database, start with one idle connection and a maximum o
 On an isolated service, set DATABASE_URL to the external JDBC address and supply DATABASE_USERNAME and DATABASE_PASSWORD through the service environment. Only select the postgres profile for a verified PostgreSQL development project. Keep JWT_SECRET and ADMIN_PASSWORD_HASH in the secret store and set CORS_ORIGINS to the exact frontend origin.
 
 Check that GET /api/ready returns HTTP 204 from the API host before opening the frontend. HTML from the frontend host is not a database readiness response. A refused database connection requires checking the database endpoint and network access before changing the service plan.
+
+### Checking deliveries after import
+
+V11 indexes dated fixtures for booking checks. Rehearse index creation on the isolated database and measure the time before planning a cutover.
+
+V5 to V10 and V12 check new rows and updates without scanning historical rows. Run the read-only verification script on the isolated copy before validating any existing data. Review flagged bowling changes against the scorebook. If an injury required a replacement during an over, record the exception before importing that match. Check the match status and next event number before replaying any deliveries. Check missing cup positions and replay numbers against the draw. Slots 1 to 15 cover the final through the round of 16. If the check fails, stop the rehearsal, keep MySQL active and rebuild the isolated copy from the corrected export. Investigate deliveries recorded after a chase was won, the last wicket fell or the over limit was reached. A wide can win a match without increasing the legal ball count. For older innings without a saved wicket limit, check the original scorebook as well.
+
+If a check fails, retain the query results locally for reconciliation and repeat the rehearsal in a fresh database. Leave the MySQL source and its Flyway history unchanged.
+
+### Connection failures
+
+The Render blueprint allows two extra Flyway connection attempts and a five-second pool wait. These settings help with brief interruptions. Persistent connection refusals require checking the selected database host, port and network access. Never print the JDBC URL or credentials in logs. A successful readiness response now checks access to the match schema without reading a fixture.

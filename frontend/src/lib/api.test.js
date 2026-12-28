@@ -58,3 +58,33 @@ it("does not present sample scores when the homepage receives HTML from the API"
     vi.unstubAllGlobals();
   }
 });
+
+it("sends the version shown to the scorer when saving the toss and starting play", async () => {
+  const fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response("{}")));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    await api.saveToss(8, { decision: "BAT", winnerTeamId: 1 }, 4);
+    await api.startMatch(8, { strikerId: 1, nonStrikerId: 2, bowlerId: 3 }, 5);
+    expect(fetch.mock.calls[0][0]).toContain("/8/toss?expected=4");
+    expect(fetch.mock.calls[1][0]).toContain("/8/start?expected=5");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("does not repeat a delivery when the server fails to acknowledge it", async () => {
+  vi.useFakeTimers();
+  const fetch = vi.fn((_, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(new Error("aborted")));
+  }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const failed = expect(api.recordBall(4, {}, 3)).rejects.toMatchObject({ status: 408 });
+    await vi.advanceTimersByTimeAsync(20000);
+    await failed;
+    expect(fetch).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});

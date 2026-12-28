@@ -143,6 +143,9 @@ export function deliver(match, ball) {
       player: bowler.name,
       legalBalls: 0,
       maidens: 0,
+      dotBalls: 0,
+      wides: 0,
+      noBalls: 0,
       runs: 0,
       wickets: 0,
     };
@@ -187,6 +190,11 @@ export function deliver(match, ball) {
   striker.sixes += Number(runsOffBat === 6);
   striker.strikeRate = striker.balls ? (striker.runs * 100) / striker.balls : 0;
   line.legalBalls += Number(legal);
+  if (line.dotBalls != null) {
+    line.dotBalls += Number(legal && total === 0);
+    line.wides += Number(extraType === "WIDE");
+    line.noBalls += Number(extraType === "NO_BALL");
+  }
   line.overs = formatOvers(line.legalBalls);
   line.runs += charged;
   line.economy = rate(line.runs, line.legalBalls);

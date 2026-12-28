@@ -54,3 +54,41 @@ it("includes wicketless bowlers in maiden rankings", () => {
   }] }];
   expect(rankings(games, "maidens")[0]).toMatchObject({ value: 1, rate: "2.00" });
 });
+
+it("counts the runs from fours and sixes without counting extras", () => {
+  const innings = { battingTeam: { id: 1 }, battingCard: [
+    { playerId: 1, player: "Asha", runs: 23, balls: 8, fours: 2, sixes: 2 },
+  ] };
+  expect(rankings([{ status: "LIVE", innings: [innings] }], "boundaryRuns")[0].value).toBe(20);
+});
+
+it("ranks the best single innings separately from total wickets", () => {
+  const games = [2, 3].map((wickets, id) => ({ id, status: "COMPLETED", innings: [{
+    bowlingTeam: { id: 1 }, bowlingCard: [{ playerId: 1, player: "Dev", wickets, runs: 18, legalBalls: 12 }],
+  }] }));
+  expect(rankings(games, "bestWickets")[0].value).toBe(3);
+  expect(rankings(games, "wickets")[0].value).toBe(5);
+});
+
+it("filters by the opposing side even when the player bowls", () => {
+  const { matches } = sampleTournament();
+  const { battingTeam, bowlingTeam } = matches[0].innings[0];
+  const rows = rankings(matches, "runs", String(battingTeam.id), String(bowlingTeam.id));
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.flatMap(row => row.appearances).every(a => a.opponent.id === bowlingTeam.id)).toBe(true);
+  expect(rankings(matches, "runs", String(battingTeam.id), String(battingTeam.id))).toEqual([]);
+});
+
+it("keeps older bowling cards without dot counts out of the dot ball ranking", () => {
+  const game = dotBalls => ({ status: "LIVE", innings: [{ bowlingTeam: { id: 2 },
+    bowlingCard: [{ playerId: 4, player: "Sai", dotBalls, legalBalls: 6, runs: 4 }] }] });
+  const [row] = rankings([game(undefined), game(4), game(3)], "dotBalls");
+  expect(row).toMatchObject({ value: 7, rate: "4.00", balls: 12 });
+});
+
+it("distinguishes the number of boundaries from runs scored in boundaries", () => {
+  const matches = [{ status: "COMPLETED", innings: [{ battingTeam: { id: 3 },
+    battingCard: [{ playerId: 4, player: "Anu", balls: 6, runs: 14, fours: 2, sixes: 1 }] }] }];
+  expect(rankings(matches, "boundaries")[0].value).toBe(3);
+  expect(rankings(matches, "boundaryRuns")[0].value).toBe(14);
+});
