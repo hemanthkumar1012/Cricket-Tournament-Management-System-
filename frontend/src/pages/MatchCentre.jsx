@@ -29,6 +29,7 @@ function MatchView({ id, isAdmin }) {
   const { saved, toggle, temporary } = useSavedMatches();
   const [reload, setReload] = useState(0);
   const [match, setMatch] = useState(null);
+  const [wicketOnly, setWicketOnly] = useState(false);
   const [bestOnly, setBestOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [review, setReview] = useState(null);
@@ -159,7 +160,7 @@ function MatchView({ id, isAdmin }) {
 
   useEffect(() => { setCommentary([]); }, [over]);
 
-  useEffect(() => { setQuery(""); setFilter("All"); setCommentary([]); }, [id, current?.number]);
+  useEffect(() => { setQuery(""); setFilter("All"); setWicketOnly(false); setBestOnly(false); setCommentary([]); }, [id, current?.number]);
 
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error" role="alert">{error}
@@ -258,13 +259,21 @@ function MatchView({ id, isAdmin }) {
         <summary>Runs per over · Innings {current.number}</summary>
         {recent.count > 1 && <p>Last {recent.count} overs including the current over · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
         <p>Most runs in an over · {bestOver} (including extras)</p>
-        <button className="chart-mode" aria-pressed={bestOnly} onClick={() => setBestOnly(value => !value)}>
+        <button className="chart-mode" aria-pressed={bestOnly} onClick={() => { setBestOnly(value => !value); setWicketOnly(false); }}>
           Highest scoring overs only
         </button>
+        {current.wickets > 0 && <button className="chart-mode" aria-pressed={wicketOnly}
+          onClick={() => { setWicketOnly(value => !value); setBestOnly(false); }}>
+          Wicket overs only
+        </button>}
         <button className="chart-mode" aria-pressed={cumulative} onClick={() => setCumulative(!cumulative)}>
           Cumulative score
         </button>
-        <ol tabIndex={0} aria-label="Over scores">{chart.filter((_, index) => !bestOnly || current.overScores[index].runs === bestOver).map(over => <li key={over.number}>
+        <ol tabIndex={0} aria-label="Over scores">{chart.filter((_, index) => {
+          const item = current.overScores[index];
+          if (wicketOnly && current.wickets > 0) return item.wickets > 0;
+          return !bestOnly || item.runs === bestOver;
+        }).map(over => <li key={over.number}>
           <button aria-pressed={String(over.number) === String(reviewed?.number)} aria-label={"Review over " + over.number} onClick={() => {
             setQuery("");
             setFilter("All");
