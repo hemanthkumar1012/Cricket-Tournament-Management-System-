@@ -1,5 +1,5 @@
 import { formatOvers } from "../lib/scoreFormat";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { source } from "../lib/source";
 import React, { useEffect, useState } from "react";
 import "./league.css";
@@ -21,7 +21,16 @@ function RecentForm({ team, form }) {
 }
 
 export default function PointsTable() {
-  const [query, setQuery] = useState("");
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") || "";
+  const playedOnly = params.get("played") === "1";
+  const inspect = params.get("side") || "";
+  function filter(key, value) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
   const [rows, setRows] = useState([]);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -117,8 +126,6 @@ export default function PointsTable() {
     };
   }, [attempt]);
 
-  const [playedOnly, setPlayedOnly] = useState(false);
-  const [inspect, setInspect] = useState("");
   const selected = rows.find(row => String(row.teamId) === inspect);
   const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
     .filter(row => !playedOnly || row.played > 0)
@@ -150,9 +157,9 @@ export default function PointsTable() {
           <span className="panel-step">{rows.length} SIDES</span>
         </div>
         <input type="search" className="directory-search" aria-label="Find a team in the table"
-          placeholder="Find a team" value={query} onChange={e => setQuery(e.target.value)} />
+          placeholder="Find a team" value={query} onChange={e => filter("q", e.target.value)} />
         <label className="played-filter">
-          <input type="checkbox" checked={playedOnly} onChange={event => setPlayedOnly(event.target.checked)} />
+          <input type="checkbox" checked={playedOnly} onChange={event => filter("played", event.target.checked ? "1" : "")} />
           Only teams with a result
         </label>
         {!!rows.length && !visible.length && <p role="status">No teams match these filters.</p>}
@@ -217,7 +224,7 @@ export default function PointsTable() {
       </section>
       {rows.some(row => row.faced != null) && <section className="rate-check">
         <label>Check a team’s form and net run rate
-          <select value={inspect} onChange={event => setInspect(event.target.value)}>
+          <select value={inspect} onChange={event => filter("side", event.target.value)}>
             <option value="">Select a team</option>
             {rows.map(row => <option key={row.teamId} value={row.teamId}>{row.team}</option>)}
           </select>
