@@ -169,6 +169,11 @@ SELECT id FROM cricpulse.players WHERE btrim(name) = ''
 
 SELECT id FROM cricpulse.teams WHERE btrim(team_name) = '' OR btrim(captain) = '';
 
+-- Check the batting order against the toss.
+SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON i.match_id = m.id
+WHERE i.innings_number = 1 AND m.toss_winner_id IS NOT NULL
+  AND (i.batting_team_id = m.toss_winner_id) <> (m.toss_decision = 'BAT');
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at

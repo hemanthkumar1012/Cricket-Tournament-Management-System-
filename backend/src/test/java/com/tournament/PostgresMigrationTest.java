@@ -13,6 +13,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "CRICPULSE_TEST_PG_PORT", matches = "[0-9]{1,5}")
 class PostgresMigrationTest {
+    private void checkAudit(java.sql.Statement sql, String audit, String heading, String change) throws Exception {
+        int start = audit.indexOf("-- " + heading);
+        assertTrue(start >= 0);
+        String query = audit.substring(start, audit.indexOf(';', start));
+        var savepoint = sql.getConnection().setSavepoint();
+        try {
+            sql.execute(change);
+            try (var violations = sql.executeQuery(query)) {
+                assertTrue(violations.next(), heading);
+            }
+        } finally {
+            sql.getConnection().rollback(savepoint);
+        }
+    }
+
     @Test
     void migratesAnEmptyLocalSchemaOnlyOnce() throws Exception {
         String url = "jdbc:postgresql://127.0.0.1:" + System.getenv("CRICPULSE_TEST_PG_PORT") + "/postgres";
@@ -116,6 +131,8 @@ class PostgresMigrationTest {
             sql.execute("UPDATE matches SET next_sequence = 2 WHERE id = 1");
             sql.execute("UPDATE matches SET cup_attempt = 2 WHERE cup_attempt = 3");
             connection.setAutoCommit(false);
+            checkAudit(sql, audit, "Check the batting order against the toss.",
+                    "UPDATE matches SET toss_winner_id = 2, toss_decision = 'BAT' WHERE id = 1");
             String departures = audit.substring(audit.indexOf("WITH departures AS"));
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");
