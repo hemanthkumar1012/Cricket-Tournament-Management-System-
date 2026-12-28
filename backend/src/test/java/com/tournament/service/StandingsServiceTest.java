@@ -66,6 +66,8 @@ class StandingsServiceTest {
         assertEquals(2, rows.get(0).points());
         assertEquals("First XI", rows.get(0).team());
         assertEquals(-1.767, rows.get(0).netRunRate());
+        assertEquals("W", rows.getFirst().form().getFirst().outcome());
+        assertEquals("L", rows.getLast().form().getFirst().outcome());
         assertEquals(154, rows.getFirst().scored());
         assertEquals(120, rows.getFirst().faced());
         assertEquals(142, rows.getFirst().conceded());

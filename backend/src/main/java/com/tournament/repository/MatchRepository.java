@@ -10,7 +10,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface MatchRepository extends JpaRepository<Match, Long> {
     @Query("select m from Match m where m.cupName is null and m.status in "
-            + "(com.tournament.entity.MatchStatus.COMPLETED, com.tournament.entity.MatchStatus.ABANDONED)")
+            + "(com.tournament.entity.MatchStatus.COMPLETED, com.tournament.entity.MatchStatus.ABANDONED) "
+            + "order by m.scheduledAt desc nulls last, m.id desc")
     java.util.List<Match> leagueResults();
 
     boolean existsByCupNameIgnoreCase(String cupName);
