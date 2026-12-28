@@ -16,7 +16,13 @@ public class TeamService {
     private final TeamRepository teams;
     private final PlayerRepository players;
 
-    public TeamService(TeamRepository teams, PlayerRepository players) {
+    private final org.springframework.context.ApplicationEventPublisher events;
+
+    public record TeamRegistered(Long id) {}
+
+    public TeamService(TeamRepository teams, PlayerRepository players,
+                       org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.teams = teams;
         this.players = players;
     }
@@ -27,6 +33,7 @@ public class TeamService {
             throw new IllegalStateException("A team with that name already exists");
         }
         Team team = teams.save(new Team(request.name().trim(), clean(request.shortName()), request.captain().trim()));
+        events.publishEvent(new TeamRegistered(team.getId()));
         return view(team);
     }
 

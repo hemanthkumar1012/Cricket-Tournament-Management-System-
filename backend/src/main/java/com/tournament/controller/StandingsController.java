@@ -19,6 +19,11 @@ public class StandingsController {
         this.realtime = realtime;
     }
 
+    @org.springframework.transaction.event.TransactionalEventListener
+    public void teamRegistered(com.tournament.service.TeamService.TeamRegistered event) {
+        realtime.publishStandings(standings::calculate);
+    }
+
     @GetMapping
     public List<StandingsRow> getStandings() { return standings.calculate(); }
 

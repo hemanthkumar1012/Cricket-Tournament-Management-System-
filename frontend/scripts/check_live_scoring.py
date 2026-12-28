@@ -65,13 +65,18 @@ def run(playwright):
     public.dispose()
     client = playwright.request.new_context(base_url=ROOT, fail_on_status_code=True,
         extra_http_headers={"Authorization": "Bearer " + token})
+    browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+    table = browser.new_page(viewport={"width": 320, "height": 720})
+    table.goto(ROOT + "/standings")
+    expect(table.locator(".connection-pill")).to_contain_text("Live")
     teams = []
     for name in ("Kings", "Waves"):
         team = client.post("/api/teams", data={"name": name, "captain": "Anu"}).json()["id"]
+        expect(table.locator(".mobile-points")).to_contain_text(name, timeout=8000)
         teams.append(team)
         players = [{"name": player, "role": "ALL_ROUNDER"} for player in ("Anu", "Raj", "Uma")]
         client.post(f"/api/teams/{team}/players/batch", data={"players": players})
-    browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+    table.close()
     for width in (320, 390, 768, 844, 1366, 1920):
         exercise(browser, client, login, teams, width)
     browser.close()
