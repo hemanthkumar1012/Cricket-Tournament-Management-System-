@@ -321,6 +321,19 @@ function ScoringSession({ id, isAdmin }) {
         <div className="delivery-summary" aria-live="polite">
           <OverProgress innings={current} overs={match.oversPerInnings} selectedBowler={selectedBowler} />
           {chaseSummary(match) && <strong>{chaseSummary(match)}</strong>}
+          <div className="batting-pair">
+            {[strikerId, nonStrikerId].map((id, index) => {
+              const player = battingPlayers.find(item => String(item.id) === String(id));
+              if (!player) return null;
+              const line = current.battingCard.find(item => item.playerId === player.id);
+              return (
+                <div key={player.id}>
+                  <small>{index === 0 ? "On strike" : "Non-striker"}</small>
+                  <strong>{player.name} · {line?.runs || 0} ({line?.balls || 0})</strong>
+                </div>
+              );
+            })}
+          </div>
           <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}</span>
           {!!current.overScores?.length && <strong>
             {current.overScores.at(-1).legalBalls === 6 ? "Last over" : "This over"} · {current.overScores.at(-1).runs} runs · {current.overScores.at(-1).wickets} wickets
