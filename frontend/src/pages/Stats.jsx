@@ -24,11 +24,11 @@ export default function Stats() {
   const [finalOnly, setFinalOnly] = useState(params.get("completed") === "1");
   const [competition, setCompetition] = useState(params.get("competition") || "");
   const cups = [...new Set(matches?.map((match) => match.cupName).filter(Boolean))];
-  const games = (matches || []).filter(match => !finalOnly || match.status === "COMPLETED").filter(
+  const games = React.useMemo(() => (matches || []).filter(match => !finalOnly || match.status === "COMPLETED").filter(
     (match) =>
       !competition ||
       (competition === "league" ? !match.cupName : match.cupName === competition.slice(4)),
-  );
+  ), [matches, finalOnly, competition]);
   const teams = new Map();
   for (const match of games) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
@@ -45,7 +45,8 @@ export default function Stats() {
     if (query) next.set("q", query);
     if (params.toString() !== next.toString()) setParams(next, { replace: true });
   }, [metric, team, opponent, competition, finalOnly, query, params, setParams]);
-  const leaders = rankings(games, metric, team, opponent);
+  const leaders = React.useMemo(() => rankings(games, metric, team, opponent),
+    [games, metric, team, opponent]);
   const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = rows.length > 0;
   useEffect(() => {
