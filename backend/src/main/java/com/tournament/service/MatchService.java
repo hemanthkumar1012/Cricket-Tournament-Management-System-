@@ -285,7 +285,7 @@ public class MatchService {
         MatchView response = view(match);
         long sequence = event.getSequence();
         String publishedType = eventType;
-        boolean standingsChanged = matchComplete;
+        boolean standingsChanged = matchComplete && match.getCupName() == null;
         afterCommit(() -> {
             realtime.publishMatch(matchId, publishedType, sequence, response);
             if (standingsChanged) realtime.publishStandings(standings::calculate);
@@ -353,7 +353,8 @@ public class MatchService {
         long undoSequence = match.getNextSequence();
         match.setNextSequence(undoSequence + 1);
         MatchView response = view(match);
-        boolean standingsChanged = wasCompleted || match.getStatus() == MatchStatus.COMPLETED;
+        boolean standingsChanged = match.getCupName() == null
+                && (wasCompleted || match.getStatus() == MatchStatus.COMPLETED);
         afterCommit(() -> {
             realtime.publishMatch(matchId, "undo", undoSequence, response);
             if (standingsChanged) realtime.publishStandings(standings::calculate);
