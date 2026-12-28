@@ -345,6 +345,13 @@ function ScoringSession({ id, isAdmin }) {
           {current.previousBowler && !current.bowlerId && <span>
             Previous over · {current.bowlingTeam.players.find(player => player.id === current.previousBowler)?.name}
           </span>}
+          {current.extras > 0 && <details className="scorer-extras">
+            <summary>Extras · {current.extras}</summary>
+            {current.extrasByType ? (
+              <p>Wides {current.extrasByType.WIDE || 0} · No-balls {current.extrasByType.NO_BALL || 0}
+                {" · Byes "}{current.extrasByType.BYE || 0} · Leg byes {current.extrasByType.LEG_BYE || 0}</p>
+            ) : <p>The split is unavailable for this innings.</p>}
+          </details>}
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
