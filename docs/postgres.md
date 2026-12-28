@@ -57,3 +57,5 @@ If a check fails, retain the query results locally for reconciliation and repeat
 The Render blueprint allows two extra Flyway connection attempts and a five-second pool wait. These settings help with brief interruptions. Persistent connection refusals require checking the selected database host, port and network access. Never print the JDBC URL or credentials in logs. A successful readiness response now checks access to the match schema without reading a fixture.
 
 V13 indexes league results by fixture time and match number. On an isolated copy, compare the order of fixtures with identical start times and confirm that undated matches follow dated matches.
+
+V14 checks player names and roles on new writes. Resolve any blank names or unsupported roles against the team sheet before validating historical rows. Keep MySQL active if any check fails.

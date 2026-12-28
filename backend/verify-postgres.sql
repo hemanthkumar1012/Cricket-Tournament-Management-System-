@@ -164,6 +164,9 @@ WITH overs AS (
 )
 SELECT innings_id, over_number FROM pairs WHERE bowlers > 1 OR bowler = previous;
 
+SELECT id FROM cricpulse.players WHERE btrim(name) = ''
+   OR player_role NOT IN ('BATTER', 'BOWLER', 'ALL_ROUNDER', 'WICKET_KEEPER');
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
