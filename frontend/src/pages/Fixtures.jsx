@@ -34,7 +34,7 @@ export default function Fixtures() {
   const cups = [...new Set(matches?.map(match => match.cupName).filter(Boolean))];
   const day = params.get("date") || "";
   const search = params.get("q") || "";
-  const opponent = params.get("opponent");
+  const opponent = side && params.get("opponent") !== side ? params.get("opponent") : null;
   const format = params.get("overs") || "";
   const formats = [...new Set(matches?.map(match => match.oversPerInnings))].sort((a, b) => a - b);
   const { saved, toggle, temporary } = useSavedMatches();
@@ -183,6 +183,12 @@ export default function Fixtures() {
           <button className="button button-soft" disabled={!nextDay}
             onClick={() => changeFilter("date", nextDay)}>Next match day</button>
         </div>}
+        {record && <button className="button button-soft" onClick={() => {
+          const next = new URLSearchParams(params);
+          next.set("team", opponent);
+          next.set("opponent", side);
+          setParams(next, { replace: true });
+        }}>Swap teams</button>}
         {record && visible.length > 0 && (
           <p className="pair-record">
             <strong>{teams.find(team => String(team.id) === side)?.name} in these fixtures</strong>
