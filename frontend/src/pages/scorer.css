@@ -126,3 +126,5 @@ dialog.wicket-modal:not([open]) { display: none; }
 }
 .quick-extras button[aria-pressed="true"] { background: #093b31; color: white; }
 @media (max-width: 600px) { .quick-extras span { width: 100%; } }
+
+.note-review { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; }

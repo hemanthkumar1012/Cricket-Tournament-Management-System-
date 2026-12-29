@@ -422,6 +422,12 @@ function ScoringSession({ id, isAdmin }) {
             <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 5, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
             <label>Commentary (optional)<input disabled={saving} maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" /></label>
           </div>
+          {commentary && <div className="note-review">
+            <span role="status">{240 - commentary.length} characters left</span>
+            <button className="button button-soft" type="button" disabled={saving} onClick={() => setCommentary("")}>
+              Clear note
+            </button>
+          </div>}
           <div className="scoring-footer"><button className="button button-soft" disabled={saving || stale || !lastInnings} onClick={undo}>↶ Undo last ball</button><span>{saving ? "Saving delivery…" : activeBowler ? "Current bowler · " + activeBowler : "Select the next over’s bowler above"}</span></div>
         </div>
         </fieldset>
