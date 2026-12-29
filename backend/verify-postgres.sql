@@ -207,6 +207,11 @@ WITH bookings AS (
 SELECT scheduled_at, team_id, count(*) FROM bookings
 GROUP BY scheduled_at, team_id HAVING count(*) > 1;
 
+-- Check that dismissed players have left the crease.
+SELECT DISTINCT i.id FROM cricpulse.innings i
+JOIN cricpulse.ball_events b ON b.innings_id = i.id
+WHERE b.is_wicket AND b.player_out_id IN (i.current_striker_id, i.current_non_striker_id);
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at

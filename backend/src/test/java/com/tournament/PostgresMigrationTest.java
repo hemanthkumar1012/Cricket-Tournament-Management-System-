@@ -131,6 +131,7 @@ class PostgresMigrationTest {
                     sql.execute("UPDATE ball_events SET dismissal_type = 'BOWLED'")).getSQLState());
 
             sql.execute("UPDATE innings SET runs = 5, extras = 1, wickets = 1 WHERE id = 1");
+            sql.execute("UPDATE innings SET current_non_striker_id = NULL WHERE id = 1");
             sql.execute("UPDATE matches SET next_sequence = 2 WHERE id = 1");
             sql.execute("UPDATE matches SET cup_attempt = 2 WHERE cup_attempt = 3");
             connection.setAutoCommit(false);
@@ -146,6 +147,8 @@ class PostgresMigrationTest {
                     "UPDATE matches SET scheduled_at = timestamp '2028-01-01', venue = 'Oval'");
             checkAudit(sql, audit, "Check both team columns for overlapping start times.",
                     "UPDATE matches SET scheduled_at = timestamp '2028-01-01'");
+            checkAudit(sql, audit, "Check that dismissed players have left the crease.",
+                    "UPDATE innings SET current_striker_id = 2, current_non_striker_id = NULL WHERE id = 1");
             String departures = audit.substring(audit.indexOf("WITH departures AS"));
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");
