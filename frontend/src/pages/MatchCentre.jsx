@@ -39,6 +39,8 @@ function MatchView({ id, isAdmin }) {
   const [review, setReview] = useState(null);
   const [cumulative, setCumulative] = useState(false);
   const [filter, setFilter] = useState("All");
+  const [pages, setPages] = useState([]);
+  const [hasMore, setHasMore] = useState(false);
   const [commentary, setCommentary] = useState([]);
   const [feedLoading, setFeedLoading] = useState(false);
   const [feedError, setFeedError] = useState(false);
@@ -156,14 +158,19 @@ function MatchView({ id, isAdmin }) {
     let active = true;
     setFeedLoading(true);
     setFeedError(false);
-    api.commentary(id, current.number, over ? Number(over) : undefined)
-      .then(feed => { if (active) setCommentary(feed.events); })
+    api.commentary(id, current.number, over ? Number(over) : undefined, pages.at(-1))
+      .then(feed => {
+        if (!active) return;
+        setCommentary(feed.events);
+        setHasMore(Boolean(feed.hasMore));
+      })
       .catch(() => { if (active) setFeedError(true); })
       .finally(() => { if (active) setFeedLoading(false); });
     return () => { active = false; };
-  }, [id, current?.number, match?.nextSequence, retry, over]);
+  }, [id, current?.number, match?.nextSequence, retry, over, pages]);
 
-  useEffect(() => { setCommentary([]); }, [over]);
+  useEffect(() => { setPages([]); }, [current?.number, over]);
+  useEffect(() => { setCommentary([]); setHasMore(false); }, [over, pages]);
 
   useEffect(() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); setWicketOnly(false); setBestOnly(false); setCommentary([]); }, [id, current?.number]);
 
@@ -372,7 +379,17 @@ function MatchView({ id, isAdmin }) {
                 {" · Extras "}{highlights.reduce((sum, ball) => sum + (ball.extraRuns || 0), 0)}
               </small>
             )}
-            <small role="status">Showing {highlights.length} of {!over && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
+            {!over && (hasMore || pages.length > 0) && <div className="over-review">
+              <strong>Delivery history · Page {pages.length + 1}</strong>
+              <button disabled={feedLoading || !hasMore} onClick={() => setPages([...pages, commentary.at(-1).sequence])}>
+                Earlier deliveries
+              </button>
+              <button disabled={feedLoading || !pages.length} onClick={() => setPages(pages.slice(0, -1))}>
+                Newer deliveries
+              </button>
+              {pages.length > 1 && <button onClick={() => setPages([])}>Latest deliveries</button>}
+            </div>}
+            <small role="status">Showing {highlights.length} of {!over && !pages.length && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
           </div>}
           <div id="delivery-feed" className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
             {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (!oldestFirst && index === 0 ? "commentary-new" : "")}>
