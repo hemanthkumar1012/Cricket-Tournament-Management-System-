@@ -198,6 +198,15 @@ SELECT scheduled_at, lower(btrim(venue)), count(*) FROM cricpulse.matches
 WHERE status <> 'ABANDONED' AND scheduled_at IS NOT NULL AND btrim(venue) <> ''
 GROUP BY scheduled_at, lower(btrim(venue)) HAVING count(*) > 1;
 
+-- Check both team columns for overlapping start times.
+WITH bookings AS (
+    SELECT m.scheduled_at, side.team_id FROM cricpulse.matches m
+    CROSS JOIN LATERAL (VALUES (m.team1_id), (m.team2_id)) AS side(team_id)
+    WHERE m.scheduled_at IS NOT NULL AND m.status <> 'ABANDONED'
+)
+SELECT scheduled_at, team_id, count(*) FROM bookings
+GROUP BY scheduled_at, team_id HAVING count(*) > 1;
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
