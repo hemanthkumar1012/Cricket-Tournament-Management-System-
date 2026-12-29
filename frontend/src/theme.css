@@ -794,3 +794,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .fixture-days { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .fixture-days button { min-height: 44px; flex: 1 1 auto; }
+
+.fixture-days button[aria-pressed="true"] { background: #093b31; color: white; }

@@ -83,8 +83,9 @@ export default function Fixtures() {
     .filter(match => !ground || match.venue?.trim() === ground)
     .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
   const days = [...new Set(filtered.map(fixtureDay).filter(Boolean))].sort();
-  const previousDay = days.findLast(date => date < day);
-  const nextDay = days.find(date => date > day);
+  const today = fixtureDay({ scheduledAt: new Date().toISOString() });
+  const previousDay = days.findLast(date => date < (day || today));
+  const nextDay = days.find(date => date > (day || today));
   const visible = filtered.filter(match => !day || fixtureDay(match) === day);
   return (
     <div className="page-stack">
@@ -162,7 +163,9 @@ export default function Fixtures() {
               setParams({}, { replace: true });
             }}>Clear filters</button>}
         </div>
-        {day && <div className="fixture-days" role="group" aria-label="Browse match days">
+        {(day || days.length > 0) && <div className="fixture-days" role="group" aria-label="Browse match days">
+          <button className="button button-soft" aria-pressed={day === today}
+            onClick={() => changeFilter("date", today)}>Today</button>
           <button className="button button-soft" disabled={!previousDay}
             onClick={() => changeFilter("date", previousDay)}>Previous match day</button>
           <button className="button button-soft" onClick={() => changeFilter("date", "")}>All dates</button>
