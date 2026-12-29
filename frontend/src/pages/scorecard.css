@@ -223,3 +223,6 @@
 .match-centre .fall-list button { grid-column: 1 / -1; min-height: 44px; }
 
 .highlight-filter button { min-height: 44px; overflow-wrap: anywhere; }
+
+.matchup-summary { background: #edf6f0; border-radius: 12px; padding: 12px; font-weight: 700; }
+.highlight-filter select.button { width: 100%; max-width: 100%; }

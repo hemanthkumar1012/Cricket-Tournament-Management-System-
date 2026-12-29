@@ -391,6 +391,13 @@ function MatchView({ id, isAdmin }) {
               <button disabled={reviewed.number === current.overScores.length}
                 onClick={() => setOver(reviewed.number + 1)}>Next over</button>
             </div>}
+            {selection.length > 0 && facing && bowler && (
+              <small className="matchup-summary">
+                This selection · {selection.reduce((sum, ball) => sum + ball.runsOffBat, 0)} off the bat
+                {" · "}{selection.filter(ball => [4, 6].includes(ball.runsOffBat)).length} boundaries
+                {" · "}{deliveryCount(selection, "Dot balls")} dots
+              </small>
+            )}
             {highlights.length > 0 && (query || facing || bowler || filter !== "All") && (
               <small className="filtered-total">
                 Selected deliveries · {highlights.reduce((sum, ball) => sum + (ball.runsOffBat || 0) + (ball.extraRuns || 0), 0)}/{highlights.filter(ball => ball.wicket).length}
