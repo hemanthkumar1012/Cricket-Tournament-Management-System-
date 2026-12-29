@@ -38,7 +38,7 @@ public class ScoringEngine {
 
     private static final class Bowler {
         final Player player;
-        int legalBalls, maidens, conceded, wickets, dotBalls, wides, noBalls;
+        int legalBalls, maidens, conceded, wickets, dotBalls, wides, noBalls, boundaryRuns;
         final Map<Integer, int[]> overs = new HashMap<>();
         Bowler(Player player) { this.player = player; }
     }
@@ -90,6 +90,8 @@ public class ScoringEngine {
             if (event.getRunsOffBat() == 6) striker.sixes++;
 
             Bowler bowler = bowlers.computeIfAbsent(event.getBowler().getId(), id -> new Bowler(event.getBowler()));
+            if (event.getRunsOffBat() == 4 || event.getRunsOffBat() == 6)
+                bowler.boundaryRuns += event.getRunsOffBat();
             if (legal && total == 0) bowler.dotBalls++;
             if (event.getExtraType() == ExtraType.WIDE) bowler.wides++;
             if (event.getExtraType() == ExtraType.NO_BALL) bowler.noBalls++;
@@ -164,7 +166,7 @@ public class ScoringEngine {
                 .map(b -> new BowlingLine(b.player.getId(), b.player.getName(), overs(b.legalBalls),
                         b.maidens, b.conceded, b.wickets,
                         b.legalBalls == 0 ? 0 : round(b.conceded * 6.0 / b.legalBalls), b.legalBalls,
-                        b.dotBalls, b.wides, b.noBalls))
+                        b.dotBalls, b.wides, b.noBalls, b.boundaryRuns))
                 .toList();
 
         return new Score(runs, wickets, extras, legalBalls, completed, crr, rrr, runsNeeded, ballsLeft,

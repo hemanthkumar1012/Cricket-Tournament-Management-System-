@@ -145,6 +145,7 @@ export function deliver(match, ball) {
       legalBalls: 0,
       maidens: 0,
       dotBalls: 0,
+      boundaryRuns: 0,
       wides: 0,
       noBalls: 0,
       runs: 0,
@@ -198,6 +199,7 @@ export function deliver(match, ball) {
     line.noBalls += Number(extraType === "NO_BALL");
   }
   line.overs = formatOvers(line.legalBalls);
+  if (line.boundaryRuns != null && [4, 6].includes(runsOffBat)) line.boundaryRuns += runsOffBat;
   line.runs += charged;
   line.economy = rate(line.runs, line.legalBalls);
   inn.overCost += charged;
