@@ -40,9 +40,6 @@ export default function Fixtures() {
   const pending = params.get("pending") === "1";
   const ground = params.get("ground") || "";
   const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
-  const days = [...new Set(matches?.map(fixtureDay).filter(Boolean))].sort();
-  const previousDay = days.findLast(date => date < day);
-  const nextDay = days.find(date => date > day);
   const status = params.get("status");
   const filter = ["LIVE", "SCHEDULED", "COMPLETED"].includes(status) ? status : "ALL";
   function changeFilter(key, value) {
@@ -77,15 +74,18 @@ export default function Fixtures() {
 
   const { live, upcoming, results } = matchGroups(matches || []);
   const other = (matches || []).filter(m => !["LIVE", "INNINGS_BREAK", "SCHEDULED", "COMPLETED", "ABANDONED"].includes(m.status));
-  const visible = [...live, ...upcoming, ...results, ...other]
+  const filtered = [...live, ...upcoming, ...results, ...other]
     .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
     .filter(match => !side || !opponent || [match.team1, match.team2].some(team => String(team.id) === opponent))
     .filter(match => !competition || (competition === "league" ? !match.cupName : "cup:" + match.cupName === competition))
     .filter(match => !savedOnly || saved.includes(match.id))
     .filter(match => !pending || (match.status === "SCHEDULED" && (!match.venue?.trim() || !match.scheduledAt)))
     .filter(match => !ground || match.venue?.trim() === ground)
-    .filter(match => !day || fixtureDay(match) === day)
     .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
+  const days = [...new Set(filtered.map(fixtureDay).filter(Boolean))].sort();
+  const previousDay = days.findLast(date => date < day);
+  const nextDay = days.find(date => date > day);
+  const visible = filtered.filter(match => !day || fixtureDay(match) === day);
   return (
     <div className="page-stack">
       <div className="page-intro"><div><span className="section-kicker">MATCH DAY PLANNING</span><h2>Fixtures & results</h2><p>Browse the schedule, follow live games and open a match’s scorecard.</p></div><span className="count-pill">{matches?.length ?? "…"} {matches?.length === 1 ? "match" : "matches"}</span></div>
