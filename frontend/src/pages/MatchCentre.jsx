@@ -364,6 +364,7 @@ function MatchView({ id, isAdmin }) {
             {(query || facing || bowler || filter !== "All") && highlights.length > 0 && (
               <button onClick={() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); }}>Clear filters</button>
             )}
+            {over && <button onClick={() => setOver("")}>All recent overs</button>}
             {reviewed && <div className="over-review">
               <strong>Over {over} · {reviewed.runs}/{reviewed.wickets} · {reviewed.legalBalls} of 6 balls</strong>
               {atOver && <strong>Score {reviewed.legalBalls === 6 ? "after" : "during"} this over · {atOver.runs}/{atOver.wickets}</strong>}
