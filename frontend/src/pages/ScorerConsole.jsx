@@ -450,6 +450,10 @@ function ScoringSession({ id, isAdmin }) {
         {reachesTarget && <p role="alert">
           The winning run ends the chase. Cancel this dismissal and record the runs without a wicket.
         </p>}
+        {!reachesTarget && current && Number.isInteger(dismissal.runsOffBat + dismissal.extraRuns) && <p className="dismissal-preview" role="status">
+          Score after dismissal · {current.runs + dismissal.runsOffBat + dismissal.extraRuns}/{current.wickets + 1}
+          {current.wickets + 1 === current.wicketLimit && " · All out"}
+        </p>}
         <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving || reachesTarget}>Confirm wicket</button></div>
       </form></dialog>
     </div>
