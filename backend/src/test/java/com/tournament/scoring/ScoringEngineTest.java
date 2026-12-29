@@ -22,7 +22,9 @@ class ScoringEngineTest {
                 ball(first, 2, 4, ExtraType.NO_BALL, 1, false),
                 ball(first, 3, 0, ExtraType.BYE, 2, false),
                 ball(first, 4, 0, ExtraType.NONE, 0, false));
-        var figures = engine.calculate(first, events, 5, 10).bowlingCard().getFirst();
+        var score = engine.calculate(first, events, 5, 10);
+        var figures = score.bowlingCard().getFirst();
+        assertEquals(1, score.battingCard().getFirst().dotsFaced());
         assertEquals(1, figures.dotBalls());
         assertEquals(1, figures.wides());
         assertEquals(1, figures.noBalls());

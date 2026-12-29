@@ -68,6 +68,7 @@ function batter(innings, id) {
       balls: 0,
       fours: 0,
       sixes: 0,
+      dotsFaced: 0,
       howOut: "not out",
       onStrike: id === innings.strikerId,
       strikeRate: 0,
@@ -186,6 +187,7 @@ export function deliver(match, ball) {
   inn.partnershipBalls += Number(legal);
   striker.runs += runsOffBat;
   striker.balls += Number(legal);
+  if (legal && !total && striker.dotsFaced != null) striker.dotsFaced++;
   striker.fours += Number(runsOffBat === 4);
   striker.sixes += Number(runsOffBat === 6);
   striker.strikeRate = striker.balls ? (striker.runs * 100) / striker.balls : 0;
