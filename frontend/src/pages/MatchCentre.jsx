@@ -1,3 +1,4 @@
+import { matchingDeliveries, deliveryFilters } from "../matchday/commentary";
 import { acceptUpdate } from "../matchday/updates";
 import useSavedMatches from "../matchday/useSavedMatches";
 import CopyScore from "./CopyScore";
@@ -170,29 +171,7 @@ function MatchView({ id, isAdmin }) {
     <button className="button button-soft" onClick={() => setReload(n => n + 1)}>Retry</button>
   </div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
-  const highlights = commentary.filter(event => {
-    if (facing && String(event.strikerId) !== facing) return false;
-    if (bowler && String(event.bowlerId) !== bowler) return false;
-    if (query.trim() && ![event.striker, event.nonStriker, event.bowler, event.playerOut, event.commentary,
-      describeBall(event), event.dismissalType?.replaceAll("_", " "), event.label]
-      .some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))) return false;
-    if (over && String(event.overNumber) !== over) return false;
-    if (filter === "Singles") return event.runsOffBat === 1;
-    if (filter === "Twos") return event.runsOffBat === 2;
-    if (filter === "Notes") return Boolean(event.commentary?.trim());
-    if (filter === "Dot balls") return event.runsOffBat + event.extraRuns === 0;
-    if (filter === "Run-outs") return event.dismissalType === "RUN_OUT";
-    if (filter === "Fours") return event.runsOffBat === 4;
-    if (filter === "Sixes") return event.runsOffBat === 6;
-    if (filter === "Wickets") return event.wicket;
-    if (filter === "Boundaries") return [4, 6].includes(event.runsOffBat);
-    if (filter === "Wides") return event.extraType === "WIDE";
-    if (filter === "No-balls") return event.extraType === "NO_BALL";
-    if (filter === "Byes") return event.extraType === "BYE";
-    if (filter === "Leg byes") return event.extraType === "LEG_BYE";
-    if (filter === "Extras") return event.extraRuns > 0;
-    return true;
-  });
+  const highlights = matchingDeliveries(commentary, { facing, bowler, query, over, filter });
   if (oldestFirst) highlights.reverse();
   const selectedBalls = highlights.filter(ball => !["WIDE", "NO_BALL"].includes(ball.extraType)).length;
   const reviewed = current?.overScores?.find(item => String(item.number) === over);
@@ -295,7 +274,7 @@ function MatchView({ id, isAdmin }) {
           <button aria-pressed={String(over.number) === String(reviewed?.number)} aria-label={"Review over " + over.number} onClick={() => {
             setQuery("");
             setFacing(""); setBowler("");
-    setFilter("All");
+            setFilter("All");
             setOver(String(over.number));
             document.getElementById("review-over")?.focus();
           }}>Over {over.number}</button>
@@ -363,7 +342,7 @@ function MatchView({ id, isAdmin }) {
                 <option key={line.playerId} value={line.playerId}>{line.player} · #{line.playerId}</option>
               ))}
             </select>
-            {["All", "Boundaries", "Wickets", "Extras", "Dot balls", "Fours", "Sixes", "Wides", "No-balls", "Byes", "Leg byes", "Run-outs", "Singles", "Twos", "Notes"].map(label =>
+            {deliveryFilters.map(label =>
               <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
             {(query || facing || bowler || filter !== "All") && highlights.length > 0 && (
               <button onClick={() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); }}>Clear filters</button>

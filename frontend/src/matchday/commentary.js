@@ -1,0 +1,34 @@
+import { describeBall } from "../lib/scoreFormat";
+
+const outcomes = {
+  All: () => true,
+  "Singles": event => event.runsOffBat === 1,
+  "Twos": event => event.runsOffBat === 2,
+  "Notes": event => Boolean(event.commentary?.trim()),
+  "Dot balls": event => event.runsOffBat + event.extraRuns === 0,
+  "Run-outs": event => event.dismissalType === "RUN_OUT",
+  "Fours": event => event.runsOffBat === 4,
+  "Sixes": event => event.runsOffBat === 6,
+  "Wickets": event => event.wicket,
+  "Boundaries": event => [4, 6].includes(event.runsOffBat),
+  "Wides": event => event.extraType === "WIDE",
+  "No-balls": event => event.extraType === "NO_BALL",
+  "Byes": event => event.extraType === "BYE",
+  "Leg byes": event => event.extraType === "LEG_BYE",
+  "Extras": event => event.extraRuns > 0,
+};
+
+export const deliveryFilters = Object.keys(outcomes);
+
+export function matchingDeliveries(commentary, { facing, bowler, query, over, filter }) {
+  const term = query.trim().toLowerCase();
+  return commentary.filter(event => {
+    if (facing && String(event.strikerId) !== facing) return false;
+    if (bowler && String(event.bowlerId) !== bowler) return false;
+    if (term && ![event.striker, event.nonStriker, event.bowler, event.playerOut, event.commentary,
+      describeBall(event), event.dismissalType?.replaceAll("_", " "), event.label]
+      .some(value => value?.toLowerCase().includes(term))) return false;
+    if (over && String(event.overNumber) !== over) return false;
+    return outcomes[filter](event);
+  });
+}
