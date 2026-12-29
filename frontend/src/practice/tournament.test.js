@@ -263,7 +263,13 @@ it("can review an opening over after it leaves the recent feed", async () => {
   }));
   const match = { id: 1, events, oversPerInnings: 20, openers: [{ offset: 0 }] };
   const api = practiceApi({ getItem: () => JSON.stringify({ matches: [match] }) });
-  expect((await api.commentary(1, 1)).events).toHaveLength(100);
+  const recent = await api.commentary(1, 1);
+  expect(recent.events).toHaveLength(100);
+  expect(recent.hasMore).toBe(true);
+  const older = await api.commentary(1, 1, null, recent.events.at(-1).sequence);
+  expect(older.events).toHaveLength(20);
+  expect(older.hasMore).toBe(false);
+  expect(older.events[0].sequence).toBe(20);
   expect((await api.commentary(1, 1, 1)).events.map(ball => ball.sequence)).toEqual([6, 5, 4, 3, 2, 1]);
   await expect(api.commentary(1, 1, 21)).rejects.toThrow("over");
 });

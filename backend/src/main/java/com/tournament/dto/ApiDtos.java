@@ -72,7 +72,7 @@ public final class ApiDtos {
                             TossDecision tossDecision, MatchStatus status, Integer currentInnings,
                             String result, TeamView winner, List<InningsView> innings, String cupName, Integer cupSlot,
                             Integer cupAttempt, Long advancedTo, long nextSequence) {}
-    public record CommentaryView(List<BallView> events) {}
+    public record CommentaryView(List<BallView> events, boolean hasMore) {}
     public record LeagueResult(Long matchId, String outcome) {}
 
     public record StandingsRow(Long teamId, String team, int played, int won, int lost,

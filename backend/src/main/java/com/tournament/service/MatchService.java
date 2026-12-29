@@ -384,6 +384,14 @@ public class MatchService {
 
     @Transactional(readOnly = true)
     public CommentaryView commentary(Long matchId, Integer number, Integer over) {
+        return commentary(matchId, number, over, null);
+    }
+
+    @Transactional(readOnly = true)
+    public CommentaryView commentary(Long matchId, Integer number, Integer over, Long before) {
+        if (before != null && (number == null || over != null || before < 1)) {
+            throw new IllegalArgumentException("Choose an innings and a positive delivery number to read earlier balls.");
+        }
         Match match = requireMatch(matchId);
         if (number != null && (number < 1 || number > 2)) {
             throw new IllegalArgumentException("Choose innings 1 or 2.");
@@ -393,11 +401,12 @@ public class MatchService {
                 throw new IllegalArgumentException("Choose an innings and an over within the match limit.");
             }
             var events = balls.findByMatchIdAndInnings_NumberAndOverNumberOrderBySequenceDesc(matchId, number, over);
-            return new CommentaryView(events.stream().map(this::ballView).toList());
+            return new CommentaryView(events.stream().map(this::ballView).toList(), false);
         }
         List<BallEvent> all = number == null ? balls.findTop100ByMatchIdOrderBySequenceDesc(matchId)
-                : balls.findTop100ByMatchIdAndInnings_NumberOrderBySequenceDesc(matchId, number);
-        return new CommentaryView(all.stream().map(this::ballView).toList());
+                : balls.findTop101ByMatchIdAndInnings_NumberAndSequenceLessThanOrderBySequenceDesc(
+                        matchId, number, before == null ? Long.MAX_VALUE : before);
+        return new CommentaryView(all.stream().limit(100).map(this::ballView).toList(), all.size() > 100);
     }
 
     @Transactional(readOnly = true)
