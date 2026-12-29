@@ -15,6 +15,12 @@ import { useAuth } from "../context/AuthContext";
 
 const teamName = (team) => team?.name || "TBC";
 
+function focusOverReview() {
+  const picker = document.getElementById("review-over");
+  picker?.focus({ preventScroll: true });
+  picker?.scrollIntoView({ behavior: "instant", block: "center" });
+}
+
 function BallChips({ balls }) {
   if (!balls?.length) return <span className="muted-copy">No deliveries recorded yet.</span>;
   return <div className="ball-chips">{balls.map((label, index) => <span key={index} className={"ball-chip " + ballTone(label)}>{label}</span>)}</div>;
@@ -294,7 +300,7 @@ function MatchView({ id, isAdmin }) {
             setFacing(""); setBowler("");
             setFilter("All");
             setOver(String(over.number));
-            document.getElementById("review-over")?.focus();
+            focusOverReview();
           }}>Over {over.number}</button>
           <span aria-hidden="true"><i style={{ width: 100 * over.runs / peak + "%" }} /></span>
           <b>{over.runs}/{over.wickets} · {over.legalBalls} of 6 balls</b>
@@ -443,7 +449,7 @@ function MatchView({ id, isAdmin }) {
                 setFacing(""); setBowler("");
                 setFilter("Wickets");
                 setOver(wicket.overNumber);
-                document.getElementById("review-over")?.focus();
+                focusOverReview();
               }}>Review wicket {wicket.wicket}</button>
             )}
           </div>)}</div> : <div className="empty-inline">No wickets have fallen in this innings.</div>}

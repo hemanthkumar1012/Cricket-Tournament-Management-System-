@@ -255,6 +255,7 @@ def exercise(browser, width):
     button("Wicket overs only")
     expect(page.locator(".over-chart ol li")).to_have_count(1)
     button("Review over 1")
+    expect(page.locator(".over-review")).to_contain_text("Score after this over")
     button("Fours")
     expect(page.locator(".filtered-total")).to_contain_text("4/0")
     for label in ("Byes", "Leg byes"):
