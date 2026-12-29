@@ -123,7 +123,7 @@ public class ScoringEngine {
 
             if (event.isWicket()) {
                 String batterName = event.getPlayerOut() == null ? "Wicket" : event.getPlayerOut().getName();
-                fallOfWickets.add(new FallOfWicket(wickets, runs, overs(legalBalls), batterName));
+                fallOfWickets.add(new FallOfWicket(wickets, runs, overs(legalBalls), batterName, event.getOverNumber()));
                 partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, true));
                 opening = null;
                 partnershipRuns = 0;

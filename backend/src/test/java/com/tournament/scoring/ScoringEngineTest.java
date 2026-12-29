@@ -159,6 +159,16 @@ class ScoringEngineTest {
     }
 
     @Test
+    void aWicketOnTheOpeningWideBelongsToOverOne() {
+        var first = innings(1, null);
+        var wide = ball(first, 1, 0, ExtraType.WIDE, 1, true);
+        wide.setDismissalType(DismissalType.STUMPED);
+        var wicket = engine.calculate(first, List.of(wide), 2, 10).fallOfWickets().getFirst();
+        assertEquals("0.0", wicket.overs());
+        assertEquals(1, wicket.overNumber());
+    }
+
+    @Test
     void strikeRotationAccountsForRunsAndOverEnd() {
         assertTrue(ScoringEngine.shouldSwapStrike(1, false));
         assertTrue(ScoringEngine.shouldSwapStrike(3, false));

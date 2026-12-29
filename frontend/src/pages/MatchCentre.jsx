@@ -370,7 +370,16 @@ function MatchView({ id, isAdmin }) {
         </section>
         <section className="surface-panel">
           <div className="panel-heading"><div><span className="section-kicker">WICKETS</span><h3>Fall of wickets</h3></div><span className="panel-step">{current?.fallOfWickets?.length || 0} WICKETS</span></div>
-          {current?.fallOfWickets?.length ? <div className="fall-list">{current.fallOfWickets.map((wicket) => <div key={wicket.wicket}><span>{wicket.wicket} WKT</span><strong>{wicket.score}/{wicket.wicket}</strong><small>{wicket.batter} · {wicket.overs} ov</small></div>)}</div> : <div className="empty-inline">No wickets have fallen in this innings.</div>}
+          {current?.fallOfWickets?.length ? <div className="fall-list">{current.fallOfWickets.map((wicket) => <div key={wicket.wicket}><span>{wicket.wicket} WKT</span><strong>{wicket.score}/{wicket.wicket}</strong><small>{wicket.batter} · {wicket.overs} ov</small>
+            {wicket.overNumber && current.overScores?.length > 0 && (
+              <button className="button button-soft" onClick={() => {
+                setQuery("");
+                setFilter("Wickets");
+                setOver(wicket.overNumber);
+                document.getElementById("review-over")?.focus();
+              }}>Review wicket {wicket.wicket}</button>
+            )}
+          </div>)}</div> : <div className="empty-inline">No wickets have fallen in this innings.</div>}
         </section>
       </div>
     </div>
