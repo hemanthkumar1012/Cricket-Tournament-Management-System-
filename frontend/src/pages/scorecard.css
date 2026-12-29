@@ -221,3 +221,5 @@
 @media print { .score-jumps { display: none; } }
 
 .match-centre .fall-list button { grid-column: 1 / -1; min-height: 44px; }
+
+.highlight-filter button { min-height: 44px; overflow-wrap: anywhere; }

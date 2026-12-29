@@ -9,7 +9,7 @@ const outcomes = {
   "Run-outs": event => event.dismissalType === "RUN_OUT",
   "Fours": event => event.runsOffBat === 4,
   "Sixes": event => event.runsOffBat === 6,
-  "Wickets": event => event.wicket,
+  "Wickets": event => Boolean(event.wicket),
   "Boundaries": event => [4, 6].includes(event.runsOffBat),
   "Wides": event => event.extraType === "WIDE",
   "No-balls": event => event.extraType === "NO_BALL",
@@ -31,4 +31,8 @@ export function matchingDeliveries(commentary, { facing, bowler, query, over, fi
     if (over && String(event.overNumber) !== over) return false;
     return outcomes[filter](event);
   });
+}
+
+export function deliveryCount(events, filter) {
+  return events.reduce((count, event) => count + Number(outcomes[filter](event)), 0);
 }

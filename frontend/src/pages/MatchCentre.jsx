@@ -1,4 +1,4 @@
-import { matchingDeliveries, deliveryFilters } from "../matchday/commentary";
+import { matchingDeliveries, deliveryFilters, deliveryCount } from "../matchday/commentary";
 import { acceptUpdate } from "../matchday/updates";
 import useSavedMatches from "../matchday/useSavedMatches";
 import CopyScore from "./CopyScore";
@@ -32,6 +32,7 @@ function MatchView({ id, isAdmin }) {
   const [match, setMatch] = useState(null);
   const [wicketOnly, setWicketOnly] = useState(false);
   const [bestOnly, setBestOnly] = useState(false);
+  const [showAllFilters, setShowAllFilters] = useState(false);
   const [facing, setFacing] = useState("");
   const [bowler, setBowler] = useState("");
   const [query, setQuery] = useState("");
@@ -171,7 +172,8 @@ function MatchView({ id, isAdmin }) {
     <button className="button button-soft" onClick={() => setReload(n => n + 1)}>Retry</button>
   </div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
-  const highlights = matchingDeliveries(commentary, { facing, bowler, query, over, filter });
+  const selection = matchingDeliveries(commentary, { facing, bowler, query, over, filter: "All" });
+  const highlights = matchingDeliveries(selection, { query: "", filter });
   if (oldestFirst) highlights.reverse();
   const selectedBalls = highlights.filter(ball => !["WIDE", "NO_BALL"].includes(ball.extraType)).length;
   const reviewed = current?.overScores?.find(item => String(item.number) === over);
@@ -342,8 +344,16 @@ function MatchView({ id, isAdmin }) {
                 <option key={line.playerId} value={line.playerId}>{line.player} · #{line.playerId}</option>
               ))}
             </select>
-            {deliveryFilters.map(label =>
-              <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
+            {deliveryFilters.filter(label => showAllFilters || label === filter ||
+              ["All", "Wickets", "Boundaries", "Extras", "Dot balls", "Sixes", "Wides", "No-balls", "Run-outs", "Fours", "Byes", "Leg byes"].includes(label)
+            ).map(label =>
+              <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>
+                {label}
+                <span aria-hidden="true"> · {deliveryCount(selection, label)}</span>
+              </button>)}
+            <button aria-expanded={showAllFilters} onClick={() => setShowAllFilters(value => !value)}>
+              {showAllFilters ? "Fewer filters" : "More filters"}
+            </button>
             {(query || facing || bowler || filter !== "All") && highlights.length > 0 && (
               <button onClick={() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); }}>Clear filters</button>
             )}
