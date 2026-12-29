@@ -415,6 +415,11 @@ function MatchView({ id, isAdmin }) {
               </button>
               {pages.length > 1 && <button onClick={() => setPages([])}>Latest deliveries</button>}
             </div>}
+            {over && commentary.length > 0 && <small>
+              Bowled by {[...new Set(commentary.map(ball => ball.bowler))].join(", ")}
+              {" · "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}
+              {" · "}{deliveryCount(commentary, "Dot balls")} dots
+            </small>}
             <small role="status">Showing {highlights.length} of {!over && !pages.length && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
           </div>}
           <div id="delivery-feed" className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
