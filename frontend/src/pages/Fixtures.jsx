@@ -35,6 +35,7 @@ export default function Fixtures() {
   const day = params.get("date") || "";
   const search = params.get("q") || "";
   const opponent = side && params.get("opponent") !== side ? params.get("opponent") : null;
+  const result = params.get("result") || "";
   const format = params.get("overs") || "";
   const formats = [...new Set(matches?.map(match => match.oversPerInnings))].sort((a, b) => a - b);
   const { saved, toggle, temporary } = useSavedMatches();
@@ -47,7 +48,10 @@ export default function Fixtures() {
   function changeFilter(key, value) {
     const next = new URLSearchParams(params);
     if (key === "team" && (!value || value === opponent)) next.delete("opponent");
-    if (key === "status") next.delete("pending");
+    if (key === "status") {
+      next.delete("pending");
+      next.delete("result");
+    }
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
@@ -80,6 +84,9 @@ export default function Fixtures() {
     .filter(match => !side || [match.team1, match.team2].some(team => String(team.id) === side))
     .filter(match => !side || !opponent || [match.team1, match.team2].some(team => String(team.id) === opponent))
     .filter(match => !competition || (competition === "league" ? !match.cupName : "cup:" + match.cupName === competition))
+    .filter(match => filter !== "COMPLETED" || !result ||
+      (result === "washout" ? match.status === "ABANDONED" :
+        match.status === "COMPLETED" && (result === "tie" ? !match.winner : Boolean(match.winner))))
     .filter(match => !savedOnly || saved.includes(match.id))
     .filter(match => !pending || (match.status === "SCHEDULED" && (!match.venue?.trim() || !match.scheduledAt)))
     .filter(match => !format || String(match.oversPerInnings) === format)
@@ -126,6 +133,15 @@ export default function Fixtures() {
         </div>
         <div className="directory-filters" role="group" aria-label="Fixture filters">
           <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>changeFilter("q", e.target.value)} />
+          {filter === "COMPLETED" && (
+            <select className="directory-search" aria-label="Result type" value={result}
+              onChange={event => changeFilter("result", event.target.value)}>
+              <option value="">All results</option>
+              <option value="winner">Decided matches</option>
+              <option value="tie">Ties</option>
+              <option value="washout">No result</option>
+            </select>
+          )}
           <label>Match date <input type="date" value={day} onChange={e => changeFilter("date", e.target.value)} /></label>
           <select className="directory-search" aria-label="Fixtures by team" value={side || ""}
             onChange={event => changeFilter("team", event.target.value)}>
@@ -163,6 +179,7 @@ export default function Fixtures() {
             else {
               next.set("pending", "1");
               next.delete("status");
+              next.delete("result");
             }
             setParams(next, { replace: true });
           }}>{pending ? "Show all booking details" : "Missing time or ground"}</button>}
