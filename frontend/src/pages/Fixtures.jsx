@@ -228,6 +228,9 @@ export default function Fixtures() {
             <div className="fixture-card-top"><span className={"status-badge " + (match.status === "LIVE" ? "is-live" : "")}>{match.status === "LIVE" ? <i /> : null}{label(match.status)}</span><span>Match #{match.id}</span></div>
             <p className="fixture-time">{startTime(match) == null ? "Time to be confirmed" :
               new Date(match.scheduledAt).toLocaleString("en-IN", {dateStyle:"medium",timeStyle:"short"})} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"}</p>
+            {match.tossWinner && match.status === "SCHEDULED" && (
+              <p className="fixture-chase">{match.tossWinner.name} won the toss and chose to {match.tossDecision === "BAT" ? "bat" : "bowl"}.</p>
+            )}
             <div className="fixture-teams">
               <TeamScore match={match} team={match.team1} /><span>VS</span>
               <TeamScore match={match} team={match.team2} />
@@ -239,7 +242,7 @@ export default function Fixtures() {
                 aria-label={"Save match " + match.id} onClick={() => toggle(match.id)}>
                 {saved.includes(match.id) ? "Saved" : "Save match"}
               </button>
-              <Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : "Open scorer →"}</Link>}</div>
+              <Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : match.status === "SCHEDULED" && match.tossWinner ? "Start innings" : "Open scorer →"}</Link>}</div>
             {isAdmin && <Reschedule match={match} matches={matches} onSaved={id => {
               setNotice(id);
               refresh();
