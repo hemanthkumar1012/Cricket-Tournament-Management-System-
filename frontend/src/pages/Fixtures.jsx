@@ -108,7 +108,9 @@ export default function Fixtures() {
       </div>}
       {error && <div role="alert" className="notice notice-error">{error}</div>}
       {notice && <div className="notice notice-success" role="status">
-        Fixture #{notice} scheduled. <Link className="button button-soft" to={"/scorer/" + notice}>Record the toss</Link>
+        Fixture #{notice} scheduled.
+        <Link className="button button-soft" to={"/matches/" + notice}>View fixture</Link>
+        <Link className="button button-soft" to={"/scorer/" + notice}>Record the toss</Link>
       </div>}
       {isAdmin && <section className="surface-panel">
         <div className="panel-heading"><div><span className="section-kicker">ADMINISTRATION</span><h3>Create a fixture</h3></div><span className="panel-step">02 / SCHEDULE</span></div>
@@ -252,6 +254,7 @@ export default function Fixtures() {
               <Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : match.status === "SCHEDULED" && match.tossWinner ? "Start innings" : "Open scorer →"}</Link>}</div>
             {isAdmin && <Reschedule match={match} matches={matches} onSaved={id => {
               setNotice(id);
+              setError("");
               refresh();
             }} />}
           </article>
