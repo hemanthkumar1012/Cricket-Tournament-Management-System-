@@ -35,7 +35,7 @@ export default function Fixtures() {
   const day = params.get("date") || "";
   const search = params.get("q") || "";
   const opponent = params.get("opponent");
-  const { saved } = useSavedMatches();
+  const { saved, toggle, temporary } = useSavedMatches();
   const savedOnly = params.get("saved") === "1";
   const pending = params.get("pending") === "1";
   const ground = params.get("ground") || "";
@@ -177,6 +177,7 @@ export default function Fixtures() {
             team: side, opponent, ...(competition && { competition }),
           })}>Player rankings for this pairing</Link>
         )}
+        {temporary && <p role="status">Saved matches are available only on this page.</p>}
         {!matches && refreshing && <p role="status">Loading fixtures…</p>}
         {matches && <><p className="fixture-count" role="status">{visible.length} {visible.length === 1 ? "match" : "matches"} shown</p>
         {visible.length ? <div className="fixture-grid">{visible.map((match) => (
@@ -191,13 +192,18 @@ export default function Fixtures() {
             </div>
             {chaseSummary(match) && <p className="fixture-chase">{chaseSummary(match)}</p>}
             <div className="fixture-card-foot">{match.result || match.venue || "Venue to be confirmed"} <span /></div>
-            <div className="fixture-actions"><Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : "Open scorer →"}</Link>}</div>
+            <div className="fixture-actions">
+              <button className="button button-soft" aria-pressed={saved.includes(match.id)}
+                aria-label={"Save match " + match.id} onClick={() => toggle(match.id)}>
+                {saved.includes(match.id) ? "Saved" : "Save match"}
+              </button>
+              <Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : "Open scorer →"}</Link>}</div>
             {isAdmin && <Reschedule match={match} matches={matches} onSaved={id => {
               setNotice(id);
               refresh();
             }} />}
           </article>
-        ))}</div> : <div className="empty-panel">{savedOnly && !saved.length ? "Open a scorecard and select Save match to follow it here." : "There are no matches in this filter."}</div>}</>}
+        ))}</div> : <div className="empty-panel">{savedOnly && !saved.length ? "Choose Include other fixtures, then select Save match." : "There are no matches in this filter."}</div>}</>}
       </section>
     </div>
   );

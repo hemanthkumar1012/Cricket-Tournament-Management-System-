@@ -796,3 +796,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .fixture-days button { min-height: 44px; flex: 1 1 auto; }
 
 .fixture-days button[aria-pressed="true"] { background: #093b31; color: white; }
+
+.fixture-card-static .fixture-actions button { min-height: 44px; font-size: 14px; }
+.fixture-actions button[aria-pressed="true"] { color: white; background: #105842; }
