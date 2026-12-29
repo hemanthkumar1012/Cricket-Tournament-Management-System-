@@ -161,6 +161,10 @@ function MatchView({ id, isAdmin }) {
     api.commentary(id, current.number, over ? Number(over) : undefined, pages.at(-1))
       .then(feed => {
         if (!active) return;
+        if (pages.length && !feed.events.length) {
+          setPages([]);
+          return;
+        }
         setCommentary(feed.events);
         setHasMore(Boolean(feed.hasMore));
       })
@@ -169,7 +173,12 @@ function MatchView({ id, isAdmin }) {
     return () => { active = false; };
   }, [id, current?.number, match?.nextSequence, retry, over, pages]);
 
-  useEffect(() => { setPages([]); }, [current?.number, over]);
+  useEffect(() => { setPages(previous => previous.length ? [] : previous); }, [current?.number, over]);
+  useEffect(() => {
+    if (!current) return;
+    if (facing && !current.battingCard.some(line => String(line.playerId) === facing)) setFacing("");
+    if (bowler && !current.bowlingCard.some(line => String(line.playerId) === bowler)) setBowler("");
+  }, [current, facing, bowler]);
   useEffect(() => { setCommentary([]); setHasMore(false); }, [over, pages]);
 
   useEffect(() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); setWicketOnly(false); setBestOnly(false); setCommentary([]); }, [id, current?.number]);
