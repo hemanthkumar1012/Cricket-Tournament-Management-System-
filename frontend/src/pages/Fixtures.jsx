@@ -60,6 +60,8 @@ export default function Fixtures() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const selectedTeams = teams.filter(team => [form.team1Id, form.team2Id].includes(String(team.id)));
+  const shortSquads = selectedTeams.filter(team => team.players.length < 2);
   const clash = simultaneousFixture(matches || [], form);
   const schedule = async (event) => {
     event.preventDefault();
@@ -110,6 +112,10 @@ export default function Fixtures() {
       </div>}
       {isAdmin && <section className="surface-panel">
         <div className="panel-heading"><div><span className="section-kicker">ADMINISTRATION</span><h3>Create a fixture</h3></div><span className="panel-step">02 / SCHEDULE</span></div>
+        {shortSquads.length > 0 && <p className="board-warning" role="status">
+          {shortSquads.map(team => team.name).join(" and ")} need at least two players each before play.
+          You can still schedule this match. <Link to="/teams">Manage squads</Link>
+        </p>}
         {clash && <p className="board-warning" role="status">
           A team or the ground is already booked for this start time.
           <Link className="button button-soft" to={"/matches/" + clash.id}>Check fixture #{clash.id}</Link>
