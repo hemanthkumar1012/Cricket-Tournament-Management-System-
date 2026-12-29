@@ -408,6 +408,15 @@ function ScoringSession({ id, isAdmin }) {
                 ? "Set extras to 1 for no-ball bat runs" : "No-ball +" + (Number(extraRuns) + Number(noBallRuns)))
               : "Enter extra runs from 1 to 100."}
           </p>
+          <div className="quick-extras" role="group" aria-label="Set extras without recording a ball">
+            <span>Set extras</span>
+            {[1, 2, 3, 4, 5].map(amount => (
+              <button type="button" key={amount} disabled={saving} aria-label={"Set extras to " + amount}
+                aria-pressed={extraRuns === String(amount)} onClick={() => setExtraRuns(String(amount))}>
+                {amount}
+              </button>
+            ))}
+          </div>
           <div className="scoring-extras">
             <label>Extra runs (including penalty)<input disabled={saving} type="number" aria-invalid={!validExtras} inputMode="numeric" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
             <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 5, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>

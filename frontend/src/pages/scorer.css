@@ -112,3 +112,17 @@ dialog.wicket-modal:not([open]) { display: none; }
 .scorer-extras p { margin: 0 0 12px; }
 
 .last-dismissal { overflow-wrap: anywhere; color: #733611; }
+
+.quick-extras { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block: 12px; }
+.quick-extras span { font-weight: 700; font-size: 14px; }
+.quick-extras button {
+  flex: 1 0 44px;
+  min-height: 44px;
+  border: 1px solid var(--cp-line);
+  border-radius: 12px;
+  background: white;
+  color: #093b31;
+  font-weight: 800;
+}
+.quick-extras button[aria-pressed="true"] { background: #093b31; color: white; }
+@media (max-width: 600px) { .quick-extras span { width: 100%; } }
