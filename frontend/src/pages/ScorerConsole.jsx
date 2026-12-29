@@ -358,6 +358,12 @@ function ScoringSession({ id, isAdmin }) {
                 {" · Byes "}{current.extrasByType.BYE || 0} · Leg byes {current.extrasByType.LEG_BYE || 0}</p>
             ) : <p>The split is unavailable for this innings.</p>}
           </details>}
+          {current.overScores?.length > 0 && (
+            <span className="over-rate">
+              Scoreless overs · {current.overScores.filter(over => over.legalBalls === 6 && over.runs === 0).length}
+              {" · Dot balls · "}{current.bowlingCard.reduce((sum, line) => sum + (line.dotBalls || 0), 0)}
+            </span>
+          )}
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
