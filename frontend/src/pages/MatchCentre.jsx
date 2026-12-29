@@ -360,6 +360,16 @@ function MatchView({ id, isAdmin }) {
                 <option key={line.playerId} value={line.playerId}>{line.player} · #{line.playerId}</option>
               ))}
             </select>
+            {current.strikerId && current.bowlerId && !current.completed && (
+              <button onClick={() => {
+                setFacing(String(current.strikerId));
+                setBowler(String(current.bowlerId));
+                setFilter("All");
+                setQuery("");
+                setPages([]);
+                setOver("");
+              }}>Current matchup</button>
+            )}
             {deliveryFilters.filter(label => showAllFilters || label === filter ||
               ["All", "Wickets", "Boundaries", "Extras", "Dot balls", "Sixes", "Wides", "No-balls", "Run-outs", "Fours", "Byes", "Leg byes"].includes(label)
             ).map(label =>
