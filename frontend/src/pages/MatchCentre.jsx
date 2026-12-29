@@ -31,6 +31,7 @@ function MatchView({ id, isAdmin }) {
   const [match, setMatch] = useState(null);
   const [wicketOnly, setWicketOnly] = useState(false);
   const [bestOnly, setBestOnly] = useState(false);
+  const [facing, setFacing] = useState("");
   const [bowler, setBowler] = useState("");
   const [query, setQuery] = useState("");
   const [review, setReview] = useState(null);
@@ -55,7 +56,7 @@ function MatchView({ id, isAdmin }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setBowler("");
+    setFacing(""); setBowler("");
     setFilter("All");
     setConnection("Connecting");
     setError("");
@@ -162,7 +163,7 @@ function MatchView({ id, isAdmin }) {
 
   useEffect(() => { setCommentary([]); }, [over]);
 
-  useEffect(() => { setQuery(""); setBowler(""); setFilter("All"); setWicketOnly(false); setBestOnly(false); setCommentary([]); }, [id, current?.number]);
+  useEffect(() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); setWicketOnly(false); setBestOnly(false); setCommentary([]); }, [id, current?.number]);
 
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error" role="alert">{error}
@@ -170,6 +171,7 @@ function MatchView({ id, isAdmin }) {
   </div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
   const highlights = commentary.filter(event => {
+    if (facing && String(event.strikerId) !== facing) return false;
     if (bowler && String(event.bowlerId) !== bowler) return false;
     if (query.trim() && ![event.striker, event.nonStriker, event.bowler, event.playerOut, event.commentary,
       describeBall(event), event.dismissalType?.replaceAll("_", " "), event.label]
@@ -288,7 +290,7 @@ function MatchView({ id, isAdmin }) {
         }).map(over => <li key={over.number}>
           <button aria-pressed={String(over.number) === String(reviewed?.number)} aria-label={"Review over " + over.number} onClick={() => {
             setQuery("");
-            setBowler("");
+            setFacing(""); setBowler("");
     setFilter("All");
             setOver(String(over.number));
             document.getElementById("review-over")?.focus();
@@ -350,10 +352,17 @@ function MatchView({ id, isAdmin }) {
                 <option key={line.playerId} value={line.playerId}>{line.player} · #{line.playerId}</option>
               ))}
             </select>
+            <select className="button button-soft" aria-label="Commentary by striker" value={facing}
+              onChange={event => setFacing(event.target.value)}>
+              <option value="">All strikers</option>
+              {current.battingCard.map(line => (
+                <option key={line.playerId} value={line.playerId}>{line.player} · #{line.playerId}</option>
+              ))}
+            </select>
             {["All", "Boundaries", "Wickets", "Extras", "Dot balls", "Fours", "Sixes", "Wides", "No-balls", "Byes", "Leg byes", "Run-outs"].map(label =>
               <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
-            {(query || bowler || filter !== "All") && highlights.length > 0 && (
-              <button onClick={() => { setQuery(""); setBowler(""); setFilter("All"); }}>Clear filters</button>
+            {(query || facing || bowler || filter !== "All") && highlights.length > 0 && (
+              <button onClick={() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); }}>Clear filters</button>
             )}
             {reviewed && <div className="over-review">
               <strong>Over {over} · {reviewed.runs}/{reviewed.wickets} · {reviewed.legalBalls} of 6 balls</strong>
@@ -362,7 +371,7 @@ function MatchView({ id, isAdmin }) {
               <button disabled={reviewed.number === current.overScores.length}
                 onClick={() => setOver(reviewed.number + 1)}>Next over</button>
             </div>}
-            {highlights.length > 0 && (query || bowler || filter !== "All") && (
+            {highlights.length > 0 && (query || facing || bowler || filter !== "All") && (
               <small className="filtered-total">
                 Selected deliveries · {highlights.reduce((sum, ball) => sum + (ball.runsOffBat || 0) + (ball.extraRuns || 0), 0)}/{highlights.filter(ball => ball.wicket).length}
               </small>
@@ -375,7 +384,7 @@ function MatchView({ id, isAdmin }) {
               <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} facing {event.bowler}{event.nonStriker && " · Non-striker " + event.nonStriker}</small></div>
             </article>)}
             {feedLoading && !commentary.length && <p role="status">Loading deliveries…</p>}
-            {!!commentary.length && !highlights.length && <button className="button button-soft" onClick={() => { setQuery(""); setBowler(""); setFilter("All"); }}>
+            {!!commentary.length && !highlights.length && <button className="button button-soft" onClick={() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); }}>
               No matching deliveries. Clear filters
             </button>}
             {!feedLoading && !feedError && !commentary.length && <div className="empty-inline">Commentary will appear as the scorer enters deliveries.</div>}
@@ -387,7 +396,7 @@ function MatchView({ id, isAdmin }) {
             {wicket.overNumber && current.overScores?.length > 0 && (
               <button className="button button-soft" onClick={() => {
                 setQuery("");
-                setBowler("");
+                setFacing(""); setBowler("");
                 setFilter("Wickets");
                 setOver(wicket.overNumber);
                 document.getElementById("review-over")?.focus();
