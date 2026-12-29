@@ -194,6 +194,7 @@ function MatchView({ id, isAdmin }) {
     return true;
   });
   if (oldestFirst) highlights.reverse();
+  const selectedBalls = highlights.filter(ball => !["WIDE", "NO_BALL"].includes(ball.extraType)).length;
   const reviewed = current?.overScores?.find(item => String(item.number) === over);
   const chart = overSeries(current?.overScores || [], cumulative);
   const comparison = compareOvers(match.innings?.[0]?.overScores, match.innings?.[1]?.overScores);
@@ -378,6 +379,8 @@ function MatchView({ id, isAdmin }) {
             {highlights.length > 0 && (query || facing || bowler || filter !== "All") && (
               <small className="filtered-total">
                 Selected deliveries · {highlights.reduce((sum, ball) => sum + (ball.runsOffBat || 0) + (ball.extraRuns || 0), 0)}/{highlights.filter(ball => ball.wicket).length}
+                {" off "}{selectedBalls} legal {selectedBalls === 1 ? "ball" : "balls"}
+                {" · Extras "}{highlights.reduce((sum, ball) => sum + (ball.extraRuns || 0), 0)}
               </small>
             )}
             <small role="status">Showing {highlights.length} of {!over && "the last "}{commentary.length} {commentary.length === 1 ? "delivery" : "deliveries"}</small>
