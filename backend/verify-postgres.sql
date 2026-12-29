@@ -193,6 +193,11 @@ WHERE i.legal_balls > m.overs_per_innings * 6
    OR (NOT i.completed AND (i.runs >= i.target OR i.wickets >= i.wicket_limit
                            OR i.legal_balls = m.overs_per_innings * 6));
 
+-- Check simultaneous ground bookings.
+SELECT scheduled_at, lower(btrim(venue)), count(*) FROM cricpulse.matches
+WHERE status <> 'ABANDONED' AND scheduled_at IS NOT NULL AND btrim(venue) <> ''
+GROUP BY scheduled_at, lower(btrim(venue)) HAVING count(*) > 1;
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
