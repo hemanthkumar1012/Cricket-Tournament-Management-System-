@@ -177,6 +177,7 @@ function MatchView({ id, isAdmin }) {
       describeBall(event), event.dismissalType?.replaceAll("_", " "), event.label]
       .some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))) return false;
     if (over && String(event.overNumber) !== over) return false;
+    if (filter === "Notes") return Boolean(event.commentary?.trim());
     if (filter === "Dot balls") return event.runsOffBat + event.extraRuns === 0;
     if (filter === "Run-outs") return event.dismissalType === "RUN_OUT";
     if (filter === "Fours") return event.runsOffBat === 4;
@@ -359,7 +360,7 @@ function MatchView({ id, isAdmin }) {
                 <option key={line.playerId} value={line.playerId}>{line.player} · #{line.playerId}</option>
               ))}
             </select>
-            {["All", "Boundaries", "Wickets", "Extras", "Dot balls", "Fours", "Sixes", "Wides", "No-balls", "Byes", "Leg byes", "Run-outs"].map(label =>
+            {["All", "Boundaries", "Wickets", "Extras", "Dot balls", "Fours", "Sixes", "Wides", "No-balls", "Byes", "Leg byes", "Run-outs", "Notes"].map(label =>
               <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
             {(query || facing || bowler || filter !== "All") && highlights.length > 0 && (
               <button onClick={() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); }}>Clear filters</button>
