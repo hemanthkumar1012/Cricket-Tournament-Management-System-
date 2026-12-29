@@ -69,3 +69,14 @@ V14 checks player names and roles on new writes. Resolve any blank names or unsu
 V15 checks that team and captain names are present. Correct missing names in the source export and repeat the rehearsal in a fresh schema. Do not edit Flyway history to undo a failed import.
 
 The Render blueprint gives Hikari two seconds to validate a pooled connection within the five-second wait. DB_VALIDATION_MS applies to connections already in the pool. It cannot resolve a refused connection at startup. Keep it below DB_POOL_WAIT_MS during rehearsals.
+
+### Team names before V16
+
+On the isolated copy, run this check before applying V16 or loading a new export. Use the source staging table in place of cricpulse.teams when checking an export.
+
+```sql
+SELECT upper(btrim(team_name)), count(*) FROM cricpulse.teams
+GROUP BY upper(btrim(team_name)) HAVING count(*) > 1;
+```
+
+V16 prevents concurrent registrations that differ only by case or surrounding spaces. If any group has more than one team, check the IDs and fixtures with the organiser. Preserve both records until the correct names are confirmed. Restore the pre-rehearsal snapshot if validation fails and leave MySQL active.
