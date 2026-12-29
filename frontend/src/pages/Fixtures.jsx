@@ -35,6 +35,8 @@ export default function Fixtures() {
   const day = params.get("date") || "";
   const search = params.get("q") || "";
   const opponent = params.get("opponent");
+  const format = params.get("overs") || "";
+  const formats = [...new Set(matches?.map(match => match.oversPerInnings))].sort((a, b) => a - b);
   const { saved, toggle, temporary } = useSavedMatches();
   const savedOnly = params.get("saved") === "1";
   const pending = params.get("pending") === "1";
@@ -80,6 +82,7 @@ export default function Fixtures() {
     .filter(match => !competition || (competition === "league" ? !match.cupName : "cup:" + match.cupName === competition))
     .filter(match => !savedOnly || saved.includes(match.id))
     .filter(match => !pending || (match.status === "SCHEDULED" && (!match.venue?.trim() || !match.scheduledAt)))
+    .filter(match => !format || String(match.oversPerInnings) === format)
     .filter(match => !ground || match.venue?.trim() === ground)
     .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
   const days = [...new Set(filtered.map(fixtureDay).filter(Boolean))].sort();
@@ -140,6 +143,13 @@ export default function Fixtures() {
             <option value="league">League only</option>
             {cups.map(name => <option key={name} value={"cup:" + name}>{name}</option>)}
           </select>}
+          {(format || formats.length > 1) && (
+            <select className="directory-search" aria-label="Fixtures by overs" value={format}
+              onChange={event => changeFilter("overs", event.target.value)}>
+              <option value="">All formats</option>
+              {formats.map(n => <option key={n} value={n}>{n} {n === 1 ? "over" : "overs"} per innings</option>)}
+            </select>
+          )}
           {(ground || grounds.length > 0) && <select className="directory-search" aria-label="Fixtures by ground"
             value={ground} onChange={event => changeFilter("ground", event.target.value)}>
             <option value="">All grounds</option>
@@ -159,7 +169,7 @@ export default function Fixtures() {
             onClick={() => changeFilter("saved", savedOnly ? "" : "1")}>
             {savedOnly ? "Include other fixtures" : "Saved matches only"}
           </button>
-          {(savedOnly || pending || ground || competition || side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
+          {(savedOnly || pending || format || ground || competition || side || day || search || filter !== "ALL") && <button className="button button-soft" onClick={() => {
               setParams({}, { replace: true });
             }}>Clear filters</button>}
         </div>
