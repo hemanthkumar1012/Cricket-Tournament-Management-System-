@@ -212,6 +212,10 @@ SELECT DISTINCT i.id FROM cricpulse.innings i
 JOIN cricpulse.ball_events b ON b.innings_id = i.id
 WHERE b.is_wicket AND b.player_out_id IN (i.current_striker_id, i.current_non_striker_id);
 
+-- Check that a chase starts only after the first innings closes.
+SELECT b.id FROM cricpulse.innings b JOIN cricpulse.innings a ON a.match_id = b.match_id
+WHERE b.innings_number = 2 AND a.innings_number = 1 AND NOT a.completed;
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
