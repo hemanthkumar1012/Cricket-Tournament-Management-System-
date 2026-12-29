@@ -46,8 +46,12 @@ def exercise(browser, client, login, teams, width):
     expect(score).to_contain_text("0/0")
     press("4")
     expect(score).to_contain_text("4/0", timeout=8000)
+    spectator.get_by_role("button", name="Current matchup").click()
+    expect(spectator.locator(".matchup-summary")).to_contain_text("4 off the bat")
+    expect(spectator.locator(".bowling-detail").first).to_contain_text("Boundary runs 4")
     press("↶ Undo last ball")
     expect(score).to_contain_text("0/0", timeout=8000)
+    expect(spectator.locator(".matchup-summary")).to_have_count(0)
     for page in (scorer, spectator):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
         page.close()
