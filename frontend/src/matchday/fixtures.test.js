@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fixtureDay, matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
+import { headToHead, fixtureDay, matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
 
 const match = {
   id: 12,
@@ -72,4 +72,11 @@ it("warns about the same start time for a team or ground, excluding washouts", a
   expect(simultaneousFixture([match], form)).toBe(match);
   expect(simultaneousFixture([{ ...match, status: "ABANDONED" }], form)).toBeUndefined();
   expect(simultaneousFixture([match], { ...form, venue: "", team2Id: "1" })).toBe(match);
+});
+
+it("separates a tie from a washout and excludes unfinished games", () => {
+  const games = [1, 1, 2, null].map(id => ({ status: "COMPLETED", winner: id ? { id } : null }));
+  games.push({ status: "ABANDONED" }, { status: "LIVE" });
+  expect(headToHead(games, "1")).toEqual({ won: 2, lost: 1, tied: 1, noResult: 1 });
+  expect(headToHead(games, "2").won).toBe(1);
 });

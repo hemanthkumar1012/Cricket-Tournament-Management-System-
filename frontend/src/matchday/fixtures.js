@@ -68,3 +68,15 @@ export function simultaneousFixture(matches, form) {
       (venue && match.venue?.trim().toLowerCase() === venue)),
   );
 }
+
+export function headToHead(matches, side) {
+  const record = { won: 0, lost: 0, tied: 0, noResult: 0 };
+  for (const match of matches) {
+    if (match.status === "ABANDONED") record.noResult++;
+    if (match.status !== "COMPLETED") continue;
+    if (!match.winner) record.tied++;
+    else if (String(match.winner.id) === side) record.won++;
+    else record.lost++;
+  }
+  return record;
+}

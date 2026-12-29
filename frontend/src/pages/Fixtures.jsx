@@ -2,7 +2,7 @@ import useSavedMatches from "../matchday/useSavedMatches";
 import Reschedule from "./Reschedule";
 import { chaseSummary } from "../matchday/chase";
 import { roundName } from "../cup/draw";
-import { simultaneousFixture, fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
+import { headToHead, simultaneousFixture, fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
 import useTournament from "../matchday/useTournament";
 import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -90,6 +90,7 @@ export default function Fixtures() {
   const previousDay = days.findLast(date => date < (day || today));
   const nextDay = days.find(date => date > (day || today));
   const visible = filtered.filter(match => !day || fixtureDay(match) === day);
+  const record = side && opponent ? headToHead(visible, side) : null;
   return (
     <div className="page-stack">
       <div className="page-intro"><div><span className="section-kicker">MATCH DAY PLANNING</span><h2>Fixtures & results</h2><p>Browse the schedule, follow live games and open a match’s scorecard.</p></div><span className="count-pill">{matches?.length ?? "…"} {matches?.length === 1 ? "match" : "matches"}</span></div>
@@ -182,6 +183,12 @@ export default function Fixtures() {
           <button className="button button-soft" disabled={!nextDay}
             onClick={() => changeFilter("date", nextDay)}>Next match day</button>
         </div>}
+        {record && visible.length > 0 && (
+          <p className="pair-record">
+            <strong>{teams.find(team => String(team.id) === side)?.name} in these fixtures</strong>
+            Won {record.won} · Lost {record.lost} · Tied {record.tied} · No result {record.noResult}
+          </p>
+        )}
         {side && opponent && side !== opponent && (
           <Link className="button button-soft" to={"/stats?" + new URLSearchParams({
             team: side, opponent, ...(competition && { competition }),
