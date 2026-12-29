@@ -65,7 +65,8 @@ public final class ApiDtos {
     public record BallView(long sequence, int overNumber, int ballInOver, String striker,
                            String nonStriker, String bowler, int runsOffBat, ExtraType extraType,
                            int extraRuns, boolean wicket, DismissalType dismissalType,
-                           String playerOut, String commentary, Instant createdAt, String label) {}
+                           String playerOut, String commentary, Instant createdAt, String label,
+                           Long strikerId, Long nonStrikerId, Long bowlerId) {}
     public record MatchView(Long id, TeamView team1, TeamView team2, String venue,
                             LocalDateTime scheduledAt, int oversPerInnings, TeamView tossWinner,
                             TossDecision tossDecision, MatchStatus status, Integer currentInnings,

@@ -579,7 +579,8 @@ public class MatchService {
                 event.getStriker().getName(), event.getNonStriker().getName(), event.getBowler().getName(),
                 event.getRunsOffBat(), event.getExtraType(), event.getExtraRuns(), event.isWicket(),
                 event.getDismissalType(), event.getPlayerOut() == null ? null : event.getPlayerOut().getName(),
-                event.getCommentary(), event.getCreatedAt(), label);
+                event.getCommentary(), event.getCreatedAt(), label,
+                event.getStriker().getId(), event.getNonStriker().getId(), event.getBowler().getId());
     }
 
     private String clean(String value) {
