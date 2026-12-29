@@ -23,7 +23,11 @@ class RenderDatabaseTest {
         assertDoesNotThrow(() -> TournamentApplication.checkDatabase(env));
         env.setProperty("RENDER_SERVICE_ID", "test");
         assertThrows(IllegalStateException.class, () -> TournamentApplication.checkDatabase(env));
+        env.setProperty("spring.datasource.url", "jdbc:mysql://db.example.org/cricpulse");
+        assertDoesNotThrow(() -> TournamentApplication.checkDatabase(env));
         env.setProperty("spring.datasource.url", "jdbc:postgresql://db.example.org/cricpulse");
+        assertThrows(IllegalStateException.class, () -> TournamentApplication.checkDatabase(env));
+        env.setActiveProfiles("postgres");
         assertDoesNotThrow(() -> TournamentApplication.checkDatabase(env));
     }
 }

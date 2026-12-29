@@ -20,6 +20,11 @@ public class TournamentApplication {
             throw new IllegalStateException("Use a JDBC address for DATABASE_URL on Render. "
                     + "Set the database username and password separately.");
         }
+        boolean postgres = environment.matchesProfiles("postgres");
+        if ((postgres && url.startsWith("jdbc:mysql:")) || (!postgres && url.startsWith("jdbc:postgresql:"))) {
+            throw new IllegalStateException("The JDBC address does not match the active database profile. "
+                    + "Check SPRING_PROFILES_ACTIVE and DATABASE_URL before startup.");
+        }
         if (url.isBlank() || url.matches("(?i)jdbc:(mysql|postgresql)://(localhost|127[.]0[.]0[.]1|\\[::1\\])([:/?].*)?")) {
             throw new IllegalStateException("Set DATABASE_URL to the external database JDBC URL on Render. "
                     + "Check DATABASE_USERNAME and DATABASE_PASSWORD before starting CricPulse.");
