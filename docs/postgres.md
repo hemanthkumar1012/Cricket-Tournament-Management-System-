@@ -80,3 +80,5 @@ GROUP BY upper(btrim(team_name)) HAVING count(*) > 1;
 ```
 
 V16 prevents concurrent registrations that differ only by case or surrounding spaces. If any group has more than one team, check the IDs and fixtures with the organiser. Preserve both records until the correct names are confirmed. Restore the pre-rehearsal snapshot if validation fails and leave MySQL active.
+
+V17 indexes individual over reviews. Compare plans for the busiest innings on the development copy. Keep the existing innings and sequence index for history pages that span several overs.
