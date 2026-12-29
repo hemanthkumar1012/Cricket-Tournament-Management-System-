@@ -65,7 +65,7 @@ export default function Fixtures() {
   const clash = simultaneousFixture(matches || [], form);
   const schedule = async (event) => {
     event.preventDefault();
-    if (clash) return;
+    if (saving || clash) return;
     if (form.team1Id === form.team2Id) { setError("Choose two different teams."); return; }
     setSaving(true); setError(""); setNotice("");
     try {
@@ -106,7 +106,7 @@ export default function Fixtures() {
       {failed.length > 0 && <div role="alert" className="notice notice-error">
         Could not refresh {failed.join(" and ")}. <button className="button button-soft" disabled={refreshing} onClick={refresh}>Retry</button>
       </div>}
-      {error && <div className="notice notice-error">{error}</div>}
+      {error && <div role="alert" className="notice notice-error">{error}</div>}
       {notice && <div className="notice notice-success" role="status">
         Fixture #{notice} scheduled. <Link className="button button-soft" to={"/scorer/" + notice}>Record the toss</Link>
       </div>}
@@ -120,15 +120,15 @@ export default function Fixtures() {
           A team or the ground is already booked for this start time.
           <Link className="button button-soft" to={"/matches/" + clash.id}>Check fixture #{clash.id}</Link>
         </p>}
-        <form className="fixture-form" onSubmit={schedule}>
+        <form className="fixture-form" onSubmit={schedule} aria-busy={saving}>
           {teams.length < 2 && !refreshing && !failed.includes("teams") && <p>
             Add at least two teams to schedule a match. <Link className="button button-soft" to="/teams">Manage teams</Link>
           </p>}
-          <label>Team one<select required value={form.team1Id} onChange={(e) => setForm({ ...form, team1Id: e.target.value, team2Id: form.team2Id === e.target.value ? "" : form.team2Id })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
-          <label>Team two<select required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option disabled={String(team.id) === form.team1Id} key={team.id} value={team.id}>{team.name}</option>)}</select></label>
-          <label>Venue<input value={form.venue} maxLength="180" onChange={(e) => setForm({ ...form, venue: e.target.value })} placeholder="Ground / venue" /></label>
-          <label>Scheduled at<input type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
-          <label>Overs per innings<input type="number" required inputMode="numeric" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
+          <label>Team one<select disabled={saving} required value={form.team1Id} onChange={(e) => setForm({ ...form, team1Id: e.target.value, team2Id: form.team2Id === e.target.value ? "" : form.team2Id })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          <label>Team two<select disabled={saving} required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option disabled={String(team.id) === form.team1Id} key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          <label>Venue<input disabled={saving} value={form.venue} maxLength="180" onChange={(e) => setForm({ ...form, venue: e.target.value })} placeholder="Ground / venue" /></label>
+          <label>Scheduled at<input disabled={saving} type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
+          <label>Overs per innings<input disabled={saving} type="number" required inputMode="numeric" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
           <button className="button button-dark" disabled={saving || Boolean(clash) || teams.length < 2}>{saving ? "Scheduling…" : "Create fixture"} <span>＋</span></button>
         </form>
       </section>}
