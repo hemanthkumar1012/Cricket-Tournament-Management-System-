@@ -132,7 +132,7 @@ export default function Fixtures() {
           <div className="filter-pills fixture-status" role="group" aria-label="Match status">{[["ALL", "All"], ["LIVE", "Live"], ["SCHEDULED", "Upcoming"], ["COMPLETED", "Results"]].map(([value, text]) => <button aria-pressed={filter === value} className={filter === value ? "selected" : ""} key={value} onClick={() => changeFilter("status", value === "ALL" ? "" : value)}>{text}</button>)}</div>
         </div>
         <div className="directory-filters" role="group" aria-label="Fixture filters">
-          <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, cup or #" value={search} onChange={e=>changeFilter("q", e.target.value)} />
+          <input className="directory-search" aria-label="Search fixtures" type="search" placeholder="Team, ground, result or #" value={search} onChange={e=>changeFilter("q", e.target.value)} />
           {filter === "COMPLETED" && (
             <select className="directory-search" aria-label="Result type" value={result}
               onChange={event => changeFilter("result", event.target.value)}>
@@ -228,6 +228,7 @@ export default function Fixtures() {
             <div className="fixture-card-top"><span className={"status-badge " + (match.status === "LIVE" ? "is-live" : "")}>{match.status === "LIVE" ? <i /> : null}{label(match.status)}</span><span>Match #{match.id}</span></div>
             <p className="fixture-time">{startTime(match) == null ? "Time to be confirmed" :
               new Date(match.scheduledAt).toLocaleString("en-IN", {dateStyle:"medium",timeStyle:"short"})} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"}</p>
+            {match.result && match.venue && <p className="fixture-time">{match.venue}</p>}
             {match.tossWinner && match.status === "SCHEDULED" && (
               <p className="fixture-chase">{match.tossWinner.name} won the toss and chose to {match.tossDecision === "BAT" ? "bat" : "bowl"}.</p>
             )}

@@ -80,3 +80,7 @@ it("separates a tie from a washout and excludes unfinished games", () => {
   expect(headToHead(games, "1")).toEqual({ won: 2, lost: 1, tied: 1, noResult: 1 });
   expect(headToHead(games, "2").won).toBe(1);
 });
+
+it("finds a result by the winning margin", () => {
+  expect(matchesSearch({ ...match, result: "Kings won by 4 runs" }, "4 runs")).toBe(true);
+});
