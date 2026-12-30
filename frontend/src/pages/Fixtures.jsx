@@ -40,7 +40,7 @@ export default function Fixtures() {
   const formats = [...new Set(matches?.map(match => match.oversPerInnings))].sort((a, b) => a - b);
   const { saved, toggle, temporary } = useSavedMatches();
   const savedOnly = params.get("saved") === "1";
-  const pending = params.get("pending") === "1";
+  const pending = isAdmin && params.get("pending") === "1";
   const ground = params.get("ground") || "";
   const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
   const status = params.get("status");
