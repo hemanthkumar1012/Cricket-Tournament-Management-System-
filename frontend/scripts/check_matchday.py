@@ -241,6 +241,9 @@ def exercise(browser, width):
     expect(page.locator(".selected-wicket")).to_have_count(1)
     expect(page.locator(".commentary-row")).to_have_count(1)
     expect(page.locator(".over-review")).to_contain_text("7/1")
+    check("reviewed-wicket", ".over-review")
+    nav = page.locator(".over-review button")
+    assert nav.first.bounding_box()["y"] == nav.last.bounding_box()["y"]
 
     open_page("scorer/4")
     button("6")
