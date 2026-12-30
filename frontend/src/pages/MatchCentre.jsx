@@ -419,6 +419,9 @@ function MatchView({ id, isAdmin }) {
             {reviewed && <div className="over-review">
               <strong>Over {over} · {reviewed.runs}/{reviewed.wickets} · {reviewed.legalBalls} of 6 balls</strong>
               {reviewed.extras != null && <span>Off the bat {reviewed.runs - reviewed.extras} · Extras {reviewed.extras}</span>}
+              {current.target && atOver && atOver.runs < current.target && reviewed.number < current.overScores.length && (
+                <span>Needed {current.target - atOver.runs} off {6 * (match.oversPerInnings - reviewed.number)} balls</span>
+              )}
               {atOver && <strong>Score {reviewed.legalBalls === 6 ? "after" : "during"} this over · {atOver.runs}/{atOver.wickets}</strong>}
               <button disabled={reviewed.number === 1} onClick={() => setOver(reviewed.number - 1)}>Previous over</button>
               <button disabled={reviewed.number === current.overScores.length}
