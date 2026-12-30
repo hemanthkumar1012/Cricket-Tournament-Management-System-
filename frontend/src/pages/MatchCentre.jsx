@@ -285,6 +285,10 @@ function MatchView({ id, isAdmin }) {
         + "&opponent=" + current.bowlingTeam.id + "&innings=" + current.number}>
         Compare batting performances against {teamName(current.bowlingTeam)}
       </Link>}
+      {current && <Link className="text-link" to={"/stats?metric=wickets&team=" + current.bowlingTeam.id
+        + "&opponent=" + current.battingTeam.id + "&innings=" + current.number}>
+        Compare bowling performances against {teamName(current.battingTeam)}
+      </Link>}
       {current && <RunBreakdown innings={current} />}
       {current && <Partnerships innings={current} />}
       {!!current?.overScores?.length && <details className="over-chart">
