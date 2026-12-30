@@ -186,6 +186,8 @@ export default function Fixtures() {
             if (pending) next.delete("pending");
             else {
               next.set("pending", "1");
+              next.delete("date");
+              next.delete("ground");
               next.delete("status");
               next.delete("result");
             }
