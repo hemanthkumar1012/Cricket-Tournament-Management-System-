@@ -319,6 +319,13 @@ function MatchView({ id, isAdmin }) {
               {batter.dotsFaced != null && <small>{batter.dotsFaced} {batter.dotsFaced === 1 ? "dot" : "dots"}</small>}</td><td>{batter.runs}</td><td>{batter.balls}</td><td>{batter.fours}</td><td>{batter.sixes}</td><td>{batter.balls ? formatRate(batter.strikeRate) : "—"}</td></tr>)}
             {!current.battingCard?.length && <tr><td colSpan="6">No batting figures yet.</td></tr>}
           </tbody></table></div>
+          {current.battingTeam.players?.some(player => !current.battingCard.some(row => row.playerId === player.id)) && (
+            <details className="unused-players">
+              <summary>{current.completed ? "Did not bat" : "Yet to bat"}</summary>
+              {current.battingTeam.players.filter(player => !current.battingCard.some(row => row.playerId === player.id))
+                .map(player => player.name).join(", ")}
+            </details>
+          )}
           {current.extras > 0 && current.extrasByType && <p className="extras-detail">
             Wides {current.extrasByType.WIDE || 0} · No-balls {current.extrasByType.NO_BALL || 0} · Byes {current.extrasByType.BYE || 0} · Leg byes {current.extrasByType.LEG_BYE || 0}
           </p>}
