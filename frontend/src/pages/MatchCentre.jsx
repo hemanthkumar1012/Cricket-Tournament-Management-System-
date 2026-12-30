@@ -38,6 +38,7 @@ function MatchView({ id, isAdmin }) {
   const [match, setMatch] = useState(null);
   const [dismissalBall, setDismissalBall] = useState(null);
   const [wicketOnly, setWicketOnly] = useState(false);
+  const [quietOnly, setQuietOnly] = useState(false);
   const [bestOnly, setBestOnly] = useState(false);
   const [showAllFilters, setShowAllFilters] = useState(false);
   const [facing, setFacing] = useState("");
@@ -191,7 +192,7 @@ function MatchView({ id, isAdmin }) {
   }, [current, facing, bowler]);
   useEffect(() => { setCommentary([]); setHasMore(false); }, [over, pages]);
 
-  useEffect(() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); setWicketOnly(false); setBestOnly(false); setCommentary([]); }, [id, current?.number]);
+  useEffect(() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); setWicketOnly(false); setBestOnly(false); setQuietOnly(false); setCommentary([]); }, [id, current?.number]);
 
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error" role="alert">{error}
@@ -285,18 +286,27 @@ function MatchView({ id, isAdmin }) {
         {recent.count > 1 && <p>Last {recent.count} overs including the current over · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
         {recent.balls > 0 && <p>Scoring rate over the last {recent.balls} legal balls · {formatRate(6 * recent.runs / recent.balls)} per over</p>}
         <p>Most runs in an over · {bestOver} (including extras)</p>
-        <button className="chart-mode" aria-pressed={bestOnly} onClick={() => { setBestOnly(value => !value); setWicketOnly(false); }}>
+        <button className="chart-mode" aria-pressed={bestOnly} onClick={() => { setQuietOnly(false); setBestOnly(value => !value); setWicketOnly(false); }}>
           Highest scoring overs only
         </button>
         {current.wickets > 0 && <button className="chart-mode" aria-pressed={wicketOnly}
-          onClick={() => { setWicketOnly(value => !value); setBestOnly(false); }}>
+          onClick={() => { setQuietOnly(false); setWicketOnly(value => !value); setBestOnly(false); }}>
           Wicket overs only
         </button>}
+        {current.overScores.some(item => item.runs === 0 && item.legalBalls === 6) && (
+          <button className="chart-mode" aria-pressed={quietOnly} onClick={() => {
+            setQuietOnly(!quietOnly);
+            setBestOnly(false);
+            setWicketOnly(false);
+          }}>Scoreless overs only</button>
+        )}
         <button className="chart-mode" aria-pressed={cumulative} onClick={() => setCumulative(!cumulative)}>
           Cumulative score
         </button>
         <ol tabIndex={0} aria-label="Over scores">{chart.filter((_, index) => {
           const item = current.overScores[index];
+          if (quietOnly && current.overScores.some(row => row.runs === 0 && row.legalBalls === 6))
+            return item.runs === 0 && item.legalBalls === 6;
           if (wicketOnly && current.wickets > 0) return item.wickets > 0;
           return !bestOnly || item.runs === bestOver;
         }).map(over => <li key={over.number}>
