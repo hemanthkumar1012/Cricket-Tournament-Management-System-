@@ -227,6 +227,11 @@ JOIN cricpulse.innings i ON i.id = b.innings_id
 WHERE i.runs >= i.target AND b.is_wicket
   AND b.sequence_number = (SELECT MAX(sequence_number) FROM cricpulse.ball_events WHERE innings_id = i.id);
 
+-- Check that a live fixture has an open current innings.
+SELECT m.id FROM cricpulse.matches m
+LEFT JOIN cricpulse.innings i ON i.match_id = m.id AND i.innings_number = m.current_innings
+WHERE m.status = 'LIVE' AND (i.id IS NULL OR i.completed);
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
