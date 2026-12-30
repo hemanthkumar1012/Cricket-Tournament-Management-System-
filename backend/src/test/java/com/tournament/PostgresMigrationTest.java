@@ -171,6 +171,11 @@ class PostgresMigrationTest {
                     "UPDATE matches SET status = 'LIVE', current_innings = 2 WHERE id = 1");
             checkAudit(sql, audit, "Check the innings break before opening the chase.",
                     "UPDATE matches SET status = 'INNINGS_BREAK' WHERE id = 1");
+            checkAudit(sql, audit, "Check that delivery sequences respect the innings order.",
+                    "INSERT INTO innings (match_id, innings_number, batting_team_id, bowling_team_id, target) VALUES (1,2,2,1,6);"
+                    + "UPDATE ball_events SET sequence_number = 3; "
+                    + "INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, ball_in_over, "
+                    + "striker_id, non_striker_id, bowler_id) SELECT 1,id,2,1,1,1,2,3 FROM innings WHERE innings_number = 2");
             String departures = audit.substring(audit.indexOf("WITH departures AS"));
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");

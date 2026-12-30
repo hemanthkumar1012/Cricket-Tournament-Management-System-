@@ -239,6 +239,12 @@ LEFT JOIN cricpulse.innings chase ON chase.match_id = m.id AND chase.innings_num
 WHERE m.status = 'INNINGS_BREAK' AND (i.completed IS NOT TRUE OR chase.id IS NULL
     OR chase.completed OR EXISTS (SELECT 1 FROM cricpulse.ball_events b WHERE b.innings_id = chase.id));
 
+-- Check that delivery sequences respect the innings order.
+SELECT i.match_id FROM cricpulse.innings i JOIN cricpulse.ball_events b ON b.innings_id = i.id
+GROUP BY i.match_id
+HAVING MAX(b.sequence_number) FILTER (WHERE i.innings_number = 1)
+    >= MIN(b.sequence_number) FILTER (WHERE i.innings_number = 2);
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
