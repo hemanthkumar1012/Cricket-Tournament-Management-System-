@@ -239,6 +239,9 @@ export default function Fixtures() {
             <p className="fixture-time">{startTime(match) == null ? "Time to be confirmed" :
               new Date(match.scheduledAt).toLocaleString("en-IN", {dateStyle:"medium",timeStyle:"short"})} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"}</p>
             {match.result && match.venue && <p className="fixture-time">{match.venue}</p>}
+            {match.advancedTo && <Link className="cup-back" to={"/matches/" + match.advancedTo}>
+              {match.winner ? "Next round" : "Replay"} · Match #{match.advancedTo}
+            </Link>}
             {match.tossWinner && match.status === "SCHEDULED" && (
               <p className="fixture-chase">{match.tossWinner.name} won the toss and chose to {match.tossDecision === "BAT" ? "bat" : "bowl"}.</p>
             )}
