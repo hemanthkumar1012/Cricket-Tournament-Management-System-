@@ -221,6 +221,12 @@ SELECT DISTINCT m.id FROM cricpulse.matches m
 JOIN cricpulse.ball_events b ON b.match_id = m.id
 WHERE m.status = 'ABANDONED';
 
+-- Check that a completed chase has no wicket on the winning delivery.
+SELECT b.id FROM cricpulse.ball_events b
+JOIN cricpulse.innings i ON i.id = b.innings_id
+WHERE i.runs >= i.target AND b.is_wicket
+  AND b.sequence_number = (SELECT MAX(sequence_number) FROM cricpulse.ball_events WHERE innings_id = i.id);
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
