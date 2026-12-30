@@ -41,7 +41,11 @@ def exercise(browser, client, login, teams, width):
         setup.nth(index).select_option(index=option)
     press("Start match →")
     scorer.locator(".scoring-controls").wait_for()
+    if width in (390, 1366):
+        spectator.add_init_script("window.EventSource = undefined")
     spectator.goto(ROOT + path)
+    if width in (390, 1366):
+        expect(spectator.locator(".match-status-stack")).to_contain_text("Checking every 5 seconds")
     score = spectator.locator(".score-main")
     expect(score).to_contain_text("0/0")
     press("4")
