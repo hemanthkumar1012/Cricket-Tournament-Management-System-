@@ -457,7 +457,10 @@ function ScoringSession({ id, isAdmin }) {
         {invalidRunOut && <p role="alert">Enter a whole number from {minCompleted} to 6 for completed runs.</p>}
         {!invalidRunOut && !reachesTarget && current && <p className="dismissal-preview" role="status">
           Score after dismissal · {current.runs + dismissal.runsOffBat + dismissal.extraRuns}/{current.wickets + 1}
-          {current.wickets + 1 === current.wicketLimit && " · All out"}
+          {current.wickets + 1 === current.wicketLimit ? " · All out"
+            : !["WIDE", "NO_BALL"].includes(dismissal.extraType) && current.legalBalls + 1 === match.oversPerInnings * 6
+              ? " · End of innings" : ""}
+          {["WIDE", "NO_BALL"].includes(dismissal.extraType) && " · No legal ball used"}
         </p>}
         <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving || invalidRunOut || reachesTarget}>Confirm wicket</button></div>
       </form></dialog>
