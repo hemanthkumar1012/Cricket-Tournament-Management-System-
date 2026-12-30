@@ -334,7 +334,7 @@ public class MatchService {
         Innings first = matchInnings.getFirst();
         Innings second = matchInnings.size() > 1 ? matchInnings.get(1) : null;
         if (!first.isCompleted() && second != null
-                && balls.findByInnings_IdOrderBySequenceAsc(second.getId()).isEmpty()) {
+                && !balls.existsByInnings_Id(second.getId())) {
             innings.delete(second);
             second = null;
         }

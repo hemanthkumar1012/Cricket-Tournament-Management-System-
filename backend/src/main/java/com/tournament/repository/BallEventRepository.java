@@ -8,6 +8,7 @@ import java.util.Optional;
 
 public interface BallEventRepository extends JpaRepository<BallEvent, Long> {
     List<BallEvent> findAllByOrderByInnings_IdAscSequenceAsc();
+    boolean existsByInnings_Id(Long inningsId);
     List<BallEvent> findByInnings_IdOrderBySequenceAsc(Long inningsId);
     List<BallEvent> findByMatchIdAndSequenceGreaterThanOrderBySequenceAsc(Long matchId, long sequence);
     @EntityGraph(attributePaths = {"striker", "nonStriker", "bowler", "playerOut"})
