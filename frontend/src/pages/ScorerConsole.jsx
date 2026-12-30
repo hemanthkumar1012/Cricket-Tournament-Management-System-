@@ -354,6 +354,7 @@ function ScoringSession({ id, isAdmin }) {
             {current.overScores.at(-1).legalBalls === 6 ? "Last over" : "This over"} · {current.overScores.at(-1).runs} runs · {current.overScores.at(-1).wickets} wickets
           </strong>}
           {figures && <span>Bowling · {figures.player} · {figures.wickets}/{figures.runs} in {figures.overs} overs</span>}
+          {figures && <span>Maidens {figures.maidens} · Economy {figures.legalBalls ? Number(figures.economy).toFixed(2) : "—"}</span>}
           {figures?.dotBalls != null && <span>
             Dots {figures.dotBalls} · Wides {figures.wides} · No-balls {figures.noBalls}
           </span>}
