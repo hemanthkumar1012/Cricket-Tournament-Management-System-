@@ -445,6 +445,7 @@ function ScoringSession({ id, isAdmin }) {
         onCancel={event => { event.preventDefault(); if (!saving) setWicketOpen(false); }}>
         <form onSubmit={submitWicket}>
         <div className="panel-heading"><div><span className="section-kicker">WICKET CONFIRMATION</span><h3>Record a dismissal</h3></div><button type="button" aria-label="Close dismissal" disabled={saving} className="modal-close" onClick={() => setWicketOpen(false)}>×</button></div>
+        {commentary.trim() && <p className="wicket-note">Commentary · {commentary.trim()}</p>}
         {wicketOpen && error && <p role="alert">{error}</p>}
         <label>Dismissal type<select disabled={saving} value={dismissalType} onChange={(e) => {
           setDelivery("NONE");
