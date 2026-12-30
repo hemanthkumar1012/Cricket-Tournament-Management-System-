@@ -273,6 +273,7 @@ function MatchView({ id, isAdmin }) {
       {current && <nav className="score-jumps" aria-label="Scorecard sections">
         <button onClick={() => document.getElementById("batting-card").focus()}>Batting</button>
         <button onClick={() => document.getElementById("bowling-card").focus()}>Bowling</button>
+        {!!current.fallOfWickets?.length && <button onClick={() => document.getElementById("dismissals").focus()}>Fall of wickets</button>}
         <button onClick={() => document.getElementById("delivery-feed").focus()}>Commentary</button>
       </nav>}
       {current && <Link className="text-link" to={"/stats?team=" + current.battingTeam.id
@@ -483,7 +484,7 @@ function MatchView({ id, isAdmin }) {
           </div>
         </section>
         <section className="surface-panel">
-          <div className="panel-heading"><div><span className="section-kicker">WICKETS</span><h3>Fall of wickets</h3></div><span className="panel-step">{current?.fallOfWickets?.length || 0} WICKETS</span></div>
+          <div className="panel-heading"><div><span className="section-kicker">WICKETS</span><h3 id="dismissals" tabIndex={-1}>Fall of wickets</h3></div><span className="panel-step">{current?.fallOfWickets?.length || 0} WICKETS</span></div>
           {current?.fallOfWickets?.length ? <div className="fall-list">{current.fallOfWickets.map((wicket) => <div key={wicket.wicket}><span>{wicket.wicket} WKT</span><strong>{wicket.score}/{wicket.wicket}</strong><small>{wicket.batter} · {wicket.overs} ov</small>
             {wicket.overNumber && current.overScores?.length > 0 && (
               <button className="button button-soft" onClick={() => {

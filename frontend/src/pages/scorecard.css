@@ -231,3 +231,6 @@
 
 .unused-players { margin: .75rem 0; overflow-wrap: anywhere; }
 .unused-players summary { padding: .8rem 0; cursor: pointer; font-weight: 700; }
+
+.match-centre .score-jumps { flex-wrap: wrap; }
+#dismissals { scroll-margin-top: 7rem; }
