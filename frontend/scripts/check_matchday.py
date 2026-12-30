@@ -284,6 +284,10 @@ def exercise(browser, width):
     page.locator(".table-scroll").first.press("ArrowRight")
     open_page("matches/4?innings=1")
     page.locator(".innings-tabs button").first.wait_for()
+    expect(page.locator(".score-hero")).to_contain_text("EARLIER INNINGS")
+    tap(page.get_by_role("button", name=re.compile("^Return to the live innings")))
+    expect(page.locator(".score-hero")).to_contain_text("INNINGS 2")
+    open_page("matches/4?innings=1")
     expect(page.locator(".score-hero")).to_contain_text("INNINGS 1")
     if not page.locator(".over-chart:not(.comparison)").evaluate("el => el.open"):
         page.locator(".over-chart:not(.comparison) summary").press("Enter")

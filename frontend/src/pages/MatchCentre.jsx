@@ -233,7 +233,7 @@ function MatchView({ id, isAdmin }) {
       </Link>}
       {match.tossWinner && <p className="toss-summary">{teamName(match.tossWinner)} won the toss and chose to {match.tossDecision === "BAT" ? "bat" : "bowl"} first.</p>}
       <section className="score-hero" aria-live="polite" aria-atomic="true">
-        <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{["ABANDONED", "COMPLETED"].includes(match.status) ? "RESULT" : isLive ? "BALL-BY-BALL" : match.status === "INNINGS_BREAK" ? "INNINGS BREAK" : "FIXTURE"}</span></div>
+        <div className="score-hero-top"><span>{current ? "INNINGS " + current.number : "MATCH SUMMARY"}</span><span>{["ABANDONED", "COMPLETED"].includes(match.status) ? "RESULT" : isLive && selectedInnings !== match.currentInnings ? "EARLIER INNINGS" : isLive ? "BALL-BY-BALL" : match.status === "INNINGS_BREAK" ? "INNINGS BREAK" : "FIXTURE"}</span></div>
         {current ? <div className="score-main">
           <div><span className="score-team">{teamName(current.battingTeam)}</span><strong>{current.runs}<small>/{current.wickets}</small></strong><span className="score-overs">({current.overs} overs)</span></div>
           <div className="score-metrics">
@@ -249,6 +249,11 @@ function MatchView({ id, isAdmin }) {
         {isAdmin && match.status !== "COMPLETED" && match.status !== "ABANDONED" && <Link className="button button-lime" to={"/scorer/" + match.id}>Open scorer console →</Link>}
       </section>
 
+      {isLive && selectedInnings !== match.currentInnings && (
+        <button className="button button-dark" onClick={() => setPinnedInnings(null)}>
+          Return to the live innings · {teamName(match.innings.at(-1).battingTeam)} {match.innings.at(-1).runs}/{match.innings.at(-1).wickets}
+        </button>
+      )}
       {match.status === "INNINGS_BREAK" && <p className="notice notice-success" role="status">
         Innings break · {teamName(match.team1.id === current?.battingTeam.id ? match.team2 : match.team1)} need {current?.runs + 1} to win.
       </p>}
