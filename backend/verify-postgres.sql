@@ -111,7 +111,7 @@ SELECT id FROM cricpulse.ball_events WHERE NOT (
             AND (dismissal_type = 'RUN_OUT' OR
                  (player_out_id = striker_id AND runs_off_bat = 0 AND
                   ((extra_type = 'NONE' AND dismissal_type IN ('BOWLED', 'CAUGHT', 'LBW', 'HIT_WICKET', 'STUMPED'))
-                   OR (extra_type = 'WIDE' AND extra_runs = 1 AND dismissal_type = 'STUMPED')))))
+                   OR (extra_type = 'WIDE' AND extra_runs = 1 AND dismissal_type IN ('STUMPED', 'HIT_WICKET'))))))
     )
 );
 
@@ -220,6 +220,30 @@ WHERE b.innings_number = 2 AND a.innings_number = 1 AND NOT a.completed;
 SELECT DISTINCT m.id FROM cricpulse.matches m
 JOIN cricpulse.ball_events b ON b.match_id = m.id
 WHERE m.status = 'ABANDONED';
+
+-- Check that a completed chase has no wicket on the winning delivery.
+SELECT b.id FROM cricpulse.ball_events b
+JOIN cricpulse.innings i ON i.id = b.innings_id
+WHERE i.runs >= i.target AND b.is_wicket
+  AND b.sequence_number = (SELECT MAX(sequence_number) FROM cricpulse.ball_events WHERE innings_id = i.id);
+
+-- Check that a live fixture has an open current innings.
+SELECT m.id FROM cricpulse.matches m
+LEFT JOIN cricpulse.innings i ON i.match_id = m.id AND i.innings_number = m.current_innings
+WHERE m.status = 'LIVE' AND (i.id IS NULL OR i.completed);
+
+-- Check the innings break before opening the chase.
+SELECT m.id FROM cricpulse.matches m
+LEFT JOIN cricpulse.innings i ON i.match_id = m.id AND i.innings_number = 1
+LEFT JOIN cricpulse.innings chase ON chase.match_id = m.id AND chase.innings_number = 2
+WHERE m.status = 'INNINGS_BREAK' AND (i.completed IS NOT TRUE OR chase.id IS NULL
+    OR chase.completed OR EXISTS (SELECT 1 FROM cricpulse.ball_events b WHERE b.innings_id = chase.id));
+
+-- Check that delivery sequences respect the innings order.
+SELECT i.match_id FROM cricpulse.innings i JOIN cricpulse.ball_events b ON b.innings_id = i.id
+GROUP BY i.match_id
+HAVING MAX(b.sequence_number) FILTER (WHERE i.innings_number = 1)
+    >= MIN(b.sequence_number) FILTER (WHERE i.innings_number = 2);
 
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (

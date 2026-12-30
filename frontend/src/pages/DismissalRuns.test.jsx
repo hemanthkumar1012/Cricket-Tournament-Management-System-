@@ -15,7 +15,7 @@ it.each([
   });
 });
 
-it("credits a stumping on a wide without advancing the over", async () => {
+it.each(["STUMPED", "HIT_WICKET"])("credits %s off a wide without advancing the over", async type => {
   const api = practiceApi();
   const { strikerId, nonStrikerId, bowlerId } = (await api.match(4)).innings[1];
   const match = await api.recordBall(4, {
@@ -24,8 +24,8 @@ it("credits a stumping on a wide without advancing the over", async () => {
     bowlerId,
     wicket: true,
     playerOutId: strikerId,
-    dismissalType: "STUMPED",
-    ...dismissalScore("STUMPED", "WIDE", 0),
+    dismissalType: type,
+    ...dismissalScore(type, "WIDE", 0),
   });
   expect(match.innings[1]).toMatchObject({ wickets: 1, runs: 14, legalBalls: 7, extras: 1 });
 });

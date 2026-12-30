@@ -37,7 +37,7 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(17, flyway.migrate().migrationsExecuted);
+            assertEquals(20, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
@@ -120,12 +120,24 @@ class PostgresMigrationTest {
                         sql.execute("UPDATE players SET " + invalid + " WHERE id = 1")).getSQLState());
             }
             sql.execute("UPDATE innings SET current_non_striker_id = 2");
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE innings SET current_bowler_id = 2")).getSQLState());
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id, extra_type, extra_runs, runs_off_bat) "
                     + "VALUES (1, 1, 1, 1, 1, 1, 2, 3, 'NO_BALL', 1, 4)");
             assertEquals("23514", assertThrows(SQLException.class, () ->
                     sql.execute("UPDATE ball_events SET extra_type = 'WIDE'")).getSQLState());
 
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE ball_events SET bowler_id = striker_id")).getSQLState());
+            assertEquals("23503", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE ball_events SET match_id = (SELECT id FROM matches WHERE cup_attempt = 1)")).getSQLState());
+            sql.execute("UPDATE ball_events SET is_wicket = true, player_out_id = 1, dismissal_type = 'HIT_WICKET', "
+                    + "runs_off_bat = 0, extra_type = 'WIDE'");
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE ball_events SET extra_runs = 2")).getSQLState());
+            sql.execute("UPDATE ball_events SET is_wicket = false, player_out_id = NULL, dismissal_type = NULL, "
+                    + "extra_type = 'NO_BALL', runs_off_bat = 4");
             sql.execute("UPDATE ball_events SET is_wicket = true, player_out_id = 2, dismissal_type = 'RUN_OUT'");
             assertEquals("23514", assertThrows(SQLException.class, () ->
                     sql.execute("UPDATE ball_events SET dismissal_type = 'BOWLED'")).getSQLState());
@@ -153,6 +165,17 @@ class PostgresMigrationTest {
                     "INSERT INTO innings (match_id, innings_number, batting_team_id, bowling_team_id, target) VALUES (1, 2, 2, 1, 6)");
             checkAudit(sql, audit, "Check that a washout has no deliveries.",
                     "UPDATE matches SET status = 'ABANDONED' WHERE id = 1");
+            checkAudit(sql, audit, "Check that a completed chase has no wicket on the winning delivery.",
+                    "UPDATE innings SET innings_number = 2, target = 5, completed = true");
+            checkAudit(sql, audit, "Check that a live fixture has an open current innings.",
+                    "UPDATE matches SET status = 'LIVE', current_innings = 2 WHERE id = 1");
+            checkAudit(sql, audit, "Check the innings break before opening the chase.",
+                    "UPDATE matches SET status = 'INNINGS_BREAK' WHERE id = 1");
+            checkAudit(sql, audit, "Check that delivery sequences respect the innings order.",
+                    "INSERT INTO innings (match_id, innings_number, batting_team_id, bowling_team_id, target) VALUES (1,2,2,1,6);"
+                    + "UPDATE ball_events SET sequence_number = 3; "
+                    + "INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, ball_in_over, "
+                    + "striker_id, non_striker_id, bowler_id) SELECT 1,id,2,1,1,1,2,3 FROM innings WHERE innings_number = 2");
             String departures = audit.substring(audit.indexOf("WITH departures AS"));
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");

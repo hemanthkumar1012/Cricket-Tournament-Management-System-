@@ -110,7 +110,7 @@ export function deliver(match, ball) {
     throw new Error("The runs and extras do not match the delivery.");
   if (wicket && dismissalType !== "RUN_OUT" &&
       (runsOffBat || (extraType !== "NONE" &&
-       !(extraType === "WIDE" && extraRuns === 1 && dismissalType === "STUMPED"))))
+       !(extraType === "WIDE" && extraRuns === 1 && ["STUMPED", "HIT_WICKET"].includes(dismissalType)))))
     throw new Error("Check the dismissal and completed runs.");
   if (wicket && !["BOWLED", "CAUGHT", "LBW", "RUN_OUT", "STUMPED", "HIT_WICKET"].includes(dismissalType))
     throw new Error("Choose a valid dismissal.");
@@ -170,9 +170,10 @@ export function deliver(match, ball) {
   match.events.push(event);
   if (inn.overScores) {
     if (inn.overScores.at(-1)?.number !== event.overNumber)
-      inn.overScores.push({ number: event.overNumber, runs: 0, wickets: 0, legalBalls: 0 });
+      inn.overScores.push({ number: event.overNumber, runs: 0, wickets: 0, legalBalls: 0, extras: 0 });
     const over = inn.overScores.at(-1);
     over.runs += total;
+    if (over.extras != null) over.extras += extraRuns;
     over.legalBalls += Number(legal);
     over.wickets += Number(wicket);
   }
@@ -213,7 +214,10 @@ export function deliver(match, ball) {
   inn.bowler = overEnd ? null : bowler.name;
   if (wicket) {
     const out = playerOutId === strikerId ? striker : partner;
-    out.howOut = dismissalType.toLowerCase().replaceAll("_", " ");
+    const dismissals = {
+      BOWLED: "b ", CAUGHT: "c · b ", LBW: "lbw b ", STUMPED: "st · b ", HIT_WICKET: "hit wicket b ",
+    };
+    out.howOut = dismissalType === "RUN_OUT" ? "run out" : dismissals[dismissalType] + bowler.name;
     event.playerOut = out.player;
     if (dismissalType !== "RUN_OUT") line.wickets++;
     inn.wickets++;
@@ -222,6 +226,7 @@ export function deliver(match, ball) {
       score: inn.runs,
       overs: inn.overs,
       batter: out.player,
+      sequence: event.sequence,
       overNumber: event.overNumber,
     });
     inn.partnershipBalls = inn.partnershipRuns = 0;

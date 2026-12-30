@@ -40,7 +40,7 @@ export default function Fixtures() {
   const formats = [...new Set(matches?.map(match => match.oversPerInnings))].sort((a, b) => a - b);
   const { saved, toggle, temporary } = useSavedMatches();
   const savedOnly = params.get("saved") === "1";
-  const pending = params.get("pending") === "1";
+  const pending = isAdmin && params.get("pending") === "1";
   const ground = params.get("ground") || "";
   const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
   const status = params.get("status");
@@ -186,6 +186,8 @@ export default function Fixtures() {
             if (pending) next.delete("pending");
             else {
               next.set("pending", "1");
+              next.delete("date");
+              next.delete("ground");
               next.delete("status");
               next.delete("result");
             }
@@ -230,6 +232,11 @@ export default function Fixtures() {
         {temporary && <p role="status">Saved matches are available only on this page.</p>}
         {!matches && refreshing && <p role="status">Loading fixtures…</p>}
         {matches && <><p className="fixture-count" role="status">{visible.length} {visible.length === 1 ? "match" : "matches"} shown</p>
+        {!visible.length && day && filtered.length > 0 && (
+          <button className="button button-soft" onClick={() => changeFilter("date", "")}>
+            Show matches on other dates ({filtered.length})
+          </button>
+        )}
         {visible.length ? <div className="fixture-grid">{visible.map((match) => (
           <article className="fixture-card fixture-card-static" key={match.id}>
             {match.cupName && <Link className="cup-back" to={"/cup?name=" + encodeURIComponent(match.cupName)}>{match.cupName} · {roundName(match.cupSlot)}{match.cupAttempt > 1 ? " · Replay " + (match.cupAttempt - 1) : ""}</Link>}
@@ -237,6 +244,9 @@ export default function Fixtures() {
             <p className="fixture-time">{startTime(match) == null ? "Time to be confirmed" :
               new Date(match.scheduledAt).toLocaleString("en-IN", {dateStyle:"medium",timeStyle:"short"})} · {match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"}</p>
             {match.result && match.venue && <p className="fixture-time">{match.venue}</p>}
+            {match.advancedTo && <Link className="cup-back" to={"/matches/" + match.advancedTo}>
+              {match.winner ? "Next round" : "Replay"} · Match #{match.advancedTo}
+            </Link>}
             {match.tossWinner && match.status === "SCHEDULED" && (
               <p className="fixture-chase">{match.tossWinner.name} won the toss and chose to {match.tossDecision === "BAT" ? "bat" : "bowl"}.</p>
             )}

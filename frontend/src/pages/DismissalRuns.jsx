@@ -2,7 +2,7 @@ import React from "react";
 
 export function dismissalScore(type, delivery, runs) {
   const extraType =
-    type === "RUN_OUT" || (type === "STUMPED" && delivery === "WIDE") ? delivery : "NONE";
+    type === "RUN_OUT" || (["STUMPED", "HIT_WICKET"].includes(type) && delivery === "WIDE") ? delivery : "NONE";
   const completed = type === "RUN_OUT" ? Number(runs) : 0;
   const penalty = Number(extraType === "WIDE" || extraType === "NO_BALL");
   const runsOffBat = ["NONE", "NO_BALL"].includes(extraType) ? completed : 0;
@@ -11,13 +11,13 @@ export function dismissalScore(type, delivery, runs) {
 
 export default function DismissalRuns({ type, delivery, runs, onDelivery, onRuns }) {
   const runOut = type === "RUN_OUT";
-  if (!runOut && type !== "STUMPED") return null;
+  if (!runOut && !["STUMPED", "HIT_WICKET"].includes(type)) return null;
   const { extraRuns, runsOffBat } = dismissalScore(type, delivery, runs);
   return (
     <>
       <label>
         Delivery
-        <select value={delivery} onChange={(e) => onDelivery(e.target.value)}>
+        <select aria-label="Delivery type for dismissal" value={delivery} onChange={(e) => onDelivery(e.target.value)}>
           <option value="NONE">Regular delivery</option>
           <option value="WIDE">Wide</option>
           {runOut && (

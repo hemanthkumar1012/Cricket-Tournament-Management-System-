@@ -13,7 +13,7 @@ public class ScoringEngine {
 
     public record MatchResult(Team winner, String result) {}
 
-    public record OverScore(int number, int runs, int wickets, int legalBalls) {}
+    public record OverScore(int number, int runs, int wickets, int legalBalls, int extras) {}
 
     public record Partnership(String first, String second, int runs, int balls, boolean broken) {
         static Partnership from(BallEvent opening, int runs, int balls, boolean broken) {
@@ -75,10 +75,11 @@ public class ScoringEngine {
             if (legal) legalBalls++;
             int number = event.getOverNumber();
             if (overScores.isEmpty() || overScores.getLast().number() != number)
-                overScores.add(new OverScore(number, 0, 0, 0));
+                overScores.add(new OverScore(number, 0, 0, 0, 0));
             OverScore current = overScores.getLast();
             overScores.set(overScores.size() - 1, new OverScore(number, current.runs() + total,
-                    current.wickets() + (event.isWicket() ? 1 : 0), current.legalBalls() + (legal ? 1 : 0)));
+                    current.wickets() + (event.isWicket() ? 1 : 0), current.legalBalls() + (legal ? 1 : 0),
+                    current.extras() + event.getExtraRuns()));
 
             Batter striker = batters.computeIfAbsent(event.getStriker().getId(), id -> new Batter(event.getStriker()));
             Player partner = event.getNonStriker();
@@ -126,7 +127,7 @@ public class ScoringEngine {
 
             if (event.isWicket()) {
                 String batterName = event.getPlayerOut() == null ? "Wicket" : event.getPlayerOut().getName();
-                fallOfWickets.add(new FallOfWicket(wickets, runs, overs(legalBalls), batterName, event.getOverNumber()));
+                fallOfWickets.add(new FallOfWicket(wickets, runs, overs(legalBalls), batterName, event.getOverNumber(), event.getSequence()));
                 partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, true));
                 opening = null;
                 partnershipRuns = 0;
@@ -229,7 +230,7 @@ public class ScoringEngine {
             case CAUGHT -> "c · b " + event.getBowler().getName();
             case LBW -> "lbw b " + event.getBowler().getName();
             case STUMPED -> "st · b " + event.getBowler().getName();
-            case HIT_WICKET -> "hit wicket";
+            case HIT_WICKET -> "hit wicket b " + event.getBowler().getName();
             case RUN_OUT -> "run out";
         };
     }

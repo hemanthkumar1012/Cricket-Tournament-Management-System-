@@ -205,7 +205,9 @@ function ScoringSession({ id, isAdmin }) {
   const undo = async () => {
     if (!lastInnings) return;
     const label = lastInnings.lastBalls.at(-1);
-    if (!window.confirm("Undo " + label + " from innings " + lastInnings.number +
+    const undoScope = lastInnings.number !== match.currentInnings && match.status === "LIVE"
+      ? "This will remove the empty chase and reopen the first innings. " : "";
+    if (!window.confirm(undoScope + "Undo " + label + " from innings " + lastInnings.number +
       " at " + lastInnings.runs + "/" + lastInnings.wickets + "? The scorecard will be recalculated.")) return;
     if (await updateMatch(api.undoLastBall(id, match.nextSequence), "Last delivery undone.")) {
       resetDelivery();
@@ -241,7 +243,11 @@ function ScoringSession({ id, isAdmin }) {
   const shortSquads = [match.team1, match.team2].filter(team => selectPlayers(team).length < 2);
   const openingLimit = Math.min(10, (battingTeam?.players?.length ?? 0) - 1);
   const dismissal = dismissalScore(dismissalType, delivery, completed);
-  const reachesTarget = current?.target != null &&
+  const minCompleted = ["BYE", "LEG_BYE"].includes(delivery) ? 1 : 0;
+  const invalidRunOut = dismissalType === "RUN_OUT" && (
+    completed === "" || !Number.isInteger(Number(completed)) || Number(completed) < minCompleted || Number(completed) > 6
+  );
+  const reachesTarget = !invalidRunOut && current?.target != null &&
     current.runs + dismissal.extraRuns + dismissal.runsOffBat >= current.target;
   const validExtras = Number.isInteger(Number(extraRuns)) && Number(extraRuns) >= 1 && Number(extraRuns) <= 100;
   const canRecordExtra = validExtras && !saving && strikerId && nonStrikerId && bowlerId;
@@ -330,13 +336,16 @@ function ScoringSession({ id, isAdmin }) {
                 <div key={player.id}>
                   <small>{index === 0 ? "On strike" : "Non-striker"}</small>
                   <strong>{player.name} · {line?.runs || 0} ({line?.balls || 0})</strong>
+                  {line && <small>4s {line.fours} · 6s {line.sixes} · SR {line.balls ? Number(line.strikeRate).toFixed(2) : "—"}</small>}
                 </div>
               );
             })}
           </div>
-          <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}
+          {current.partnerships?.at(-1)?.broken ? (
+            <span>Last stand · {current.partnerships.at(-1).runs} off {current.partnerships.at(-1).balls}</span>
+          ) : <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}
             {current.partnershipBalls > 0 && <> · {(current.partnershipRuns * 6 / current.partnershipBalls).toFixed(2)} per over</>}
-          </span>
+          </span>}
           {current.fallOfWickets?.length > 0 && (
             <span className="last-dismissal">
               Last wicket · {current.fallOfWickets.at(-1).batter} at {current.fallOfWickets.at(-1).score}/{current.wickets}
@@ -347,6 +356,7 @@ function ScoringSession({ id, isAdmin }) {
             {current.overScores.at(-1).legalBalls === 6 ? "Last over" : "This over"} · {current.overScores.at(-1).runs} runs · {current.overScores.at(-1).wickets} wickets
           </strong>}
           {figures && <span>Bowling · {figures.player} · {figures.wickets}/{figures.runs} in {figures.overs} overs</span>}
+          {figures && <span>Maidens {figures.maidens} · Economy {figures.legalBalls ? Number(figures.economy).toFixed(2) : "—"}</span>}
           {figures?.dotBalls != null && <span>
             Dots {figures.dotBalls} · Wides {figures.wides} · No-balls {figures.noBalls}
           </span>}
@@ -408,6 +418,15 @@ function ScoringSession({ id, isAdmin }) {
                 ? "Set extras to 1 for no-ball bat runs" : "No-ball +" + (Number(extraRuns) + Number(noBallRuns)))
               : "Enter extra runs from 1 to 100."}
           </p>
+          {validExtras && current.runsNeeded != null && (
+            <p className="extras-preview">
+              {Number(extraRuns) >= current.runsNeeded
+                ? "These extras will win the match."
+                : !invalidNoBall && Number(extraRuns) + Number(noBallRuns) >= current.runsNeeded
+                  ? "The no-ball and bat runs will win the match."
+                  : "After a wide, " + (current.runsNeeded - Number(extraRuns)) + " more needed off " + current.ballsLeft + " balls."}
+            </p>
+          )}
           <div className="quick-extras" role="group" aria-label="Set extras without recording a ball">
             <span>Set extras</span>
             {[1, 2, 3, 4, 5].map(amount => (
@@ -437,6 +456,7 @@ function ScoringSession({ id, isAdmin }) {
         onCancel={event => { event.preventDefault(); if (!saving) setWicketOpen(false); }}>
         <form onSubmit={submitWicket}>
         <div className="panel-heading"><div><span className="section-kicker">WICKET CONFIRMATION</span><h3>Record a dismissal</h3></div><button type="button" aria-label="Close dismissal" disabled={saving} className="modal-close" onClick={() => setWicketOpen(false)}>×</button></div>
+        {commentary.trim() && <p className="wicket-note">Commentary · {commentary.trim()}</p>}
         {wicketOpen && error && <p role="alert">{error}</p>}
         <label>Dismissal type<select disabled={saving} value={dismissalType} onChange={(e) => {
           setDelivery("NONE");
@@ -450,11 +470,15 @@ function ScoringSession({ id, isAdmin }) {
         {reachesTarget && <p role="alert">
           The winning run ends the chase. Cancel this dismissal and record the runs without a wicket.
         </p>}
-        {!reachesTarget && current && Number.isInteger(dismissal.runsOffBat + dismissal.extraRuns) && <p className="dismissal-preview" role="status">
+        {invalidRunOut && <p role="alert">Enter a whole number from {minCompleted} to 6 for completed runs.</p>}
+        {!invalidRunOut && !reachesTarget && current && <p className="dismissal-preview" role="status">
           Score after dismissal · {current.runs + dismissal.runsOffBat + dismissal.extraRuns}/{current.wickets + 1}
-          {current.wickets + 1 === current.wicketLimit && " · All out"}
+          {current.wickets + 1 === current.wicketLimit ? " · All out"
+            : !["WIDE", "NO_BALL"].includes(dismissal.extraType) && current.legalBalls + 1 === match.oversPerInnings * 6
+              ? " · End of innings" : ""}
+          {["WIDE", "NO_BALL"].includes(dismissal.extraType) && " · No legal ball used"}
         </p>}
-        <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving || reachesTarget}>Confirm wicket</button></div>
+        <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving || invalidRunOut || reachesTarget}>Confirm wicket</button></div>
       </form></dialog>
     </div>
   );
