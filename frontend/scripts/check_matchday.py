@@ -211,6 +211,12 @@ def exercise(browser, width):
     button("No-ball")
     button("Wicket")
     page.get_by_label("Dismissal type").select_option("RUN_OUT")
+    completed = page.get_by_label("Runs completed before the run-out")
+    for invalid in ("", "1.5", "-1", "7"):
+        completed.fill(invalid)
+        expect(page.get_by_role("button", name="Confirm wicket")).to_be_disabled()
+        expect(page.locator(".dismissal-preview")).to_have_count(0)
+    completed.fill("0")
     expect(page.locator(".dismissal-preview")).to_contain_text("7/1")
     button("Confirm wicket")
     expect(page.locator(".scoring-topline")).to_contain_text("7/1")

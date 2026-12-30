@@ -241,7 +241,11 @@ function ScoringSession({ id, isAdmin }) {
   const shortSquads = [match.team1, match.team2].filter(team => selectPlayers(team).length < 2);
   const openingLimit = Math.min(10, (battingTeam?.players?.length ?? 0) - 1);
   const dismissal = dismissalScore(dismissalType, delivery, completed);
-  const reachesTarget = current?.target != null &&
+  const minCompleted = ["BYE", "LEG_BYE"].includes(delivery) ? 1 : 0;
+  const invalidRunOut = dismissalType === "RUN_OUT" && (
+    completed === "" || !Number.isInteger(Number(completed)) || Number(completed) < minCompleted || Number(completed) > 6
+  );
+  const reachesTarget = !invalidRunOut && current?.target != null &&
     current.runs + dismissal.extraRuns + dismissal.runsOffBat >= current.target;
   const validExtras = Number.isInteger(Number(extraRuns)) && Number(extraRuns) >= 1 && Number(extraRuns) <= 100;
   const canRecordExtra = validExtras && !saving && strikerId && nonStrikerId && bowlerId;
@@ -450,11 +454,12 @@ function ScoringSession({ id, isAdmin }) {
         {reachesTarget && <p role="alert">
           The winning run ends the chase. Cancel this dismissal and record the runs without a wicket.
         </p>}
-        {!reachesTarget && current && Number.isInteger(dismissal.runsOffBat + dismissal.extraRuns) && <p className="dismissal-preview" role="status">
+        {invalidRunOut && <p role="alert">Enter a whole number from {minCompleted} to 6 for completed runs.</p>}
+        {!invalidRunOut && !reachesTarget && current && <p className="dismissal-preview" role="status">
           Score after dismissal · {current.runs + dismissal.runsOffBat + dismissal.extraRuns}/{current.wickets + 1}
           {current.wickets + 1 === current.wicketLimit && " · All out"}
         </p>}
-        <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving || reachesTarget}>Confirm wicket</button></div>
+        <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving || invalidRunOut || reachesTarget}>Confirm wicket</button></div>
       </form></dialog>
     </div>
   );
