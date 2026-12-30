@@ -334,6 +334,13 @@ function MatchView({ id, isAdmin }) {
 
         <section className="surface-panel">
           <div className="panel-heading"><div><span className="section-kicker">BOWLING SCORECARD</span><h3>{teamName(current.bowlingTeam)}</h3></div><span className="panel-step">BOWLERS</span></div>
+          {current.bowlingTeam.players?.some(player => !current.bowlingCard.some(row => row.playerId === player.id)) && (
+            <details className="unused-players">
+              <summary>{current.completed ? "Did not bowl" : "Yet to bowl"}</summary>
+              {current.bowlingTeam.players.filter(player => !current.bowlingCard.some(row => row.playerId === player.id))
+                .map(player => player.name).join(", ")}
+            </details>
+          )}
           <div className="table-scroll" id="bowling-card" tabIndex={0} role="region" aria-label="Bowling figures"><table className="scorecard-table bowling-table"><thead><tr><th>Bowler</th><th aria-label="Overs">O</th><th aria-label="Maidens">M</th><th aria-label="Runs">R</th><th aria-label="Wickets">W</th><th aria-label="Economy rate">ECO</th></tr></thead><tbody>
             {(current.bowlingCard || []).map((bowler) => <tr key={bowler.playerId}><td>
               <strong>{bowler.player}</strong>
