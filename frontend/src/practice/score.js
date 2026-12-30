@@ -213,7 +213,10 @@ export function deliver(match, ball) {
   inn.bowler = overEnd ? null : bowler.name;
   if (wicket) {
     const out = playerOutId === strikerId ? striker : partner;
-    out.howOut = dismissalType.toLowerCase().replaceAll("_", " ");
+    const dismissals = {
+      BOWLED: "b ", CAUGHT: "c · b ", LBW: "lbw b ", STUMPED: "st · b ", HIT_WICKET: "hit wicket b ",
+    };
+    out.howOut = dismissalType === "RUN_OUT" ? "run out" : dismissals[dismissalType] + bowler.name;
     event.playerOut = out.player;
     if (dismissalType !== "RUN_OUT") line.wickets++;
     inn.wickets++;

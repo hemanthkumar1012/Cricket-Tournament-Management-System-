@@ -229,7 +229,7 @@ public class ScoringEngine {
             case CAUGHT -> "c · b " + event.getBowler().getName();
             case LBW -> "lbw b " + event.getBowler().getName();
             case STUMPED -> "st · b " + event.getBowler().getName();
-            case HIT_WICKET -> "hit wicket";
+            case HIT_WICKET -> "hit wicket b " + event.getBowler().getName();
             case RUN_OUT -> "run out";
         };
     }
