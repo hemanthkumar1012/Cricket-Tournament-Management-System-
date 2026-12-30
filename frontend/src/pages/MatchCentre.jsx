@@ -153,6 +153,11 @@ function MatchView({ id, isAdmin }) {
       || match.innings[match.innings.length - 1];
   }, [match, selectedInnings]);
 
+  useEffect(() => {
+    if (dismissalBall && filter === "Wickets") {
+      document.querySelector(".selected-wicket")?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [commentary, dismissalBall, filter]);
   const over = review?.innings === current?.number &&
     current?.overScores?.some(item => item.number === review?.number) ? String(review.number) : "";
   const setOver = (value, sequence = null) => {
@@ -472,9 +477,10 @@ function MatchView({ id, isAdmin }) {
           </div>}
           <div id="delivery-feed" className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
             {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (!oldestFirst && index === 0 ? "commentary-new" : "")}>
-              {over && event.sequence === dismissalBall && <strong className="selected-wicket">Selected wicket</strong>}
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
-              <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} facing {event.bowler}{event.nonStriker && " · Non-striker " + event.nonStriker}</small></div>
+              <div>
+                {over && event.sequence === dismissalBall && <strong className="selected-wicket">Selected wicket</strong>}
+                <strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} facing {event.bowler}{event.nonStriker && " · Non-striker " + event.nonStriker}</small></div>
             </article>)}
             {feedLoading && !commentary.length && <p role="status">Loading deliveries…</p>}
             {!!commentary.length && !highlights.length && <button className="button button-soft" onClick={() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); }}>
