@@ -226,3 +226,5 @@
 
 .matchup-summary { background: #edf6f0; border-radius: 12px; padding: 12px; font-weight: 700; }
 .highlight-filter select.button { width: 100%; max-width: 100%; }
+
+.selected-wicket { grid-column: 1 / -1; color: var(--ink); font-size: .85rem; }

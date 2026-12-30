@@ -36,6 +36,7 @@ function MatchView({ id, isAdmin }) {
   const { saved, toggle, temporary } = useSavedMatches();
   const [reload, setReload] = useState(0);
   const [match, setMatch] = useState(null);
+  const [dismissalBall, setDismissalBall] = useState(null);
   const [wicketOnly, setWicketOnly] = useState(false);
   const [bestOnly, setBestOnly] = useState(false);
   const [showAllFilters, setShowAllFilters] = useState(false);
@@ -153,7 +154,10 @@ function MatchView({ id, isAdmin }) {
 
   const over = review?.innings === current?.number &&
     current?.overScores?.some(item => item.number === review?.number) ? String(review.number) : "";
-  const setOver = value => setReview(value ? { innings: current.number, number: Number(value) } : null);
+  const setOver = (value, sequence = null) => {
+    setDismissalBall(sequence);
+    setReview(value ? { innings: current.number, number: Number(value) } : null);
+  };
 
   useEffect(() => {
     if (review && !over) setReview(null);
@@ -430,6 +434,7 @@ function MatchView({ id, isAdmin }) {
           </div>}
           <div id="delivery-feed" className="commentary-feed" tabIndex={0} role="region" aria-label="Delivery commentary">
             {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (!oldestFirst && index === 0 ? "commentary-new" : "")}>
+              {over && event.sequence === dismissalBall && <strong className="selected-wicket">Selected wicket</strong>}
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
               <div><strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} facing {event.bowler}{event.nonStriker && " · Non-striker " + event.nonStriker}</small></div>
             </article>)}
@@ -448,7 +453,7 @@ function MatchView({ id, isAdmin }) {
                 setQuery("");
                 setFacing(""); setBowler("");
                 setFilter("Wickets");
-                setOver(wicket.overNumber);
+                setOver(wicket.overNumber, wicket.sequence ?? null);
                 focusOverReview();
               }}>Review wicket {wicket.wicket}</button>
             )}

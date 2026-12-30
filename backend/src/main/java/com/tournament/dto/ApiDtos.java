@@ -49,7 +49,7 @@ public final class ApiDtos {
     public record BowlingLine(Long playerId, String player, String overs, int maidens, int runs,
                               int wickets, double economy, int legalBalls,
                               int dotBalls, int wides, int noBalls, int boundaryRuns) {}
-    public record FallOfWicket(int wicket, int score, String overs, String batter, int overNumber) {}
+    public record FallOfWicket(int wicket, int score, String overs, String batter, int overNumber, long sequence) {}
     public record InningsView(Long id, int number, TeamView battingTeam, TeamView bowlingTeam,
                               int runs, int wickets, String overs, int legalBalls, int extras,
                               double currentRunRate, Double requiredRunRate, Integer runsNeeded,

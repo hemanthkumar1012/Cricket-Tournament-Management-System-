@@ -222,6 +222,7 @@ export function deliver(match, ball) {
       score: inn.runs,
       overs: inn.overs,
       batter: out.player,
+      sequence: event.sequence,
       overNumber: event.overNumber,
     });
     inn.partnershipBalls = inn.partnershipRuns = 0;
