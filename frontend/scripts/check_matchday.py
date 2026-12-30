@@ -216,6 +216,10 @@ def exercise(browser, width):
     button("Wicket")
     page.get_by_label("Dismissal type").select_option("RUN_OUT")
     completed = page.get_by_label("Runs completed before the run-out")
+    delivery = page.get_by_role("combobox", name="Delivery type for dismissal")
+    delivery.select_option("LEG_BYE")
+    expect(page.get_by_role("button", name="Confirm wicket")).to_be_disabled()
+    delivery.select_option("NONE")
     for invalid in ("", "1.5", "-1", "7"):
         completed.fill(invalid)
         expect(page.get_by_role("button", name="Confirm wicket")).to_be_disabled()

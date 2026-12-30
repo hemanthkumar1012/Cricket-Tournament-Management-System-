@@ -17,7 +17,7 @@ export default function DismissalRuns({ type, delivery, runs, onDelivery, onRuns
     <>
       <label>
         Delivery
-        <select value={delivery} onChange={(e) => onDelivery(e.target.value)}>
+        <select aria-label="Delivery type for dismissal" value={delivery} onChange={(e) => onDelivery(e.target.value)}>
           <option value="NONE">Regular delivery</option>
           <option value="WIDE">Wide</option>
           {runOut && (

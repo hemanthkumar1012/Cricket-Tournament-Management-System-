@@ -55,7 +55,7 @@ def exercise(browser, client, login, teams, width):
     expect(spectator.locator(".matchup-summary")).to_have_count(0)
     press("Wicket")
     scorer.get_by_label("Dismissal type").select_option("HIT_WICKET")
-    scorer.get_by_label("Delivery", exact=True).select_option("WIDE")
+    scorer.get_by_role("combobox", name="Delivery type for dismissal").select_option("WIDE")
     expect(scorer.locator(".dismissal-preview")).to_contain_text("No legal ball used")
     press("Confirm wicket")
     expect(score).to_contain_text("1/1", timeout=8000)
