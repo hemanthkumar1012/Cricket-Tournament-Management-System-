@@ -121,6 +121,7 @@ def exercise(browser, width):
     check("fixture", ".fixture-form")
     expect(form.locator("button")).to_be_disabled()
     button("Upcoming")
+    expect(page.get_by_role("button", name="Upcoming", exact=True)).to_have_attribute("aria-pressed", "true")
     card = page.locator(".fixture-card").filter(has_text="Match #5").first
     tap(card.get_by_text("Change time or ground"))
     draft = card.locator(".change-slot")
