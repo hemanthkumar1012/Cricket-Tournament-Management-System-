@@ -131,3 +131,10 @@ it("counts a scoreless appearance towards the minimum innings", () => {
   expect(rankings(games, "runs", "", "", "", 6, 2)).toHaveLength(1);
   expect(rankings(games, "runs", "", "", "", 6, 3)).toHaveLength(0);
 });
+
+it("counts a century once in the list of scores of fifty or more", () => {
+  const games = [49, 50, 100].map(runs => ({ status: "LIVE", innings: [{
+    battingTeam: { id: 2 }, battingCard: [{ playerId: 1, player: "Anu", runs, balls: 34 }],
+  }] }));
+  expect(rankings(games, "milestones")[0].value).toBe(2);
+});

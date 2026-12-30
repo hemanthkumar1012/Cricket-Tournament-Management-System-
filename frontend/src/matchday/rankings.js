@@ -35,6 +35,7 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
         };
         let value = line[metric] ?? 0;
         if (metric === "boundaries") value = (line.fours || 0) + (line.sixes || 0);
+        if (metric === "milestones") value = Number(line.runs >= 50);
         if (metric === "highest") value = line.runs;
         if (metric === "boundaryRuns") value = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
         if (metric === "bestWickets") value = line.wickets ?? 0;
