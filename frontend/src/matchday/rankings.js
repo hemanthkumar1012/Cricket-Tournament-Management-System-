@@ -26,6 +26,7 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
         const row = totals.get(id) || {
           id,
           team,
+          playerId: line.playerId,
           name: line.player,
           value: 0,
           runs: 0,

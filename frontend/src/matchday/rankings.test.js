@@ -29,6 +29,7 @@ it("keeps namesakes separate and shares ranks for equal scores", () => {
   const rows = rankings([match, { ...match, status: "ABANDONED" }], "runs");
   expect(rows.map((r) => r.rank)).toEqual([1, 1, 3]);
   expect(rows[0].rate).toBe("200.00");
+  expect(rows.map(row => row.playerId)).toEqual([0, 1, 2]);
 });
 
 it("links a batter's sixes to the correct team's matches", () => {

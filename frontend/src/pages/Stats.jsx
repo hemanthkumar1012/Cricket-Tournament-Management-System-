@@ -64,7 +64,9 @@ export default function Stats() {
       (!venue || game.venue?.trim() === venue) && (!overs || String(game.oversPerInnings) === overs));
     return rankings(fixtures, metric, team, opponent, innings, Number(minimum));
   }, [games, metric, team, opponent, venue, innings, minimum, overs]);
-  const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const rows = leaders.filter(row => query.trim().startsWith("#")
+    ? "#" + row.playerId === query.trim()
+    : row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = rows.length > 0;
   useEffect(() => {
     if (!ready || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -157,7 +159,7 @@ export default function Stats() {
           setOpponent(team);
         }}>Reverse pairing</button>}
         <input className="directory-search" type="search" aria-label="Search players"
-          placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
+          placeholder="Player name or #ID" value={query} onChange={e => setQuery(e.target.value)} />
         {(query || overs || minimum || innings || venue || competition || finalOnly || team || opponent) && (
           <button onClick={() => {
             setTeam("");
@@ -198,7 +200,7 @@ export default function Stats() {
               <b className="place" data-leader={row.rank === 1}>{row.rank}</b>
               <span>
                 <strong>{row.name}</strong>
-                <small>{teamName(row.team)}</small>
+                <small>{teamName(row.team)} · #{row.playerId}</small>
                 <span className="rank-track">
                   <span style={{ width: (100 * row.value) / leaders[0].value + "%" }} />
                 </span>
