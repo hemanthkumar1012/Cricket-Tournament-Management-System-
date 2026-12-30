@@ -152,6 +152,10 @@ export default function Stats() {
           <option value="">All opponents</option>
           {[...teams.values()].filter(side => String(side.id) !== team).map(side => <option key={side.id} value={side.id}>{teamName(side)}</option>)}
         </select>
+        {team && opponent && <button onClick={() => {
+          setTeam(opponent);
+          setOpponent(team);
+        }}>Reverse pairing</button>}
         <input className="directory-search" type="search" aria-label="Search players"
           placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
         {(query || overs || minimum || innings || venue || competition || finalOnly || team || opponent) && (

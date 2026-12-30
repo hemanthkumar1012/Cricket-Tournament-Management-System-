@@ -153,6 +153,8 @@ def exercise(browser, width):
     check("pairing", ".directory-filters")
     tap(page.get_by_text("Player rankings for this pairing"))
     expect(page.get_by_label("Filter by opponent")).to_have_value("5")
+    button("Reverse pairing")
+    expect(page.get_by_label("Filter by team")).to_have_value("5")
 
     open_page("scorer/5")
     peer = page.context.new_page()
