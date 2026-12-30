@@ -9,10 +9,21 @@ import { teamName } from "../matchday/fixtures";
 import "./stats.css";
 
 const feeds = ["matches"];
-const singular = { hauls: "three-wicket haul", milestones: "score of 50 or more", boundaries: "boundary", dotBalls: "dot ball", runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run", bestWickets: "wicket" };
-const labels = { hauls: "Three or more wickets", milestones: "Scores of 50 or more", dotBalls: "Dot balls", highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
-const metricUnit = key => key === "hauls" ? "three-wicket hauls" : key === "milestones" ? "scores of 50 or more" : key === "dotBalls" ? "dot balls" : key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
-const metrics = Object.keys(singular);
+const measures = {
+  runs: ["Runs", "run", "runs"],
+  highest: ["Highest score", "run", "runs"],
+  milestones: ["Scores of 50 or more", "score of 50 or more", "scores of 50 or more"],
+  boundaries: ["Boundaries", "boundary", "boundaries"],
+  sixes: ["Sixes", "six", "sixes"],
+  fours: ["Fours", "four", "fours"],
+  boundaryRuns: ["Boundary runs", "run", "runs"],
+  wickets: ["Wickets", "wicket", "wickets"],
+  hauls: ["Three or more wickets", "three-wicket haul", "three-wicket hauls"],
+  dotBalls: ["Dot balls", "dot ball", "dot balls"],
+  maidens: ["Maidens", "maiden", "maidens"],
+  bestWickets: ["Wickets in an innings", "wicket", "wickets"],
+};
+const metrics = Object.keys(measures);
 const groups = [
   ["Batting", metrics.filter(key => !isBowlingMetric(key))],
   ["Bowling", metrics.filter(isBowlingMetric)],
@@ -94,7 +105,7 @@ export default function Stats() {
             <strong>{name}</strong>
             {keys.map(key => (
               <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
-                {labels[key] || key[0].toUpperCase() + key.slice(1)}
+                {measures[key][0]}
               </button>
             ))}
           </div>
@@ -192,11 +203,11 @@ export default function Stats() {
       <p role="status">
         {matches
           ? ready
-            ? (metric === "hauls" ? "Innings with three or more wickets" : metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + (labels[metric] || metric).toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
+            ? (metric === "hauls" ? "Innings with three or more wickets" : metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + measures[metric][0].toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
             : leaders.length ? "No player matches your search."
             : appearances ? "No players qualify. Try fewer innings or balls."
             : minimum ? "No players qualify. Try fewer balls."
-            : metric === "highest" ? "No runs recorded yet." : "No " + metricUnit(metric) + " recorded yet."
+            : metric === "highest" ? "No runs recorded yet." : "No " + measures[metric][0].toLowerCase() + " recorded yet."
           : refreshing
             ? "Loading scorecards…"
             : ""}
@@ -237,7 +248,7 @@ export default function Stats() {
                     : a.runs + " off " + a.balls + (a.howOut ? " · " + a.howOut : "")}</small>
                 </span>
                 <b>
-                  {a.value} {a.value === 1 ? singular[metric] : metricUnit(metric)}
+                  {a.value} {measures[metric][a.value === 1 ? 1 : 2]}
                 </b>
               </Link>
             ))}
