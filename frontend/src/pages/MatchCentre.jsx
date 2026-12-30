@@ -283,6 +283,7 @@ function MatchView({ id, isAdmin }) {
       {!!current?.overScores?.length && <details className="over-chart">
         <summary>Runs per over · Innings {current.number}</summary>
         {recent.count > 1 && <p>Last {recent.count} overs including the current over · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
+        {recent.balls > 0 && <p>Scoring rate over the last {recent.balls} legal balls · {formatRate(6 * recent.runs / recent.balls)} per over</p>}
         <p>Most runs in an over · {bestOver} (including extras)</p>
         <button className="chart-mode" aria-pressed={bestOnly} onClick={() => { setBestOnly(value => !value); setWicketOnly(false); }}>
           Highest scoring overs only
