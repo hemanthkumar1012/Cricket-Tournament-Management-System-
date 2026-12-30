@@ -9,9 +9,9 @@ import { teamName } from "../matchday/fixtures";
 import "./stats.css";
 
 const feeds = ["matches"];
-const singular = { milestones: "score of 50 or more", boundaries: "boundary", dotBalls: "dot ball", runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run", bestWickets: "wicket" };
-const labels = { milestones: "Scores of 50 or more", dotBalls: "Dot balls", highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
-const metricUnit = key => key === "milestones" ? "scores of 50 or more" : key === "dotBalls" ? "dot balls" : key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
+const singular = { hauls: "three-wicket haul", milestones: "score of 50 or more", boundaries: "boundary", dotBalls: "dot ball", runs: "run", wickets: "wicket", sixes: "six", fours: "four", highest: "run", maidens: "maiden", boundaryRuns: "run", bestWickets: "wicket" };
+const labels = { hauls: "Three or more wickets", milestones: "Scores of 50 or more", dotBalls: "Dot balls", highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
+const metricUnit = key => key === "hauls" ? "three-wicket hauls" : key === "milestones" ? "scores of 50 or more" : key === "dotBalls" ? "dot balls" : key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
 const metrics = Object.keys(singular);
 const groups = [
   ["Batting", metrics.filter(key => !isBowlingMetric(key))],
@@ -192,7 +192,7 @@ export default function Stats() {
       <p role="status">
         {matches
           ? ready
-            ? (metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + (labels[metric] || metric).toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
+            ? (metric === "hauls" ? "Innings with three or more wickets" : metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + (labels[metric] || metric).toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
             : leaders.length ? "No player matches your search."
             : appearances ? "No players qualify. Try fewer innings or balls."
             : minimum ? "No players qualify. Try fewer balls."

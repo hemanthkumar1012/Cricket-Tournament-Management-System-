@@ -138,3 +138,10 @@ it("counts a century once in the list of scores of fifty or more", () => {
   }] }));
   expect(rankings(games, "milestones")[0].value).toBe(2);
 });
+
+it("keeps wickets from different innings separate for three-wicket hauls", () => {
+  const games = [2, 2, 3, 5].map(wickets => ({ status: "COMPLETED", innings: [{
+    bowlingTeam: { id: 2 }, bowlingCard: [{ playerId: 1, player: "Dev", wickets, runs: 10, overs: "2.0" }],
+  }] }));
+  expect(rankings(games, "hauls")[0]).toMatchObject({ value: 2, wickets: 12 });
+});

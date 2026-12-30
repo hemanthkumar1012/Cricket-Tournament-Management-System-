@@ -6,7 +6,7 @@ function deliveries(line) {
 }
 
 export const isBowlingMetric = metric =>
-  ["wickets", "maidens", "bestWickets", "dotBalls"].includes(metric);
+  ["wickets", "maidens", "bestWickets", "dotBalls", "hauls"].includes(metric);
 
 export function rankings(matches, metric, teamId = "", opponentId = "", inningsNumber = "", minimum = 0, minInnings = 0) {
   const bowling = isBowlingMetric(metric);
@@ -38,6 +38,7 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
         if (metric === "milestones") value = Number(line.runs >= 50);
         if (metric === "highest") value = line.runs;
         if (metric === "boundaryRuns") value = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
+        if (metric === "hauls") value = Number(line.wickets >= 3);
         if (metric === "bestWickets") value = line.wickets ?? 0;
         row.value = metric === "highest" || metric === "bestWickets" ? Math.max(row.value, value) : row.value + value;
         row.runs += line.runs;
