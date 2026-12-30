@@ -339,9 +339,11 @@ function ScoringSession({ id, isAdmin }) {
               );
             })}
           </div>
-          <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}
+          {current.partnerships?.at(-1)?.broken ? (
+            <span>Last stand · {current.partnerships.at(-1).runs} off {current.partnerships.at(-1).balls}</span>
+          ) : <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}
             {current.partnershipBalls > 0 && <> · {(current.partnershipRuns * 6 / current.partnershipBalls).toFixed(2)} per over</>}
-          </span>
+          </span>}
           {current.fallOfWickets?.length > 0 && (
             <span className="last-dismissal">
               Last wicket · {current.fallOfWickets.at(-1).batter} at {current.fallOfWickets.at(-1).score}/{current.wickets}

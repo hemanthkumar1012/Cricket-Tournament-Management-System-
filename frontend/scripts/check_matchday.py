@@ -221,6 +221,7 @@ def exercise(browser, width):
     button("Confirm wicket")
     expect(page.locator(".scoring-topline")).to_contain_text("7/1")
     expect(page.locator(".last-dismissal")).to_contain_text("7/1")
+    expect(page.locator(".delivery-summary").first).to_contain_text("Last stand · 7 off 2")
     open_page("matches/5")
     for label, outcome in [("Wides", "Wide"), ("No-balls", "No-ball"), ("Run-outs", "run out")]:
         button(label)
