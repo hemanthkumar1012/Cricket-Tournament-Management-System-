@@ -219,6 +219,7 @@ def exercise(browser, width):
         expect(page.locator(".commentary-row")).to_have_count(1)
         expect(page.locator(".commentary-row")).to_contain_text(outcome)
     check("dismissal", ".highlight-filter")
+    expect(page.locator(".partnership-panel")).to_contain_text("LAST PARTNERSHIP")
     button("Review wicket 1")
     expect(page.locator(".selected-wicket")).to_have_count(1)
     expect(page.locator(".commentary-row")).to_have_count(1)

@@ -337,7 +337,15 @@ function MatchView({ id, isAdmin }) {
             </td><td>{bowler.overs}</td><td>{bowler.maidens}</td><td>{bowler.runs}</td><td>{bowler.wickets}</td><td>{bowler.legalBalls === 0 ? "—" : formatRate(bowler.economy)}</td></tr>)}
             {!current.bowlingCard?.length && <tr><td colSpan="6">No bowling figures yet.</td></tr>}
           </tbody></table></div>
-          <div className="partnership-panel"><span>{current.completed ? "PARTNERSHIP AT CLOSE" : "CURRENT PARTNERSHIP"}</span><strong>{current.partnershipRuns} <small>runs</small> · {current.partnershipBalls} <small>balls</small></strong></div>
+          {current.partnerships?.at(-1)?.broken ? (
+            <div className="partnership-panel"><span>LAST PARTNERSHIP</span>
+              <strong>{current.partnerships.at(-1).runs} off {current.partnerships.at(-1).balls}</strong>
+            </div>
+          ) : (
+            <div className="partnership-panel"><span>{current.completed ? "PARTNERSHIP AT CLOSE" : "CURRENT PARTNERSHIP"}</span>
+              <strong>{current.partnershipRuns} off {current.partnershipBalls}</strong>
+            </div>
+          )}
           <div className="last-balls-panel"><span>LAST 12 BALLS</span><BallChips balls={current.lastBalls} /></div>
         </section>
       </div>}
