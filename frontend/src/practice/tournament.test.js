@@ -154,6 +154,8 @@ it.each([
   ["WIDE", 1, 2, null],
   ["NO_BALL", 1, 0, "CAUGHT"],
   ["WIDE", 2, 0, "STUMPED"],
+  ["WIDE", 2, 0, "HIT_WICKET"],
+  ["NO_BALL", 1, 0, "HIT_WICKET"],
   ["NONE", 0, -1, null],
 ])("leaves the score intact for invalid %s deliveries", async (extraType, extraRuns, runsOffBat, dismissalType) => {
   const api = practiceApi();

@@ -82,3 +82,7 @@ GROUP BY upper(btrim(team_name)) HAVING count(*) > 1;
 V16 prevents concurrent registrations that differ only by case or surrounding spaces. If any group has more than one team, check the IDs and fixtures with the organiser. Preserve both records until the correct names are confirmed. Restore the pre-rehearsal snapshot if validation fails and leave MySQL active.
 
 V17 indexes individual over reviews. Compare plans for the busiest innings on the development copy. Keep the existing innings and sequence index for history pages that span several overs.
+
+### Rehearse V18 on a disposable copy
+
+V18 allows hit wicket off a single wide under MCC Law 22.9. Run the import audit, score this dismissal and undo it. Check that the wide adds one run and no legal ball. Keep MySQL active. If the rehearsal fails, restore the pre-V18 development snapshot and use the matching previous build. Earlier releases cannot accept these dismissals.

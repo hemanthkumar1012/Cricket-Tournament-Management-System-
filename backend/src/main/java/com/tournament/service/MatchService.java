@@ -490,8 +490,9 @@ public class MatchService {
                 throw new IllegalArgumentException("A no-ball can only result in a run-out dismissal");
             }
             if (type == ExtraType.WIDE && request.dismissalType() != DismissalType.RUN_OUT
-                    && request.dismissalType() != DismissalType.STUMPED) {
-                throw new IllegalArgumentException("A wide can only result in a run-out or stumping");
+                    && request.dismissalType() != DismissalType.STUMPED
+                    && request.dismissalType() != DismissalType.HIT_WICKET) {
+                throw new IllegalArgumentException("For a wide, choose run-out, stumped or hit wicket.");
             }
         } else if (request.dismissalType() != null || request.playerOutId() != null) {
             throw new IllegalArgumentException("Dismissal details are only valid when a wicket is recorded");

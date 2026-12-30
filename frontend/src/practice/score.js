@@ -110,7 +110,7 @@ export function deliver(match, ball) {
     throw new Error("The runs and extras do not match the delivery.");
   if (wicket && dismissalType !== "RUN_OUT" &&
       (runsOffBat || (extraType !== "NONE" &&
-       !(extraType === "WIDE" && extraRuns === 1 && dismissalType === "STUMPED"))))
+       !(extraType === "WIDE" && extraRuns === 1 && ["STUMPED", "HIT_WICKET"].includes(dismissalType)))))
     throw new Error("Check the dismissal and completed runs.");
   if (wicket && !["BOWLED", "CAUGHT", "LBW", "RUN_OUT", "STUMPED", "HIT_WICKET"].includes(dismissalType))
     throw new Error("Choose a valid dismissal.");

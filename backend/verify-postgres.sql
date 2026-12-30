@@ -111,7 +111,7 @@ SELECT id FROM cricpulse.ball_events WHERE NOT (
             AND (dismissal_type = 'RUN_OUT' OR
                  (player_out_id = striker_id AND runs_off_bat = 0 AND
                   ((extra_type = 'NONE' AND dismissal_type IN ('BOWLED', 'CAUGHT', 'LBW', 'HIT_WICKET', 'STUMPED'))
-                   OR (extra_type = 'WIDE' AND extra_runs = 1 AND dismissal_type = 'STUMPED')))))
+                   OR (extra_type = 'WIDE' AND extra_runs = 1 AND dismissal_type IN ('STUMPED', 'HIT_WICKET'))))))
     )
 );
 

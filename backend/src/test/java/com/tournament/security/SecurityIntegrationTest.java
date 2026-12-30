@@ -76,6 +76,13 @@ class SecurityIntegrationTest {
         Long id = matches.create(new MatchRequest(home, away, "Oval", null, 2)).id();
         matches.saveToss(id, new TossRequest(home, TossDecision.BAT));
         matches.start(id, new StartMatchRequest(ravi, ajay, uma));
+        var hit = matches.recordBall(id, new BallRequest(ravi, ajay, uma, 0, ExtraType.WIDE, 1,
+                true, DismissalType.HIT_WICKET, ravi, null));
+        var card = hit.innings().getFirst();
+        assertEquals(1, card.runs());
+        assertEquals(0, card.legalBalls());
+        assertEquals(1, card.bowlingCard().getFirst().wickets());
+        matches.undoLastBall(id, hit.nextSequence());
         matches.recordBall(id, new BallRequest(ravi, ajay, uma, 0, ExtraType.NONE, 0,
                 true, DismissalType.BOWLED, ravi, null));
         teams.addPlayer(home, new PlayerRequest("Vijay", PlayerRole.BATTER));
