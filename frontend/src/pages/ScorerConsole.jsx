@@ -205,7 +205,9 @@ function ScoringSession({ id, isAdmin }) {
   const undo = async () => {
     if (!lastInnings) return;
     const label = lastInnings.lastBalls.at(-1);
-    if (!window.confirm("Undo " + label + " from innings " + lastInnings.number +
+    const undoScope = lastInnings.number !== match.currentInnings && match.status === "LIVE"
+      ? "This will remove the empty chase and reopen the first innings. " : "";
+    if (!window.confirm(undoScope + "Undo " + label + " from innings " + lastInnings.number +
       " at " + lastInnings.runs + "/" + lastInnings.wickets + "? The scorecard will be recalculated.")) return;
     if (await updateMatch(api.undoLastBall(id, match.nextSequence), "Last delivery undone.")) {
       resetDelivery();
