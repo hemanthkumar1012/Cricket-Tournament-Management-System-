@@ -66,6 +66,24 @@ def exercise(browser, client, login, teams, width):
     press("↶ Undo last ball")
     expect(score).to_contain_text("0/0", timeout=8000)
     expect(spectator.locator(".selected-wicket")).to_have_count(0)
+
+    for wicket in (1, 2):
+        if wicket == 2:
+            scorer.get_by_role("combobox", name="Striker", exact=True).select_option(label="Uma")
+        press("Wicket")
+        press("Confirm wicket")
+        expect(score).to_contain_text(f"0/{wicket}", timeout=8000)
+    expect(scorer.locator(".setup-panel")).to_contain_text("Set the chase")
+    spectator.get_by_role("button", name="Review wicket 2").click()
+    expect(spectator.locator(".commentary-row")).to_have_count(2)
+    selected = spectator.locator(".commentary-row").filter(has_text="Selected wicket")
+    expect(selected).to_contain_text("Uma bowled")
+    spectator.get_by_role("button", name="Review wicket 1").click()
+    expect(selected).to_contain_text("Anu bowled")
+    press("Undo last ball")
+    expect(score).to_contain_text("0/1", timeout=8000)
+    expect(scorer.locator(".scoring-controls")).to_be_visible()
+    expect(spectator.locator(".commentary-row")).to_have_count(1)
     for page in (scorer, spectator):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
         page.close()
