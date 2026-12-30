@@ -34,7 +34,7 @@ export default function Stats() {
       (competition === "league" ? !match.cupName : match.cupName === competition.slice(4)),
   ), [matches, finalOnly, competition]);
   const teams = new Map();
-  for (const match of games) {
+  for (const match of matches || []) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
   }
   const [overs, setOvers] = useState(params.get("overs") || "");
@@ -95,18 +95,14 @@ export default function Stats() {
             ))}
           </div>
         ))}
-        <button aria-pressed={finalOnly} onClick={() => { setFinalOnly(value => !value); setOpponent(""); setTeam(""); }}>
+        <button aria-pressed={finalOnly} onClick={() => setFinalOnly(value => !value)}>
           Completed matches only
         </button>
         {cups.length > 0 && (
           <select
             aria-label="Competition"
             value={competition}
-            onChange={(event) => {
-              setCompetition(event.target.value);
-              setTeam("");
-              setOpponent("");
-            }}
+            onChange={event => setCompetition(event.target.value)}
           >
             <option value="">All competitions</option>
             <option value="league">League only</option>

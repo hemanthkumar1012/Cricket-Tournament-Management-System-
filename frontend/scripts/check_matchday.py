@@ -357,7 +357,9 @@ def exercise(browser, width):
     page.locator(".player-stats summary").first.press("Enter")
     check("stats", ".player-stats")
     page.get_by_label("Filter by opponent").select_option(index=1)
+    opponent = page.get_by_label("Filter by opponent").input_value()
     button("Completed matches only")
+    expect(page.get_by_label("Filter by opponent")).to_have_value(opponent)
     assert not errors, errors
     context.close()
     print(width, "passed")
