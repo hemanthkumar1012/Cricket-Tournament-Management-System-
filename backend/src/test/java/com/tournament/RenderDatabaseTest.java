@@ -29,6 +29,19 @@ class RenderDatabaseTest {
     }
 
     @Test
+    void leavesTimeToBorrowAConnectionAfterValidation() {
+        var env = new MockEnvironment().withProperty("RENDER_SERVICE_ID", "test")
+                .withProperty("spring.datasource.url", "jdbc:mysql://db.example.org/cricpulse")
+                .withProperty("spring.datasource.hikari.connection-timeout", "5000");
+        for (String timeout : java.util.List.of("200", "5000", "6000")) {
+            env.setProperty("spring.datasource.hikari.validation-timeout", timeout);
+            assertThrows(IllegalStateException.class, () -> TournamentApplication.checkDatabase(env));
+        }
+        env.setProperty("spring.datasource.hikari.validation-timeout", "2000");
+        assertDoesNotThrow(() -> TournamentApplication.checkDatabase(env));
+    }
+
+    @Test
     void renderCannotUseTheLocalDevelopmentDatabase() {
         var env = new MockEnvironment().withProperty("spring.datasource.url", "jdbc:mysql://localhost:3306/cricket_db");
         assertDoesNotThrow(() -> TournamentApplication.checkDatabase(env));

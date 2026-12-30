@@ -15,6 +15,11 @@ public class TournamentApplication {
 
     static void checkDatabase(org.springframework.core.env.Environment environment) {
         if (!environment.containsProperty("RENDER_SERVICE_ID")) return;
+        long wait = environment.getProperty("spring.datasource.hikari.connection-timeout", Long.class, 10000L);
+        long validation = environment.getProperty("spring.datasource.hikari.validation-timeout", Long.class, 3000L);
+        if (validation < 250 || validation >= wait) {
+            throw new IllegalStateException("Set DB_VALIDATION_MS to at least 250 and below DB_POOL_WAIT_MS.");
+        }
         String url;
         try {
             url = environment.getProperty("spring.datasource.url", "").strip();
