@@ -39,6 +39,7 @@ export default function Stats() {
   }
   const [overs, setOvers] = useState(params.get("overs") || "");
   const formats = [...new Set((matches || []).map(game => game.oversPerInnings))].sort((a, b) => a - b);
+  const [appearances, setAppearances] = useState(["2", "3", "5", "10"].includes(params.get("played")) ? params.get("played") : "");
   const [minimum, setMinimum] = useState(["6", "12", "30", "60"].includes(params.get("min")) ? params.get("min") : "");
   const [innings, setInnings] = useState(["1", "2"].includes(params.get("innings")) ? params.get("innings") : "");
   const [venue, setVenue] = useState(params.get("venue") || "");
@@ -49,6 +50,7 @@ export default function Stats() {
     const next = new URLSearchParams();
     if (metric !== "runs") next.set("metric", metric);
     if (overs) next.set("overs", overs);
+    if (appearances) next.set("played", appearances);
     if (minimum) next.set("min", minimum);
     if (innings) next.set("innings", innings);
     if (venue) next.set("venue", venue);
@@ -58,12 +60,12 @@ export default function Stats() {
     if (finalOnly) next.set("completed", "1");
     if (query) next.set("q", query);
     if (params.toString() !== next.toString()) setParams(next, { replace: true });
-  }, [metric, team, opponent, venue, innings, minimum, overs, competition, finalOnly, query, params, setParams]);
+  }, [metric, team, opponent, venue, innings, appearances, minimum, overs, competition, finalOnly, query, params, setParams]);
   const leaders = React.useMemo(() => {
     const fixtures = games.filter(game =>
       (!venue || game.venue?.trim() === venue) && (!overs || String(game.oversPerInnings) === overs));
-    return rankings(fixtures, metric, team, opponent, innings, Number(minimum));
-  }, [games, metric, team, opponent, venue, innings, minimum, overs]);
+    return rankings(fixtures, metric, team, opponent, innings, Number(minimum), Number(appearances));
+  }, [games, metric, team, opponent, venue, innings, appearances, minimum, overs]);
   const rows = leaders.filter(row => query.trim().startsWith("#")
     ? "#" + row.playerId === query.trim()
     : row.name.toLowerCase().includes(query.trim().toLowerCase()));
@@ -121,6 +123,10 @@ export default function Stats() {
             {formats.map(n => <option key={n} value={n}>{n} {n === 1 ? "over" : "overs"} per innings</option>)}
           </select>
         )}
+        <select value={appearances} aria-label="Minimum innings" onChange={event => setAppearances(event.target.value)}>
+          <option value="">Any number of innings</option>
+          {[2, 3, 5, 10].map(n => <option key={n} value={n}>At least {n} innings</option>)}
+        </select>
         <select value={minimum} aria-label="Minimum balls" onChange={event => setMinimum(event.target.value)}>
           <option value="">Any number of balls</option>
           {[6, 12, 30, 60].map(n => <option key={n} value={n}>
@@ -160,13 +166,14 @@ export default function Stats() {
         }}>Reverse pairing</button>}
         <input className="directory-search" type="search" aria-label="Search players"
           placeholder="Player name or #ID" value={query} onChange={e => setQuery(e.target.value)} />
-        {(query || overs || minimum || innings || venue || competition || finalOnly || team || opponent) && (
+        {(query || overs || appearances || minimum || innings || venue || competition || finalOnly || team || opponent) && (
           <button onClick={() => {
             setTeam("");
             setOpponent("");
             setCompetition("");
             setFinalOnly(false);
             setOvers("");
+            setAppearances("");
             setMinimum("");
             setInnings("");
             setVenue("");
@@ -187,6 +194,7 @@ export default function Stats() {
           ? ready
             ? (metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + (labels[metric] || metric).toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
             : leaders.length ? "No player matches your search."
+            : appearances ? "No players qualify. Try fewer innings or balls."
             : minimum ? "No players qualify. Try fewer balls."
             : metric === "highest" ? "No runs recorded yet." : "No " + metricUnit(metric) + " recorded yet."
           : refreshing

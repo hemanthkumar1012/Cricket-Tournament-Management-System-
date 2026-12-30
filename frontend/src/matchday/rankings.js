@@ -8,7 +8,7 @@ function deliveries(line) {
 export const isBowlingMetric = metric =>
   ["wickets", "maidens", "bestWickets", "dotBalls"].includes(metric);
 
-export function rankings(matches, metric, teamId = "", opponentId = "", inningsNumber = "", minimum = 0) {
+export function rankings(matches, metric, teamId = "", opponentId = "", inningsNumber = "", minimum = 0, minInnings = 0) {
   const bowling = isBowlingMetric(metric);
   const totals = new Map();
   for (const match of matches) {
@@ -56,7 +56,7 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
     }
   }
   const rows = [...totals.values()]
-    .filter((row) => row.value > 0 && row.balls >= minimum)
+    .filter((row) => row.value > 0 && row.balls >= minimum && row.appearances.length >= minInnings)
     .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
   rows.forEach((row, index) => {
     const previous = rows[index - 1];

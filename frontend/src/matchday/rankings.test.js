@@ -123,3 +123,11 @@ it("includes unbeaten runs in the batting average without charging a dismissal",
   expect(rankings(games, "runs")[0].average).toBe("30.00");
   expect(rankings(games.slice(0, 1), "runs")[0].average).toBe("—");
 });
+
+it("counts a scoreless appearance towards the minimum innings", () => {
+  const games = [8, 0].map(runs => ({ status: "COMPLETED", innings: [{
+    battingTeam: { id: 2 }, battingCard: [{ playerId: 1, player: "Raj", runs, balls: 3 }],
+  }] }));
+  expect(rankings(games, "runs", "", "", "", 6, 2)).toHaveLength(1);
+  expect(rankings(games, "runs", "", "", "", 6, 3)).toHaveLength(0);
+});
