@@ -169,6 +169,8 @@ class PostgresMigrationTest {
                     "UPDATE innings SET innings_number = 2, target = 5, completed = true");
             checkAudit(sql, audit, "Check that a live fixture has an open current innings.",
                     "UPDATE matches SET status = 'LIVE', current_innings = 2 WHERE id = 1");
+            checkAudit(sql, audit, "Check the innings break before opening the chase.",
+                    "UPDATE matches SET status = 'INNINGS_BREAK' WHERE id = 1");
             String departures = audit.substring(audit.indexOf("WITH departures AS"));
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");

@@ -232,6 +232,13 @@ SELECT m.id FROM cricpulse.matches m
 LEFT JOIN cricpulse.innings i ON i.match_id = m.id AND i.innings_number = m.current_innings
 WHERE m.status = 'LIVE' AND (i.id IS NULL OR i.completed);
 
+-- Check the innings break before opening the chase.
+SELECT m.id FROM cricpulse.matches m
+LEFT JOIN cricpulse.innings i ON i.match_id = m.id AND i.innings_number = 1
+LEFT JOIN cricpulse.innings chase ON chase.match_id = m.id AND chase.innings_number = 2
+WHERE m.status = 'INNINGS_BREAK' AND (i.completed IS NOT TRUE OR chase.id IS NULL
+    OR chase.completed OR EXISTS (SELECT 1 FROM cricpulse.ball_events b WHERE b.innings_id = chase.id));
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
