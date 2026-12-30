@@ -451,8 +451,10 @@ function MatchView({ id, isAdmin }) {
             {selection.length > 0 && facing && bowler && (
               <small className="matchup-summary">
                 This selection · {selection.reduce((sum, ball) => sum + ball.runsOffBat, 0)} off the bat
+                {" · "}{selection.filter(ball => !["WIDE", "NO_BALL"].includes(ball.extraType)).length} legal balls
                 {" · "}{selection.filter(ball => [4, 6].includes(ball.runsOffBat)).length} boundaries
                 {" · "}{deliveryCount(selection, "Dot balls")} dots
+                {" · "}{selection.filter(ball => ball.wicket && ball.dismissalType !== "RUN_OUT").length} wickets credited to the bowler
               </small>
             )}
             {highlights.length > 0 && (query || facing || bowler || filter !== "All") && (
