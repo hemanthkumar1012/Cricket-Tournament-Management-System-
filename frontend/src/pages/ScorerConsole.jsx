@@ -418,6 +418,15 @@ function ScoringSession({ id, isAdmin }) {
                 ? "Set extras to 1 for no-ball bat runs" : "No-ball +" + (Number(extraRuns) + Number(noBallRuns)))
               : "Enter extra runs from 1 to 100."}
           </p>
+          {validExtras && current.runsNeeded != null && (
+            <p className="extras-preview">
+              {Number(extraRuns) >= current.runsNeeded
+                ? "These extras will win the match."
+                : !invalidNoBall && Number(extraRuns) + Number(noBallRuns) >= current.runsNeeded
+                  ? "The no-ball and bat runs will win the match."
+                  : "After a wide, " + (current.runsNeeded - Number(extraRuns)) + " more needed off " + current.ballsLeft + " balls."}
+            </p>
+          )}
           <div className="quick-extras" role="group" aria-label="Set extras without recording a ball">
             <span>Set extras</span>
             {[1, 2, 3, 4, 5].map(amount => (
