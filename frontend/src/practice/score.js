@@ -170,9 +170,10 @@ export function deliver(match, ball) {
   match.events.push(event);
   if (inn.overScores) {
     if (inn.overScores.at(-1)?.number !== event.overNumber)
-      inn.overScores.push({ number: event.overNumber, runs: 0, wickets: 0, legalBalls: 0 });
+      inn.overScores.push({ number: event.overNumber, runs: 0, wickets: 0, legalBalls: 0, extras: 0 });
     const over = inn.overScores.at(-1);
     over.runs += total;
+    if (over.extras != null) over.extras += extraRuns;
     over.legalBalls += Number(legal);
     over.wickets += Number(wicket);
   }
