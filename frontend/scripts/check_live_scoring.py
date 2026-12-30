@@ -46,6 +46,7 @@ def exercise(browser, client, login, teams, width):
     expect(score).to_contain_text("0/0")
     press("4")
     expect(score).to_contain_text("4/0", timeout=8000)
+    expect(scorer.locator(".batting-pair").first).to_contain_text("4s 1 · 6s 0 · SR 400.00")
     spectator.get_by_role("button", name="Current matchup").click()
     expect(spectator.locator(".matchup-summary")).to_contain_text("4 off the bat")
     expect(spectator.locator(".bowling-detail").first).to_contain_text("Boundary runs 4")

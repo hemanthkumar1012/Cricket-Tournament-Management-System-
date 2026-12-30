@@ -334,6 +334,7 @@ function ScoringSession({ id, isAdmin }) {
                 <div key={player.id}>
                   <small>{index === 0 ? "On strike" : "Non-striker"}</small>
                   <strong>{player.name} · {line?.runs || 0} ({line?.balls || 0})</strong>
+                  {line && <small>4s {line.fours} · 6s {line.sixes} · SR {line.balls ? Number(line.strikeRate).toFixed(2) : "—"}</small>}
                 </div>
               );
             })}
