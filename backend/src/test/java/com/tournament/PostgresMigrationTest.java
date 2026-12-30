@@ -37,7 +37,7 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(19, flyway.migrate().migrationsExecuted);
+            assertEquals(20, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
@@ -120,12 +120,16 @@ class PostgresMigrationTest {
                         sql.execute("UPDATE players SET " + invalid + " WHERE id = 1")).getSQLState());
             }
             sql.execute("UPDATE innings SET current_non_striker_id = 2");
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE innings SET current_bowler_id = 2")).getSQLState());
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id, extra_type, extra_runs, runs_off_bat) "
                     + "VALUES (1, 1, 1, 1, 1, 1, 2, 3, 'NO_BALL', 1, 4)");
             assertEquals("23514", assertThrows(SQLException.class, () ->
                     sql.execute("UPDATE ball_events SET extra_type = 'WIDE'")).getSQLState());
 
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE ball_events SET bowler_id = striker_id")).getSQLState());
             assertEquals("23503", assertThrows(SQLException.class, () ->
                     sql.execute("UPDATE ball_events SET match_id = (SELECT id FROM matches WHERE cup_attempt = 1)")).getSQLState());
             sql.execute("UPDATE ball_events SET is_wicket = true, player_out_id = 1, dismissal_type = 'HIT_WICKET', "
