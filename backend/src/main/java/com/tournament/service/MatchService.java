@@ -68,13 +68,9 @@ public class MatchService {
         if (overs == match.getOversPerInnings() && request.scheduledAt().equals(match.getScheduledAt()) && venue.equals(match.getVenue())) {
             throw new IllegalArgumentException("Change the ground, start time or number of overs.");
         }
-        var sides = Set.of(match.getTeam1().getId(), match.getTeam2().getId());
-        for (Match other : matches.findByScheduledAt(request.scheduledAt())) {
-            if (id.equals(other.getId()) || other.getStatus() == MatchStatus.ABANDONED) continue;
-            if (sides.contains(other.getTeam1().getId()) || sides.contains(other.getTeam2().getId())
-                    || venue.equalsIgnoreCase(other.getVenue())) {
-                throw new IllegalArgumentException("A team or the ground is already booked for this start time.");
-            }
+        var sides = List.of(match.getTeam1().getId(), match.getTeam2().getId());
+        if (matches.countClashes(request.scheduledAt(), sides, venue, id) > 0) {
+            throw new IllegalArgumentException("A team or the ground is already booked for this start time.");
         }
         match.setOversPerInnings(overs);
         match.setVenue(venue);
