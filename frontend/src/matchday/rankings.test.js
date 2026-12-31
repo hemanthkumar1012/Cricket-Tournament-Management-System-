@@ -145,3 +145,11 @@ it("keeps wickets from different innings separate for three-wicket hauls", () =>
   }] }));
   expect(rankings(games, "hauls")[0]).toMatchObject({ value: 2, wickets: 12 });
 });
+
+it("keeps boundary and non-boundary runs separate for each appearance", () => {
+  const { matches } = sampleTournament();
+  for (const row of rankings(matches, "nonBoundaryRuns")) {
+    const boundaries = rankings(matches, "boundaryRuns").find(other => other.name === row.name);
+    expect(row.value + (boundaries?.value || 0)).toBe(row.runs);
+  }
+});

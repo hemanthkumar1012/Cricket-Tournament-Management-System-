@@ -16,6 +16,7 @@ const measures = {
   boundaries: ["Boundaries", "boundary", "boundaries"],
   sixes: ["Sixes", "six", "sixes"],
   fours: ["Fours", "four", "fours"],
+  nonBoundaryRuns: ["Non-boundary runs", "run", "runs"],
   boundaryRuns: ["Boundary runs", "run", "runs"],
   wickets: ["Wickets", "wicket", "wickets"],
   hauls: ["Three or more wickets", "three-wicket haul", "three-wicket hauls"],
