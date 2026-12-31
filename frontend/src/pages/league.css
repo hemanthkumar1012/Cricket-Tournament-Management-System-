@@ -113,3 +113,15 @@
 
 .rate-check { min-width: 0; overflow-wrap: anywhere; }
 .rate-check label { grid-template-columns: minmax(0, 1fr); }
+
+.inspect-team {
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #e4f5e9;
+  font-weight: 800;
+  color: #0b4532;
+}
+.mobile-points .inspect-team { grid-column: 1 / -1; }
+#team-form { scroll-margin-block: 100px; }

@@ -130,6 +130,10 @@ export default function PointsTable() {
     };
   }, [attempt]);
 
+  function inspectTeam(id) {
+    filter("side", String(id));
+    document.getElementById("team-form")?.focus();
+  }
   const ranked = rows.map((row, index) => ({ ...row, position: index + 1 }));
   const selected = ranked.find(row => String(row.teamId) === inspect);
   const visible = ranked
@@ -195,6 +199,8 @@ export default function PointsTable() {
                 P {row.played} · W {row.won} · L {row.lost} · T/NR {row.tiedNoResult}
               </span>
               <span>NRR {Number(row.netRunRate).toFixed(3)}</span>
+              <button className="inspect-team" onClick={() => inspectTeam(row.teamId)}
+                aria-label={"View form for " + row.team}>View form</button>
             </li>
           ))}
         </ol>
@@ -230,7 +236,8 @@ export default function PointsTable() {
                     <td>{row.tiedNoResult}</td>
                     <td>{Number(row.netRunRate).toFixed(3)}</td>
                     <td>
-                      <strong>{row.points}</strong>
+                      <button className="inspect-team" onClick={() => inspectTeam(row.teamId)}
+                        aria-label={"View form for " + row.team}>{row.points}</button>
                     </td>
                   </tr>
                 ))}
@@ -245,7 +252,7 @@ export default function PointsTable() {
       </section>
       {rows.some(row => row.faced != null) && <section className="rate-check">
         <label>Check a team’s form and net run rate
-          <select value={inspect} onChange={event => filter("side", event.target.value)}>
+          <select id="team-form" value={inspect} onChange={event => filter("side", event.target.value)}>
             <option value="">Select a team</option>
             {rows.map(row => <option key={row.teamId} value={row.teamId}>{row.team}</option>)}
           </select>
