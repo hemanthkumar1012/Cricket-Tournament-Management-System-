@@ -136,6 +136,8 @@ def exercise(browser, width):
     expect(page.locator("#fixture-start")).to_have_value("")
     expect(page.get_by_label("Team one", exact=True)).to_have_value("6")
     expect(page.get_by_label("Team two", exact=True)).to_have_value("5")
+    expect(page.get_by_placeholder("Ground / venue")).to_have_value("College Ground, Guntur")
+    expect(page.locator(".fixture-form input[type=number]")).to_have_value("2")
     button("Clear filters")
     page.get_by_label("Fixture competition").select_option(label="College Shield")
     expect(page.locator(".fixture-card")).to_have_count(2)
