@@ -15,6 +15,7 @@ def exercise(browser, width):
         viewport={"width": width, "height": 390 if width == 844 else 850},
         has_touch=width < 1000,
         reduced_motion="reduce" if width == 390 else "no-preference",
+        timezone_id="Asia/Kolkata",
         offline=True,
     )
     page = context.new_page()
@@ -152,7 +153,7 @@ def exercise(browser, width):
     button("Upcoming")
     expect(page.get_by_role("button", name="Upcoming", exact=True)).to_have_attribute("aria-pressed", "true")
     card = page.locator(".fixture-card").filter(has_text="Match #5").first
-    tap(card.get_by_text("Change time or ground"))
+    tap(card.get_by_text("Edit fixture"))
     draft = card.locator(".change-slot")
     expect(draft.get_by_text("Save schedule")).to_be_disabled()
     local_start = draft.get_by_label("Match start").input_value()
@@ -162,6 +163,7 @@ def exercise(browser, width):
         return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     }""")
     assert local_start == card_time
+    draft.get_by_label("Overs per innings").fill("3")
     draft.get_by_label("Ground").fill("Campus Oval")
     draft.get_by_label("Match start").fill(scheduled)
     expect(draft.get_by_text("This slot clashes", exact=False)).to_be_visible()
@@ -172,6 +174,7 @@ def exercise(browser, width):
     draft.get_by_label("Match start").fill(later + "T09:00")
     tap(draft.get_by_text("Save schedule"))
     expect(page.locator(".notice-success")).to_contain_text("Fixture #5")
+    expect(card).to_contain_text("3 overs")
     page.get_by_label("Fixtures by ground").select_option(label="Campus Oval")
     page.get_by_label("Match date").fill(later)
     expect(page.locator(".fixture-card")).to_have_count(1)

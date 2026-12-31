@@ -23,7 +23,12 @@ public final class ApiDtos {
     public record MatchRequest(@NotNull Long team1Id, @NotNull Long team2Id,
                                @Size(max = 180) String venue, LocalDateTime scheduledAt,
                                @NotNull @Min(1) @Max(50) Integer oversPerInnings) {}
-    public record ScheduleRequest(@NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime scheduledAt) {}
+    public record ScheduleRequest(@NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime scheduledAt,
+                                  @Min(1) @Max(50) Integer oversPerInnings) {
+        public ScheduleRequest(String venue, LocalDateTime scheduledAt) {
+            this(venue, scheduledAt, null);
+        }
+    }
     public record CupRequest(@NotBlank @Size(max = 80) String name,
                              @NotNull @Size(min = 4, max = 16) List<@NotNull Long> teamIds,
                              @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start,

@@ -13,14 +13,16 @@ export default function Reschedule({ match, matches, onSaved }) {
     <button className="button button-soft" onClick={() => setDraft({
       venue: match.venue || "",
       scheduledAt: startTime(match) == null ? "" : localTime(new Date(match.scheduledAt)),
+      oversPerInnings: match.oversPerInnings,
       expected: match.nextSequence ?? 1,
-    })}>Change time or ground</button>
+    })}>Edit fixture</button>
   );
 
   const stale = draft.expected !== (match.nextSequence ?? 1);
   const original = startTime(match) == null ? "" : localTime(new Date(match.scheduledAt));
   const sameTime = draft.scheduledAt === original;
-  const unchanged = sameTime && draft.venue.trim() === (match.venue || "").trim();
+  const unchanged = sameTime && Number(draft.oversPerInnings) === match.oversPerInnings
+    && draft.venue.trim() === (match.venue || "").trim();
   const clash = simultaneousFixture(matches.filter(item => item.id !== match.id), {
     ...draft, team1Id: match.team1.id, team2Id: match.team2.id,
   });
@@ -30,6 +32,7 @@ export default function Reschedule({ match, matches, onSaved }) {
     setBusy(true);
     try {
       const { expected, ...fields } = draft;
+      fields.oversPerInnings = Number(draft.oversPerInnings);
       if (sameTime && match.scheduledAt) fields.scheduledAt = match.scheduledAt;
       await api.reschedule(match.id, fields, expected);
       setDraft(null);
@@ -40,9 +43,9 @@ export default function Reschedule({ match, matches, onSaved }) {
       setBusy(false);
     }
   }
-  function field(name, type, label) {
+  function field(name, type, label, limits = {}) {
     return <label>{label}
-      <input required type={type} maxLength={180} value={draft[name]} disabled={busy}
+      <input required type={type} {...limits} value={draft[name]} disabled={busy}
         onChange={event => {
           setError("");
           setDraft({ ...draft, [name]: event.target.value });
@@ -51,8 +54,9 @@ export default function Reschedule({ match, matches, onSaved }) {
   }
   return (
     <form className="change-slot" onSubmit={save} aria-label={"Reschedule match " + match.id}>
-      {field("venue", "text", "Ground")}
+      {field("venue", "text", "Ground", { maxLength: 180 })}
       {field("scheduledAt", "datetime-local", "Match start")}
+      {field("oversPerInnings", "number", "Overs per innings", { min: 1, max: 50, inputMode: "numeric" })}
       {clash && <p role="status">This slot clashes with match #{clash.id}.
         {" "}<Link to={"/matches/" + clash.id} target="_blank" rel="noopener noreferrer">
           Check the booking in a new tab
