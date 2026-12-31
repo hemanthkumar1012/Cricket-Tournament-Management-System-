@@ -16,6 +16,7 @@ export default function Reschedule({ match, matches, onSaved }) {
     })}>Change time or ground</button>
   );
 
+  const stale = draft.expected !== (match.nextSequence ?? 1);
   const original = startTime(match) == null ? "" : localTime(new Date(match.scheduledAt));
   const sameTime = draft.scheduledAt === original;
   const unchanged = sameTime && draft.venue.trim() === (match.venue || "").trim();
@@ -24,7 +25,7 @@ export default function Reschedule({ match, matches, onSaved }) {
   });
   async function save(event) {
     event.preventDefault();
-    if (busy || clash || unchanged) return;
+    if (busy || stale || clash || unchanged) return;
     setBusy(true);
     try {
       const { expected, ...fields } = draft;
@@ -52,8 +53,9 @@ export default function Reschedule({ match, matches, onSaved }) {
       {field("venue", "text", "Ground")}
       {field("scheduledAt", "datetime-local", "Match start")}
       {clash && <p role="status">This slot clashes with match #{clash.id}.</p>}
+      {stale && <p role="alert">This fixture has changed. Cancel and reopen it to see the latest booking.</p>}
       {error && <p role="alert">{error}</p>}
-      <button className="button button-dark" disabled={busy || !!clash || unchanged || !draft.scheduledAt || !draft.venue.trim()}>
+      <button className="button button-dark" disabled={busy || stale || !!clash || unchanged || !draft.scheduledAt || !draft.venue.trim()}>
         {busy ? "Saving…" : "Save schedule"}
       </button>
       <button type="button" className="button button-soft" disabled={busy}
