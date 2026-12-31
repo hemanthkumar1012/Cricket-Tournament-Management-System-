@@ -291,6 +291,8 @@ export default function PointsTable() {
             {selected.bowled > 0 && <b> · {(selected.conceded * 6 / selected.bowled).toFixed(3)} per over</b>}
           </p>
           <strong>Net run rate {Number(selected.netRunRate).toFixed(3)}</strong>
+          {selected.unusedBalls > 0 && <p>Actual overs faced · {formatOvers(selected.faced - selected.unusedBalls)}.
+            The full quota adds {selected.unusedBalls} unused {selected.unusedBalls === 1 ? "ball" : "balls"} for all-out innings.</p>}
           <p>Overs include the full quota for all-out innings.</p>
           <Link className="button button-soft" to={"/stats?competition=league&team=" + selected.teamId}>
             View league players

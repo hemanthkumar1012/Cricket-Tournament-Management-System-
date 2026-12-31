@@ -78,5 +78,5 @@ public final class ApiDtos {
     public record StandingsRow(Long teamId, String team, int played, int won, int lost,
                                int tiedNoResult, int points, double netRunRate,
                                long scored, long faced, long conceded, long bowled, int tied, int noResult,
-                               List<LeagueResult> form, String shortName) {}
+                               List<LeagueResult> form, String shortName, long unusedBalls) {}
 }

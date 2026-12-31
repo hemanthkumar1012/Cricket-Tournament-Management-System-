@@ -72,6 +72,8 @@ class StandingsServiceTest {
         assertEquals(1L, rows.getLast().form().getFirst().opponentId());
         assertEquals(154, rows.getFirst().scored());
         assertEquals(120, rows.getFirst().faced());
+        assertEquals(33, rows.getFirst().unusedBalls());
+        assertEquals(0, rows.getLast().unusedBalls());
         assertEquals(142, rows.getFirst().conceded());
         assertEquals(90, rows.getFirst().bowled());
         assertEquals(0, rows.get(1).points());

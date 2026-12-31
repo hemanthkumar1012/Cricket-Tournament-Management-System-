@@ -24,7 +24,7 @@ public class StandingsService {
             form.add(new LeagueResult(match.getId(), outcome, opponent.getId(), opponent.getName(), match.getResult()));
         }
 
-        long runsScored, ballsFaced, runsConceded, ballsBowled;
+        long runsScored, ballsFaced, runsConceded, ballsBowled, unusedBalls;
     }
 
     private final TeamRepository teams;
@@ -82,6 +82,7 @@ public class StandingsService {
             Totals batting = totals.get(inn.getBattingTeam().getId());
             Totals bowling = totals.get(inn.getBowlingTeam().getId());
             if (batting != null) {
+                batting.unusedBalls += legalBalls - inn.getLegalBalls();
                 batting.runsScored += inn.getRuns();
                 batting.ballsFaced += legalBalls;
             }
@@ -99,7 +100,7 @@ public class StandingsService {
                     return new StandingsRow(team.getId(), team.getName(), t.played, t.won,
                             t.lost, t.tiedNoResult, t.points, nrr,
                             t.runsScored, t.ballsFaced, t.runsConceded, t.ballsBowled,
-                            t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form), team.getShortName());
+                            t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form), team.getShortName(), t.unusedBalls);
                 })
                 .sorted(Comparator.comparingInt(StandingsRow::points).reversed()
                         .thenComparing(StandingsRow::netRunRate, Comparator.reverseOrder())

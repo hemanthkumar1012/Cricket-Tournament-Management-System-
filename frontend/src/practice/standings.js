@@ -16,6 +16,7 @@ export function standings(teams, matches) {
         points: 0,
         scored: 0,
         faced: 0,
+        unusedBalls: 0,
         conceded: 0,
         bowled: 0,
       },
@@ -65,6 +66,7 @@ export function standings(teams, matches) {
         innings.wickets >= innings.wicketLimit ? match.oversPerInnings * 6 : innings.legalBalls;
       batting.scored += innings.runs;
       batting.faced += balls;
+      batting.unusedBalls += balls - innings.legalBalls;
       bowling.conceded += innings.runs;
       bowling.bowled += balls;
     }
