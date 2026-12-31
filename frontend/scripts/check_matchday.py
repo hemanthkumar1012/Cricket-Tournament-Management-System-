@@ -160,6 +160,9 @@ def exercise(browser, width):
     expect(form.get_by_text("Create fixture", exact=False)).to_be_disabled()
     button("Upcoming")
     expect(page.get_by_role("button", name="Upcoming", exact=True)).to_have_attribute("aria-pressed", "true")
+    page.get_by_label("Toss status").select_option("done")
+    expect(page.locator(".fixture-card").filter(has_text="Match #5")).to_have_count(0)
+    page.get_by_label("Toss status").select_option("waiting")
     card = page.locator(".fixture-card").filter(has_text="Match #5").first
     tap(card.get_by_text("Edit fixture"))
     draft = card.locator(".change-slot")
