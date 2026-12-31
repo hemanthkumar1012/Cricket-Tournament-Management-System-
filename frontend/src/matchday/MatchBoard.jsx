@@ -30,6 +30,11 @@ export default function MatchBoard({ groups, status }) {
     Saved: all.filter((m) => saved.includes(m.id)),
   };
   const matches = lists[filter].filter((m) => matchesSearch(m, query));
+  const fixtureParams = new URLSearchParams();
+  if (query) fixtureParams.set("q", query);
+  if (filter === "Saved") fixtureParams.set("saved", "1");
+  const statusCode = { Live: "LIVE", Upcoming: "SCHEDULED", Results: "COMPLETED" }[filter];
+  if (statusCode) fixtureParams.set("status", statusCode);
   return (
     <section className="match-board">
       <div className="board-heading">
@@ -60,6 +65,7 @@ export default function MatchBoard({ groups, status }) {
           </button>
         ))}
       </div>
+      <Link className="fixture-search-link" to={"/fixtures?" + fixtureParams}>Open these fixtures</Link>
       {temporary && (
         <p role="status">Storage unavailable. Bookmarks will last until you leave this page.</p>
       )}

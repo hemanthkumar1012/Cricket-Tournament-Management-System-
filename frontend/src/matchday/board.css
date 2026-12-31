@@ -376,3 +376,5 @@
   .board-filters button { grid-column: span 2; padding-inline: 4px; }
   .board-filters button:nth-last-child(-n+2) { grid-column: span 3; }
 }
+
+.fixture-search-link { display: inline-flex; align-items: center; min-height: 44px; color: #11573e; font-weight: 750; }
