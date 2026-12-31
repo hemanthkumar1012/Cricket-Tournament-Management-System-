@@ -143,6 +143,11 @@ export default function Fixtures() {
           <label>Scheduled at<input id="fixture-start" disabled={saving} type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
           <label>Overs per innings<input disabled={saving} type="number" required inputMode="numeric" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
           <button className="button button-dark" disabled={saving || Boolean(clash) || teams.length < 2}>{saving ? "Scheduling…" : "Create fixture"} <span>＋</span></button>
+          <div className="quota-options" role="group" aria-label="Common match lengths">
+            {[5, 10, 20].map(overs => <button type="button" className="button button-soft" key={overs}
+              disabled={saving} aria-pressed={Number(form.oversPerInnings) === overs}
+              onClick={() => setForm({ ...form, oversPerInnings: overs })}>{overs} overs</button>)}
+          </div>
         </form>
       </section>}
 

@@ -155,7 +155,9 @@ def exercise(browser, width):
     form.locator('input[type="datetime-local"]').fill(scheduled)
     page.locator(".board-warning").first.wait_for()
     check("fixture", ".fixture-form")
-    expect(form.locator("button")).to_be_disabled()
+    button("10 overs")
+    expect(form.get_by_label("Overs per innings")).to_have_value("10")
+    expect(form.get_by_text("Create fixture", exact=False)).to_be_disabled()
     button("Upcoming")
     expect(page.get_by_role("button", name="Upcoming", exact=True)).to_have_attribute("aria-pressed", "true")
     card = page.locator(".fixture-card").filter(has_text="Match #5").first
