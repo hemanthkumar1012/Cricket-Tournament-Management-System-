@@ -25,7 +25,7 @@ export default function Standings({ rows, status }) {
             {rows.slice(0, 6).map((row, index) => (
               <tr key={row.teamId}>
                 <td>{index + 1}</td>
-                <th scope="row">{row.team}</th>
+                <th scope="row"><Link to={"/standings?side=" + row.teamId}>{row.team}</Link></th>
                 <td>{row.played}</td>
                 <td>{row.points}</td>
               </tr>

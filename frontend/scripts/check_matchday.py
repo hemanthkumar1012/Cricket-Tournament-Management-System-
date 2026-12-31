@@ -61,6 +61,8 @@ def exercise(browser, width):
     tap(board.get_by_role("button", name="Clear search"))
     expect(board.locator(".board-count")).to_contain_text("Showing 3 of 3")
     check("dashboard", ".match-board")
+    tap(page.locator(".league-leaders tbody a").first)
+    expect(page.locator("#team-form")).not_to_have_value("")
     open_page("cup")
     page.locator('.cup-fields input[name=name]').fill("College Shield")
     page.locator('.cup-fields input[name=venue]').fill("Campus Oval")

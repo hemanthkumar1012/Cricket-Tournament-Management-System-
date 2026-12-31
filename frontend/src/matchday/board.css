@@ -391,3 +391,5 @@
 .match-info span { min-width: 0; overflow-wrap: anywhere; }
 
 .board-ground { overflow-wrap: anywhere; font-size: 14px; color: #39584c; margin: 10px 0 0; }
+
+.league-leaders tbody a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
