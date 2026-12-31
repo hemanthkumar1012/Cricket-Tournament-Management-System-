@@ -188,7 +188,7 @@ export default function PointsTable() {
           {visible.map(row => (
             <li key={row.teamId}>
               <strong>
-                {row.position}. <Link to={"/fixtures?team=" + row.teamId}>{row.team}</Link>
+                {row.position}. <Link to={"/fixtures?competition=league&team=" + row.teamId}>{row.team}</Link>
               </strong>
               <b>{row.points} {row.points === 1 ? "pt" : "pts"}</b>
               <span>
@@ -222,7 +222,7 @@ export default function PointsTable() {
                       </span>
                     </td>
                     <td>
-                      <Link to={"/fixtures?team=" + row.teamId}>{row.team}</Link>
+                      <Link to={"/fixtures?competition=league&team=" + row.teamId}>{row.team}</Link>
                     </td>
                     <td>{row.played}</td>
                     <td>{row.won}</td>
