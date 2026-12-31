@@ -27,6 +27,7 @@ export default function PointsTable() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
   const playedOnly = params.get("played") === "1";
+  const last = params.get("last") || "";
   const inspect = params.get("side") || "";
   function filter(key, value) {
     const next = new URLSearchParams(params);
@@ -131,6 +132,7 @@ export default function PointsTable() {
 
   const selected = rows.find(row => String(row.teamId) === inspect);
   const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
+    .filter(row => !last || row.form?.[0]?.outcome === last)
     .filter(row => !playedOnly || row.played > 0)
     .filter(row => [row.team, row.shortName].some(name => name?.toLowerCase().includes(query.trim().toLowerCase())));
   return (
@@ -165,9 +167,16 @@ export default function PointsTable() {
           <input type="checkbox" checked={playedOnly} onChange={event => filter("played", event.target.checked ? "1" : "")} />
           Only teams with a result
         </label>
-        {(query || playedOnly) && (
+        <label className="form-filter">Latest result
+          <select value={last} onChange={event => filter("last", event.target.value)}>
+            <option value="">All teams</option>
+            {Object.entries(outcomes).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+          </select>
+        </label>
+        {(query || playedOnly || last) && (
           <button className="button button-soft" onClick={() => {
             const next = new URLSearchParams(params);
+            next.delete("last");
             next.delete("played");
             next.delete("q");
             setParams(next, { replace: true });
