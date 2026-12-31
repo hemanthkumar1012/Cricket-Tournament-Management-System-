@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { api } from "../lib/api";
-import { simultaneousFixture } from "../matchday/fixtures";
+import { localTime } from "../cup/draw";
+import { simultaneousFixture, startTime } from "../matchday/fixtures";
 
 export default function Reschedule({ match, matches, onSaved }) {
   const [draft, setDraft] = useState(null);
@@ -10,7 +11,7 @@ export default function Reschedule({ match, matches, onSaved }) {
   if (!draft) return (
     <button className="button button-soft" onClick={() => setDraft({
       venue: match.venue || "",
-      scheduledAt: match.scheduledAt?.slice(0, 16) || "",
+      scheduledAt: startTime(match) == null ? "" : localTime(new Date(match.scheduledAt)),
       expected: match.nextSequence ?? 1,
     })}>Change time or ground</button>
   );
