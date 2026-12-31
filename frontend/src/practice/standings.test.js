@@ -17,5 +17,6 @@ it("keeps the five latest league results and leaves the fixture list in place", 
     team1: teams[0], team2: teams[1], id, status: "ABANDONED", cupName: id === 6 ? "Cup" : null,
   }));
   expect(standings(teams, matches)[0].form.map(r => r.matchId)).toEqual([5, 4, 3, 2, 1]);
+  expect(standings(teams, matches)[0].form[0]).toMatchObject({ opponent: "B", opponentId: 2 });
   expect(matches[0].id).toBe(0);
 });

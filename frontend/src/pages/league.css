@@ -99,3 +99,11 @@
 }
 .league-form a[data-result="W"] { color: #075238; background: #daf7e1; }
 .league-form a[data-result="L"] { color: #862821; background: #ffe9e6; }
+
+.league-form a {
+  width: 100%;
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding: 8px 12px 8px 0;
+}
+.league-form a span { justify-self: start; overflow-wrap: anywhere; }
+.league-form a small { display: block; font-weight: 500; margin-top: 3px; font-size: 13px; }

@@ -20,7 +20,8 @@ public class StandingsService {
             String outcome = match.getStatus() == MatchStatus.ABANDONED ? "NR"
                     : match.getWinner() == null ? "T"
                     : match.getWinner().getId().equals(side.getId()) ? "W" : "L";
-            form.add(new LeagueResult(match.getId(), outcome));
+            Team opponent = side.getId().equals(match.getTeam1().getId()) ? match.getTeam2() : match.getTeam1();
+            form.add(new LeagueResult(match.getId(), outcome, opponent.getId(), opponent.getName(), match.getResult()));
         }
 
         long runsScored, ballsFaced, runsConceded, ballsBowled;

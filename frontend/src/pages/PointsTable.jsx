@@ -12,9 +12,12 @@ function RecentForm({ team, form }) {
   return (
     <nav aria-label={team + " recent results"} className="league-form">
       <span>Latest first</span>
-      {form.map(({ matchId, outcome }) => (
+      {form.map(({ matchId, outcome, opponent, result }) => (
         <Link key={matchId} to={"/matches/" + matchId} data-result={outcome}
-          aria-label={outcomes[outcome] + ", match " + matchId}>{outcome}</Link>
+          aria-label={outcomes[outcome] + (opponent ? " against " + opponent : "") + ", match " + matchId}>
+          <b>{outcome}</b>
+          <span>{opponent || "Match #" + matchId}{result && <small>{result}</small>}</span>
+        </Link>
       ))}
     </nav>
   );

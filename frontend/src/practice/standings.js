@@ -29,7 +29,8 @@ export function standings(teams, matches) {
       if (form.length < 5) {
         const outcome = match.status === "ABANDONED" ? "NR"
           : !match.winner ? "T" : match.winner.id === side.id ? "W" : "L";
-        form.push({ matchId: match.id, outcome });
+        const rival = side.id === match.team1.id ? match.team2 : match.team1;
+        form.push({ matchId: match.id, outcome, opponentId: rival.id, opponent: rival.name, result: match.result });
       }
     }
   }
