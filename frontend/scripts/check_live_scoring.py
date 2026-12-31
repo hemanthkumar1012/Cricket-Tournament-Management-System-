@@ -13,6 +13,12 @@ def exercise(browser, client, login, teams, width):
         "team1Id": teams[0], "team2Id": teams[1], "oversPerInnings": 2, "venue": "Oval",
     }).json()
     path = "/matches/" + str(match["id"])
+    booking = {"venue": "Oval", "scheduledAt": f"2030-03-{match['id']:02d}T10:00"}
+    endpoint = "/api" + path + "/schedule?expected="
+    moved = client.put(endpoint + str(match["nextSequence"]), data=booking).json()
+    assert moved["oversPerInnings"] == 2
+    revised = client.put(endpoint + str(moved["nextSequence"]), data={**booking, "oversPerInnings": 3}).json()
+    assert revised["oversPerInnings"] == 3
     viewport = {"width": width, "height": 390 if width == 844 else 850}
     scorer = browser.new_page(viewport=viewport, has_touch=width < 1000)
     spectator = browser.new_page(viewport=viewport)
@@ -30,7 +36,7 @@ def exercise(browser, client, login, teams, width):
         else:
             button.click()
 
-    client.post("/api" + path + "/toss?expected=1", data={"winnerTeamId": teams[0], "decision": "BAT"})
+    client.post("/api" + path + "/toss?expected=" + str(revised["nextSequence"]), data={"winnerTeamId": teams[0], "decision": "BAT"})
     press("Save toss →")
     expect(scorer.get_by_role("alert")).to_contain_text("changed")
     if folder := os.getenv("SCREENSHOTS"):
