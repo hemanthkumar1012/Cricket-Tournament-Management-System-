@@ -182,6 +182,8 @@ class PostgresMigrationTest {
                     "INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1,1,3,1,1,2,1,3)");
             checkAudit(sql, audit, "Check that imported live games have a recorded toss.",
                     "UPDATE matches SET status = 'LIVE', current_innings = 1 WHERE id = 1");
+            checkAudit(sql, audit, "Check that both ends are occupied after a live delivery without a wicket.",
+                    "UPDATE matches SET status = 'LIVE', current_innings = 1 WHERE id = 1; UPDATE ball_events SET is_wicket = false, player_out_id = NULL, dismissal_type = NULL");
             String departures = audit.substring(audit.indexOf("WITH departures AS"));
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");

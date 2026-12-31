@@ -279,6 +279,16 @@ SELECT id FROM ends WHERE
 SELECT id FROM cricpulse.matches
 WHERE status IN ('LIVE', 'INNINGS_BREAK') AND toss_winner_id IS NULL;
 
+-- Check that both ends are occupied after a live delivery without a wicket.
+SELECT i.id FROM cricpulse.innings i
+JOIN cricpulse.matches m ON m.id = i.match_id AND m.current_innings = i.innings_number
+JOIN LATERAL (
+    SELECT is_wicket FROM cricpulse.ball_events WHERE innings_id = i.id
+    ORDER BY sequence_number DESC LIMIT 1
+) last_ball ON true
+WHERE m.status = 'LIVE' AND NOT i.completed AND NOT last_ball.is_wicket
+  AND (i.current_striker_id IS NULL OR i.current_non_striker_id IS NULL);
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
