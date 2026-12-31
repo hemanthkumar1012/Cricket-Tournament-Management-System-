@@ -52,10 +52,12 @@ export default function MatchRow({ match, saved, onToggle }) {
         </div>
         <Side team={match.team1} match={match} />
         <Side team={match.team2} match={match} />
+        {match.venue && (match.result || match.tossWinner || chaseSummary(match)) &&
+          <p className="board-ground">{match.venue}</p>}
         <div className="match-caption">
           {match.status === "SCHEDULED" && match.tossWinner
             ? teamName(match.tossWinner) + " chose to " + (match.tossDecision === "BAT" ? "bat" : "bowl") + " first"
-            : chaseSummary(match) || match.result || match.venue || "Match centre"}{" "}
+            : chaseSummary(match) || match.result || (match.tossWinner ? "View scorecard" : match.venue) || "Match centre"}{" "}
           <ChevronRight size={16} />
         </div>
       </Link>

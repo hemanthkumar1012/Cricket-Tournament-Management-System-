@@ -389,3 +389,5 @@
 }
 
 .match-info span { min-width: 0; overflow-wrap: anywhere; }
+
+.board-ground { overflow-wrap: anywhere; font-size: 14px; color: #39584c; margin: 10px 0 0; }
