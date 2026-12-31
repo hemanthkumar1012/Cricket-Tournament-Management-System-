@@ -107,6 +107,20 @@ def exercise(browser, client, login, teams, width):
     print(width, "passed")
 
 
+def check_rankings_retry(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 720})
+    page.route("**/api/matches", lambda route: route.fulfill(status=503, json={}))
+    page.goto(ROOT + "/stats?metric=wickets")
+    expect(page.get_by_role("alert")).to_contain_text("Could not refresh the rankings")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.unroute("**/api/matches")
+    page.get_by_role("button", name="Retry").press("Enter")
+    expect(page.locator(".player-stats summary").first).to_be_visible()
+    expect(page.get_by_role("button", name="Wickets", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("alert")).to_have_count(0)
+    page.close()
+
+
 def run(playwright):
     if os.getenv("CRICPULSE_DISPOSABLE") != "yes":
         raise RuntimeError("Use a fresh, disposable local tournament for this check.")
@@ -132,6 +146,7 @@ def run(playwright):
     table.close()
     for width in (320, 390, 768, 844, 1366, 1920):
         exercise(browser, client, login, teams, width)
+        check_rankings_retry(browser, width)
     browser.close()
     client.dispose()
 
