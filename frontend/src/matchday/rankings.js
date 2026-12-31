@@ -49,6 +49,8 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
           matchId: match.id,
           innings: innings.number,
           opponent,
+          result: match.status !== "COMPLETED" ? null
+            : !match.winner ? "Tied" : match.winner.id === team.id ? "Won" : "Lost",
           value,
           runs: line.runs,
           balls: bowling ? deliveries(line) : line.balls,

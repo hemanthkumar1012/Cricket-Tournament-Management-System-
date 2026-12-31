@@ -253,7 +253,7 @@ export default function Stats() {
             </p>
             {row.appearances.map((a) => (
               <Link key={a.matchId} to={"/matches/" + a.matchId + "?innings=" + a.innings}>
-                <span>#{a.matchId} vs {teamName(a.opponent)}
+                <span>#{a.matchId} vs {teamName(a.opponent)}{a.result && " · " + a.result}
                   <small>{a.wickets != null
                     ? a.wickets + "/" + a.runs + " in " + formatOvers(a.balls) + " overs"
                     : a.runs + " off " + a.balls + (a.howOut ? " · " + a.howOut : "")}</small>

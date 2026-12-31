@@ -153,3 +153,19 @@ it("keeps boundary and non-boundary runs separate for each appearance", () => {
     expect(row.value + (boundaries?.value || 0)).toBe(row.runs);
   }
 });
+
+it("reports results from the player’s side for both batting and bowling", () => {
+  const { matches } = sampleTournament();
+  for (const metric of ["runs", "dotBalls"]) {
+    const rows = rankings(matches, metric);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      for (const game of row.appearances) {
+        const match = matches.find(item => item.id === game.matchId);
+        if (match.status === "LIVE") expect(game.result).toBeNull();
+        else if (!match.winner) expect(game.result).toBe("Tied");
+        else expect(game.result).toBe(match.winner.id === game.opponent.id ? "Lost" : "Won");
+      }
+    }
+  }
+});
