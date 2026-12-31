@@ -43,6 +43,16 @@ def exercise(browser, width):
             element.screenshot(path=Path(folder) / f"{name}{width}.png")
 
     scheduled = (date.today() + timedelta(days=30)).isoformat() + "T09:00"
+    open_page("")
+    board = page.locator(".match-board")
+    tap(board.get_by_role("button", name="Results", exact=True))
+    search_board = board.get_by_role("searchbox")
+    search_board.fill("#1")
+    tap(board.locator(".board-match a").first)
+    page.locator(".score-main").wait_for()
+    page.go_back()
+    expect(search_board).to_have_value("#1")
+    expect(board.locator(".board-match")).to_have_count(1)
     open_page("cup")
     page.locator('.cup-fields input[name=name]').fill("College Shield")
     page.locator('.cup-fields input[name=venue]').fill("Campus Oval")

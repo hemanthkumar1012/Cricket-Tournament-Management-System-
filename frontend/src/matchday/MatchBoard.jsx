@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from "react-router-dom";
 import React, { useState } from "react";
 import { Bookmark, Search } from "lucide-react";
 import { matchesSearch } from "./fixtures";
@@ -9,8 +10,16 @@ const pageSize = 5;
 
 export default function MatchBoard({ groups, status }) {
   const { saved, toggle, temporary } = useSavedMatches();
-  const [filter, setFilter] = useState("All");
-  const [query, setQuery] = useState("");
+  const [params, setParams] = useSearchParams();
+  const filter = filters.includes(params.get("view")) ? params.get("view") : "All";
+  const query = params.get("q") || "";
+  function update(key, value) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+    setLimit(pageSize);
+  }
   const [limit, setLimit] = useState(pageSize);
   const all = [...groups.live, ...groups.upcoming, ...groups.results];
   const lists = {
@@ -33,8 +42,7 @@ export default function MatchBoard({ groups, status }) {
             placeholder="Team, venue or #"
             value={query}
             onChange={(event) => {
-              setQuery(event.target.value);
-              setLimit(pageSize);
+              update("q", event.target.value);
             }}
           />
         </label>
@@ -45,8 +53,7 @@ export default function MatchBoard({ groups, status }) {
             key={name}
             aria-pressed={filter === name}
             onClick={() => {
-              setFilter(name);
-              setLimit(pageSize);
+              update("view", name === "All" ? "" : name);
             }}
           >
             {name === "Saved" && <Bookmark size={14} />} {name}
