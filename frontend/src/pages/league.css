@@ -125,3 +125,5 @@
 }
 .mobile-points .inspect-team { grid-column: 1 / -1; }
 #team-form { scroll-margin-block: 100px; }
+
+.form-comparison { padding: 12px; border-radius: 12px; background: #eff7f4; margin-top: 12px; }

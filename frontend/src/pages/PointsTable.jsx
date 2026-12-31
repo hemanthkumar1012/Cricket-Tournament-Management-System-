@@ -31,6 +31,7 @@ export default function PointsTable() {
   const inspect = params.get("side") || "";
   function filter(key, value) {
     const next = new URLSearchParams(params);
+    if (key === "side") next.delete("against");
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
@@ -136,6 +137,7 @@ export default function PointsTable() {
   }
   const ranked = rows.map((row, index) => ({ ...row, position: index + 1 }));
   const selected = ranked.find(row => String(row.teamId) === inspect);
+  const rival = ranked.find(row => String(row.teamId) === params.get("against") && row !== selected);
   const visible = ranked
     .filter(row => !last || row.form?.[0]?.outcome === last)
     .filter(row => !playedOnly || row.played > 0)
@@ -261,6 +263,22 @@ export default function PointsTable() {
           <h3>{selected.team} · Rank {selected.position}</h3>
           <p>{selected.points} points · {selected.position === 1 ? "First in the table" : selected.points === rows[0].points ? "Level on points at the top"
             : (rows[0].points - selected.points) + " behind the leaders"}</p>
+          <label>Compare with
+            <select value={rival?.teamId ?? ""} onChange={event => filter("against", event.target.value)}>
+              <option value="">Choose another team</option>
+              {ranked.filter(row => row !== selected).map(row =>
+                <option key={row.teamId} value={row.teamId}>{row.team}</option>)}
+            </select>
+          </label>
+          {rival && <div className="form-comparison">
+            <p>{rival.team} · Rank {rival.position} · {rival.points} points · NRR {Number(rival.netRunRate).toFixed(3)}</p>
+            <p>{selected.team} · {selected.points === rival.points ? "Level on points" :
+              Math.abs(selected.points - rival.points) + (Math.abs(selected.points - rival.points) === 1 ? " point" : " points")
+              + (selected.points > rival.points ? " ahead" : " behind")}</p>
+            <Link className="button button-soft" to={"/fixtures?competition=league&team=" + selected.teamId + "&opponent=" + rival.teamId}>
+              Head-to-head fixtures
+            </Link>
+          </div>}
           <RecentForm {...selected} />
           {selected.noResult != null && <p>Tied {selected.tied} · No result {selected.noResult}</p>}
           <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs
