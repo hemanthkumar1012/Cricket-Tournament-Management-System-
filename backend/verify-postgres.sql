@@ -275,6 +275,10 @@ SELECT id FROM ends WHERE
     (striker_id IS DISTINCT FROM player_out_id AND striker_id <> CASE WHEN swap THEN next_partner ELSE next_striker END)
  OR (non_striker_id IS DISTINCT FROM player_out_id AND non_striker_id <> CASE WHEN swap THEN next_striker ELSE next_partner END);
 
+-- Check that imported live games have a recorded toss.
+SELECT id FROM cricpulse.matches
+WHERE status IN ('LIVE', 'INNINGS_BREAK') AND toss_winner_id IS NULL;
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
