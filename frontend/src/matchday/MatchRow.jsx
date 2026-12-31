@@ -1,3 +1,4 @@
+import { roundName } from "../cup/draw";
 import { chaseSummary } from "./chase";
 import React from "react";
 import { Link } from "react-router-dom";
@@ -45,7 +46,9 @@ export default function MatchRow({ match, saved, onToggle }) {
         <div className="match-info">
           <span data-live={isLive(match)}>{statusText(match)}</span>
           <span>Match #{match.id}</span>
-          {match.oversPerInnings && <span>{match.oversPerInnings} overs</span>}
+          {match.oversPerInnings && <span>{match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"}</span>}
+          {match.cupName && <span>{match.cupName} · {roundName(match.cupSlot)}
+            {match.cupAttempt > 1 && " · Replay " + (match.cupAttempt - 1)}</span>}
         </div>
         <Side team={match.team1} match={match} />
         <Side team={match.team2} match={match} />

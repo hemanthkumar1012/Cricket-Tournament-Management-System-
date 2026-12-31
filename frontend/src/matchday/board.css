@@ -387,3 +387,5 @@
   .board-filters button, .board-filters button:nth-last-child(-n+2) { grid-column: span 1; }
   .board-filters button:last-child { grid-column: 1 / -1; }
 }
+
+.match-info span { min-width: 0; overflow-wrap: anywhere; }
