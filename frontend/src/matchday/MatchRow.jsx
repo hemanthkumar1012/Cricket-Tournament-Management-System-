@@ -53,8 +53,8 @@ export default function MatchRow({ match, saved, onToggle }) {
         <Side team={match.team1} match={match} />
         <Side team={match.team2} match={match} />
         <div className="match-caption">
-          {match.status === "INNINGS_BREAK" && match.innings?.[1]?.target
-            ? "Target " + match.innings[1].target
+          {match.status === "SCHEDULED" && match.tossWinner
+            ? teamName(match.tossWinner) + " chose to " + (match.tossDecision === "BAT" ? "bat" : "bowl") + " first"
             : chaseSummary(match) || match.result || match.venue || "Match centre"}{" "}
           <ChevronRight size={16} />
         </div>
