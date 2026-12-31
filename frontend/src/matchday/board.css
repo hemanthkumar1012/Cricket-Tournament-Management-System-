@@ -393,3 +393,7 @@
 .board-ground { overflow-wrap: anywhere; font-size: 14px; color: #39584c; margin: 10px 0 0; }
 
 .league-leaders tbody a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+
+.league-totals > div { position: relative; }
+.league-totals a::after { content: ""; position: absolute; inset: 0; }
+.league-totals a:focus-visible::after { outline: 2px solid #0a593d; outline-offset: -2px; }
