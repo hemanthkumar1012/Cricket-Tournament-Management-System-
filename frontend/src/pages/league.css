@@ -110,3 +110,6 @@
 
 .form-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 16px; }
 .form-filter select { min-height: 44px; padding: 8px; border-radius: 10px; background: white; color: inherit; }
+
+.rate-check { min-width: 0; overflow-wrap: anywhere; }
+.rate-check label { grid-template-columns: minmax(0, 1fr); }

@@ -130,8 +130,9 @@ export default function PointsTable() {
     };
   }, [attempt]);
 
-  const selected = rows.find(row => String(row.teamId) === inspect);
-  const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
+  const ranked = rows.map((row, index) => ({ ...row, position: index + 1 }));
+  const selected = ranked.find(row => String(row.teamId) === inspect);
+  const visible = ranked
     .filter(row => !last || row.form?.[0]?.outcome === last)
     .filter(row => !playedOnly || row.played > 0)
     .filter(row => [row.team, row.shortName].some(name => name?.toLowerCase().includes(query.trim().toLowerCase())));
@@ -250,6 +251,9 @@ export default function PointsTable() {
           </select>
         </label>
         {selected && <div role="status">
+          <h3>{selected.team} · Rank {selected.position}</h3>
+          <p>{selected.points} points · {selected.position === 1 ? "First in the table" : selected.points === rows[0].points ? "Level on points at the top"
+            : (rows[0].points - selected.points) + " behind the leaders"}</p>
           <RecentForm {...selected} />
           {selected.noResult != null && <p>Tied {selected.tied} · No result {selected.noResult}</p>}
           <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs
