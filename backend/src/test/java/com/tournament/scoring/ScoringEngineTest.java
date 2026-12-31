@@ -97,6 +97,18 @@ class ScoringEngineTest {
     }
 
     @Test
+    void countsOnlyRunsOffTheBatInTheScoringBreakdown() {
+        var first = innings(1, null);
+        var card = engine.calculate(first, List.of(
+                ball(first, 1, 1, ExtraType.NO_BALL, 1, false),
+                ball(first, 2, 2, ExtraType.NONE, 0, false),
+                ball(first, 3, 0, ExtraType.BYE, 3, false)), 5, 10).battingCard().getFirst();
+        assertEquals(1, card.singles());
+        assertEquals(1, card.twos());
+        assertEquals(0, card.threes());
+    }
+
+    @Test
     void battingAndBowlingFiguresAreDerivedFromDeliveries() {
         Innings innings = innings(1, null);
         List<BallEvent> events = List.of(

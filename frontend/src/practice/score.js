@@ -66,6 +66,9 @@ function batter(innings, id) {
       player: requirePlayer(innings.battingTeam, id).name,
       runs: 0,
       balls: 0,
+      singles: 0,
+      twos: 0,
+      threes: 0,
       fours: 0,
       sixes: 0,
       dotsFaced: 0,
@@ -192,6 +195,11 @@ export function deliver(match, ball) {
   striker.runs += runsOffBat;
   striker.balls += Number(legal);
   if (legal && !total && striker.dotsFaced != null) striker.dotsFaced++;
+  if (striker.singles != null) {
+    striker.singles += Number(runsOffBat === 1);
+    striker.twos += Number(runsOffBat === 2);
+    striker.threes += Number(runsOffBat === 3);
+  }
   striker.fours += Number(runsOffBat === 4);
   striker.sixes += Number(runsOffBat === 6);
   striker.strikeRate = striker.balls ? (striker.runs * 100) / striker.balls : 0;

@@ -31,7 +31,7 @@ public class ScoringEngine {
 
     private static final class Batter {
         final Player player;
-        int runs, balls, fours, sixes, dotsFaced;
+        int runs, balls, fours, sixes, dotsFaced, singles, twos, threes;
         String howOut = "not out";
         Batter(Player player) { this.player = player; }
     }
@@ -87,6 +87,9 @@ public class ScoringEngine {
             if (legal) striker.balls++;
             if (legal && total == 0) striker.dotsFaced++;
             striker.runs += event.getRunsOffBat();
+            if (event.getRunsOffBat() == 1) striker.singles++;
+            if (event.getRunsOffBat() == 2) striker.twos++;
+            if (event.getRunsOffBat() == 3) striker.threes++;
             if (event.getRunsOffBat() == 4) striker.fours++;
             if (event.getRunsOffBat() == 6) striker.sixes++;
 
@@ -166,7 +169,8 @@ public class ScoringEngine {
         List<BattingLine> battingCard = batters.values().stream()
                 .map(b -> new BattingLine(b.player.getId(), b.player.getName(), b.runs, b.balls,
                         b.fours, b.sixes, b.balls == 0 ? 0 : round(b.runs * 100.0 / b.balls),
-                        b.howOut, !completed && innings.getCurrentStriker() != null && innings.getCurrentStriker().getId().equals(b.player.getId()), b.dotsFaced))
+                        b.howOut, !completed && innings.getCurrentStriker() != null && innings.getCurrentStriker().getId().equals(b.player.getId()), b.dotsFaced,
+                        b.singles, b.twos, b.threes))
                 .toList();
 
         List<BowlingLine> bowlingCard = bowlers.values().stream()

@@ -50,7 +50,8 @@ public final class ApiDtos {
                               @Size(max = 240) String commentary) {}
 
     public record BattingLine(Long playerId, String player, int runs, int balls, int fours, int sixes,
-                              double strikeRate, String howOut, boolean onStrike, int dotsFaced) {}
+                              double strikeRate, String howOut, boolean onStrike, int dotsFaced,
+                              int singles, int twos, int threes) {}
     public record BowlingLine(Long playerId, String player, String overs, int maidens, int runs,
                               int wickets, double economy, int legalBalls,
                               int dotBalls, int wides, int noBalls, int boundaryRuns,
