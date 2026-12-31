@@ -37,6 +37,7 @@ export default function Stats() {
   const [metric, setMetric] = useState(metrics.includes(initialMetric) ? initialMetric : "runs");
   const [team, setTeam] = useState(params.get("team") || "");
   const list = useRef(null);
+  const playerSearch = useRef(null);
   const [finalOnly, setFinalOnly] = useState(params.get("completed") === "1");
   const [competition, setCompetition] = useState(params.get("competition") || "");
   const cups = [...new Set(matches?.map((match) => match.cupName).filter(Boolean))];
@@ -176,8 +177,12 @@ export default function Stats() {
           setTeam(opponent);
           setOpponent(team);
         }}>Reverse pairing</button>}
-        <input className="directory-search" type="search" aria-label="Search players"
+        <input ref={playerSearch} className="directory-search" type="search" aria-label="Search players"
           placeholder="Player name or #ID" value={query} onChange={e => setQuery(e.target.value)} />
+        {query && <button onClick={() => {
+          setQuery("");
+          playerSearch.current?.focus();
+        }}>Clear player search</button>}
         {(query || overs || appearances || minimum || innings || venue || competition || finalOnly || team || opponent) && (
           <button onClick={() => {
             setTeam("");
