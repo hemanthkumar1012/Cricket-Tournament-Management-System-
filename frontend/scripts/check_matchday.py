@@ -20,7 +20,8 @@ def exercise(browser, width):
     )
     page = context.new_page()
     page.set_default_timeout(8000)
-    page.on("dialog", lambda dialog: dialog.accept())
+    accept_dialog = True
+    page.on("dialog", lambda dialog: dialog.accept() if accept_dialog else dialog.dismiss())
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
 
@@ -125,6 +126,11 @@ def exercise(browser, width):
     button("Results")
     page.get_by_label("Result type").select_option("tie")
     expect(page.locator(".fixture-card")).to_have_count(1)
+    page.get_by_placeholder("Ground / venue").fill("Draft ground")
+    accept_dialog = False
+    button("Plan return fixture")
+    expect(page.get_by_placeholder("Ground / venue")).to_have_value("Draft ground")
+    accept_dialog = True
     button("Plan return fixture")
     expect(page.locator("#fixture-start")).to_be_focused()
     expect(page.locator("#fixture-start")).to_have_value("")

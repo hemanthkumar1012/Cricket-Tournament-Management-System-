@@ -64,6 +64,8 @@ export default function Fixtures() {
   const shortSquads = selectedTeams.filter(team => team.players.length < 2);
   const clash = simultaneousFixture(matches || [], form);
   function prepareReturn(match) {
+    const edited = form.team1Id || form.team2Id || form.venue || form.scheduledAt || Number(form.oversPerInnings) !== 20;
+    if (edited && !window.confirm("Replace the details in the fixture form with the return fixture?")) return;
     setForm({
       team1Id: String(match.team2.id), team2Id: String(match.team1.id),
       venue: match.venue || "", scheduledAt: "", oversPerInnings: match.oversPerInnings,
