@@ -22,7 +22,10 @@ export function standings(teams, matches) {
     ]),
   );
   const results = matches.filter(m => !m.cupName && ["COMPLETED", "ABANDONED"].includes(m.status));
-  const start = match => Date.parse(match.scheduledAt) || 0;
+  const start = match => {
+    const time = Date.parse(match.scheduledAt);
+    return Number.isFinite(time) ? time : -Infinity;
+  };
   results.sort((a, b) => start(b) - start(a) || b.id - a.id);
   for (const match of results) {
     for (const side of [match.team1, match.team2]) {

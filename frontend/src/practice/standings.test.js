@@ -20,3 +20,12 @@ it("keeps the five latest league results and leaves the fixture list in place", 
   expect(standings(teams, matches)[0].form[0]).toMatchObject({ opponent: "B", opponentId: 2 });
   expect(matches[0].id).toBe(0);
 });
+
+it("keeps undated results behind dated fixtures even for an archived league", () => {
+  const teams = [{ id: 1, name: "A" }, { id: 2, name: "B" }];
+  const match = { team1: teams[0], team2: teams[1], status: "ABANDONED" };
+  const rows = standings(teams, [
+    { ...match, id: 2 }, { ...match, id: 1, scheduledAt: "1969-12-31T00:00:00Z" },
+  ]);
+  expect(rows[0].form.map(entry => entry.matchId)).toEqual([1, 2]);
+});
