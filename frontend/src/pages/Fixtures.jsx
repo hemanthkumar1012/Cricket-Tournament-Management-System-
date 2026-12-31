@@ -250,7 +250,7 @@ export default function Fixtures() {
         )}
         {side && opponent && side !== opponent && (
           <Link className="button button-soft" to={"/stats?" + new URLSearchParams({
-            team: side, opponent, ...(competition && { competition }),
+            team: side, opponent, ...(day && { date: day }), ...(competition && { competition }),
             ...(ground && { venue: ground }), ...(format && { overs: format }),
             ...(filter === "COMPLETED" && { completed: "1" }),
           })}>Player rankings for this pairing</Link>

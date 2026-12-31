@@ -208,9 +208,12 @@ def exercise(browser, width):
     button("Swap teams")
     expect(page.get_by_label("Fixtures by team")).to_have_value("5")
     button("Swap teams")
+    page.get_by_label("Match date").fill(later)
     check("pairing", ".directory-filters")
     tap(page.get_by_text("Player rankings for this pairing"))
     expect(page.get_by_label("Filter by opponent")).to_have_value("5")
+    expect(page.get_by_label("Rankings by match date")).to_have_value(later)
+    page.get_by_label("Rankings by match date").clear()
     button("Reverse pairing")
     expect(page.get_by_label("Filter by team")).to_have_value("5")
 

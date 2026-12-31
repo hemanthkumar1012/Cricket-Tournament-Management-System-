@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import useTournament from "../matchday/useTournament";
 import { formatOvers } from "../lib/scoreFormat";
 import { rankings, isBowlingMetric } from "../matchday/rankings";
-import { teamName } from "../matchday/fixtures";
+import { fixtureDay, teamName } from "../matchday/fixtures";
 import "./stats.css";
 
 const feeds = ["matches"];
@@ -55,6 +55,7 @@ export default function Stats() {
   const [appearances, setAppearances] = useState(["2", "3", "5", "10"].includes(params.get("played")) ? params.get("played") : "");
   const [minimum, setMinimum] = useState(["6", "12", "30", "60"].includes(params.get("min")) ? params.get("min") : "");
   const [innings, setInnings] = useState(["1", "2"].includes(params.get("innings")) ? params.get("innings") : "");
+  const [day, setDay] = useState(params.get("date") || "");
   const [venue, setVenue] = useState(params.get("venue") || "");
   const venues = [...new Set((matches || []).map(match => match.venue?.trim()).filter(Boolean))].sort();
   const [opponent, setOpponent] = useState(params.get("opponent") || "");
@@ -66,6 +67,7 @@ export default function Stats() {
     if (appearances) next.set("played", appearances);
     if (minimum) next.set("min", minimum);
     if (innings) next.set("innings", innings);
+    if (day) next.set("date", day);
     if (venue) next.set("venue", venue);
     if (team) next.set("team", team);
     if (opponent) next.set("opponent", opponent);
@@ -73,12 +75,12 @@ export default function Stats() {
     if (finalOnly) next.set("completed", "1");
     if (query) next.set("q", query);
     if (params.toString() !== next.toString()) setParams(next, { replace: true });
-  }, [metric, team, opponent, venue, innings, appearances, minimum, overs, competition, finalOnly, query, params, setParams]);
+  }, [metric, team, opponent, day, venue, innings, appearances, minimum, overs, competition, finalOnly, query, params, setParams]);
   const leaders = React.useMemo(() => {
     const fixtures = games.filter(game =>
-      (!venue || game.venue?.trim() === venue) && (!overs || String(game.oversPerInnings) === overs));
+      (!day || fixtureDay(game) === day) && (!venue || game.venue?.trim() === venue) && (!overs || String(game.oversPerInnings) === overs));
     return rankings(fixtures, metric, team, opponent, innings, Number(minimum), Number(appearances));
-  }, [games, metric, team, opponent, venue, innings, appearances, minimum, overs]);
+  }, [games, metric, team, opponent, day, venue, innings, appearances, minimum, overs]);
   const rows = leaders.filter(row => query.trim().startsWith("#")
     ? "#" + row.playerId === query.trim()
     : row.name.toLowerCase().includes(query.trim().toLowerCase()));
@@ -151,6 +153,8 @@ export default function Stats() {
           <option value="1">First innings</option>
           <option value="2">Second innings</option>
         </select>
+        <input type="date" aria-label="Rankings by match date" value={day}
+          onChange={event => setDay(event.target.value)} />
         {(venues.length > 0 || venue) && (
           <select aria-label="Rankings by ground" value={venue} onChange={event => setVenue(event.target.value)}>
             <option value="">All grounds</option>
@@ -183,7 +187,7 @@ export default function Stats() {
           setQuery("");
           playerSearch.current?.focus();
         }}>Clear player search</button>}
-        {(query || overs || appearances || minimum || innings || venue || competition || finalOnly || team || opponent) && (
+        {(query || day || overs || appearances || minimum || innings || venue || competition || finalOnly || team || opponent) && (
           <button onClick={() => {
             setTeam("");
             setOpponent("");
@@ -194,6 +198,7 @@ export default function Stats() {
             setMinimum("");
             setInnings("");
             setVenue("");
+            setDay("");
             setQuery("");
           }}>Clear filters</button>
         )}
