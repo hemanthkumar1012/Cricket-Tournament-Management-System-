@@ -250,6 +250,17 @@ GROUP BY i.match_id
 HAVING MAX(b.sequence_number) FILTER (WHERE i.innings_number = 1)
     >= MIN(b.sequence_number) FILTER (WHERE i.innings_number = 2);
 
+-- Check the selected bowler against the last delivery.
+WITH latest AS (
+    SELECT DISTINCT ON (innings_id) innings_id, bowler_id, ball_in_over, extra_type
+    FROM cricpulse.ball_events ORDER BY innings_id, sequence_number DESC
+)
+SELECT i.id FROM cricpulse.innings i JOIN latest b ON b.innings_id = i.id
+WHERE i.current_bowler_id IS NOT NULL AND NOT i.completed
+  AND CASE WHEN b.ball_in_over = 6 AND b.extra_type NOT IN ('WIDE', 'NO_BALL')
+           THEN i.current_bowler_id = b.bowler_id
+           ELSE i.current_bowler_id <> b.bowler_id END;
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
