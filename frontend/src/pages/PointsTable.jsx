@@ -281,6 +281,9 @@ export default function PointsTable() {
           </div>}
           <RecentForm {...selected} />
           {selected.noResult != null && <p>Tied {selected.tied} · No result {selected.noResult}</p>}
+          {selected.played > selected.noResult && <p>
+            Win percentage · {(selected.won * 100 / (selected.played - selected.noResult)).toFixed(1)}% excluding washouts
+          </p>}
           <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs
             {selected.faced > 0 && <b> · {(selected.scored * 6 / selected.faced).toFixed(3)} per over</b>}
           </p>
