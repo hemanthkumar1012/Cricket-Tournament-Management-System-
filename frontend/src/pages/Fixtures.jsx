@@ -63,6 +63,15 @@ export default function Fixtures() {
   const selectedTeams = teams.filter(team => [form.team1Id, form.team2Id].includes(String(team.id)));
   const shortSquads = selectedTeams.filter(team => team.players.length < 2);
   const clash = simultaneousFixture(matches || [], form);
+  function prepareReturn(match) {
+    setForm({
+      team1Id: String(match.team2.id), team2Id: String(match.team1.id),
+      venue: match.venue || "", scheduledAt: "", oversPerInnings: match.oversPerInnings,
+    });
+    setError("");
+    setNotice("");
+    document.getElementById("fixture-start")?.focus();
+  }
   const schedule = async (event) => {
     event.preventDefault();
     if (saving || clash) return;
@@ -129,7 +138,7 @@ export default function Fixtures() {
           <label>Team one<select disabled={saving} required value={form.team1Id} onChange={(e) => setForm({ ...form, team1Id: e.target.value, team2Id: form.team2Id === e.target.value ? "" : form.team2Id })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
           <label>Team two<select disabled={saving} required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option disabled={String(team.id) === form.team1Id} key={team.id} value={team.id}>{team.name}</option>)}</select></label>
           <label>Venue<input disabled={saving} value={form.venue} maxLength="180" onChange={(e) => setForm({ ...form, venue: e.target.value })} placeholder="Ground / venue" /></label>
-          <label>Scheduled at<input disabled={saving} type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
+          <label>Scheduled at<input id="fixture-start" disabled={saving} type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
           <label>Overs per innings<input disabled={saving} type="number" required inputMode="numeric" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
           <button className="button button-dark" disabled={saving || Boolean(clash) || teams.length < 2}>{saving ? "Scheduling…" : "Create fixture"} <span>＋</span></button>
         </form>
@@ -262,6 +271,11 @@ export default function Fixtures() {
                 {saved.includes(match.id) ? "Saved" : "Save match"}
               </button>
               <Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : match.status === "SCHEDULED" && match.tossWinner ? "Start innings" : "Open scorer →"}</Link>}</div>
+            {isAdmin && !match.cupName && ["COMPLETED", "ABANDONED"].includes(match.status) && (
+              <button className="button button-soft" disabled={saving} onClick={() => prepareReturn(match)}>
+                Plan return fixture
+              </button>
+            )}
             {isAdmin && <Reschedule match={match} matches={matches} onSaved={id => {
               setNotice(id);
               setError("");
