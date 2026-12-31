@@ -261,6 +261,20 @@ WHERE i.current_bowler_id IS NOT NULL AND NOT i.completed
            THEN i.current_bowler_id = b.bowler_id
            ELSE i.current_bowler_id <> b.bowler_id END;
 
+-- Check strike rotation between deliveries.
+WITH ends AS (
+    SELECT id, striker_id, non_striker_id, player_out_id,
+           LEAD(striker_id) OVER deliveries AS next_striker,
+           LEAD(non_striker_id) OVER deliveries AS next_partner,
+           (runs_off_bat + extra_runs - CASE WHEN extra_type IN ('WIDE', 'NO_BALL') THEN 1 ELSE 0 END
+            + CASE WHEN ball_in_over = 6 AND extra_type NOT IN ('WIDE', 'NO_BALL') THEN 1 ELSE 0 END) % 2 = 1 AS swap
+    FROM cricpulse.ball_events
+    WINDOW deliveries AS (PARTITION BY innings_id ORDER BY sequence_number)
+)
+SELECT id FROM ends WHERE
+    (striker_id IS DISTINCT FROM player_out_id AND striker_id <> CASE WHEN swap THEN next_partner ELSE next_striker END)
+ OR (non_striker_id IS DISTINCT FROM player_out_id AND non_striker_id <> CASE WHEN swap THEN next_striker ELSE next_partner END);
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
