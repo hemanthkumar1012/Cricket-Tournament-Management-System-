@@ -100,6 +100,9 @@ export default function MatchBoard({ groups, status }) {
                 : "No matches in this view yet."}
         </p>
       )}
+      {!status && query && !matches.length && (
+        <button className="button button-soft" onClick={() => update("q", "")}>Clear search</button>
+      )}
       {matches.length > limit && (
         <button className="show-matches" onClick={() => setLimit(limit + pageSize)}>
           Show more matches
