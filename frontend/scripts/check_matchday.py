@@ -460,6 +460,12 @@ def exercise(browser, width):
     page.get_by_label("Minimum innings").select_option("10")
     expect(page.locator(".player-stats p[role=status]")).to_contain_text("No players qualify")
     button("Clear filters")
+    button("Runs")
+    page.locator(".player-stats .place").first.wait_for()
+    button("Top three ranks")
+    ranks = page.locator(".player-stats .place").all_text_contents()
+    assert ranks and max(map(int, ranks)) <= 3
+    button("Top three ranks")
     button("Non-boundary runs")
     page.locator(".player-stats summary").first.press("Enter")
     check("running", ".player-stats")
