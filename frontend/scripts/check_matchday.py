@@ -149,6 +149,7 @@ def exercise(browser, width):
     card = page.locator(".fixture-card").filter(has_text="Match #5").first
     tap(card.get_by_text("Change time or ground"))
     draft = card.locator(".change-slot")
+    expect(draft.get_by_text("Save schedule")).to_be_disabled()
     local_start = draft.get_by_label("Match start").input_value()
     card_time = page.evaluate("""() => {
         const match = JSON.parse(localStorage.getItem("cricpulse.practice.v1")).matches.find(m => m.id === 5);
