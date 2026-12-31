@@ -99,7 +99,7 @@ public class StandingsService {
                     return new StandingsRow(team.getId(), team.getName(), t.played, t.won,
                             t.lost, t.tiedNoResult, t.points, nrr,
                             t.runsScored, t.ballsFaced, t.runsConceded, t.ballsBowled,
-                            t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form));
+                            t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form), team.getShortName());
                 })
                 .sorted(Comparator.comparingInt(StandingsRow::points).reversed()
                         .thenComparing(StandingsRow::netRunRate, Comparator.reverseOrder())

@@ -132,7 +132,7 @@ export default function PointsTable() {
   const selected = rows.find(row => String(row.teamId) === inspect);
   const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
     .filter(row => !playedOnly || row.played > 0)
-    .filter(row => row.team.toLowerCase().includes(query.trim().toLowerCase()));
+    .filter(row => [row.team, row.shortName].some(name => name?.toLowerCase().includes(query.trim().toLowerCase())));
   return (
     <div className="page-stack league-points">
       <div className="page-intro">
@@ -160,7 +160,7 @@ export default function PointsTable() {
           <span className="panel-step">{visible.length} of {rows.length} {rows.length === 1 ? "side" : "sides"}</span>
         </div>
         <input type="search" className="directory-search" aria-label="Find a team in the table"
-          placeholder="Find a team" value={query} onChange={e => filter("q", e.target.value)} />
+          placeholder="Team name or abbreviation" value={query} onChange={e => filter("q", e.target.value)} />
         <label className="played-filter">
           <input type="checkbox" checked={playedOnly} onChange={event => filter("played", event.target.checked ? "1" : "")} />
           Only teams with a result

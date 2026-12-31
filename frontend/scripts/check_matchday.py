@@ -337,6 +337,10 @@ def exercise(browser, width):
     expect(page.get_by_label("Filter by team")).to_have_value("1")
 
     open_page("standings")
+    page.get_by_label("Find a team in the table").fill("TT")
+    expect(page.locator(".mobile-points li")).to_have_count(1)
+    expect(page.locator(".standings-table tbody")).to_contain_text("Tirupati Titans")
+    page.get_by_label("Find a team in the table").clear()
     page.get_by_label("Only teams with a result").check()
     page.locator(".rate-check select").select_option(index=1)
     expect(page.locator(".rate-check")).to_contain_text("Conceded")

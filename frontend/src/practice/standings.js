@@ -5,6 +5,7 @@ export function standings(teams, matches) {
       {
         teamId: team.id,
         team: team.name,
+        shortName: team.shortName,
         form: [],
         played: 0,
         won: 0,
