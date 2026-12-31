@@ -11,7 +11,7 @@ function RecentForm({ team, form }) {
   if (!form?.length) return null;
   return (
     <nav aria-label={team + " recent results"} className="league-form">
-      <span>Latest first</span>
+      <span>Latest first · {form.reduce((total, game) => total + (game.outcome === "W" ? 2 : game.outcome === "L" ? 0 : 1), 0)} of {form.length * 2} points</span>
       {form.map(({ matchId, outcome, opponent, result }) => (
         <Link key={matchId} to={"/matches/" + matchId} data-result={outcome}
           aria-label={outcomes[outcome] + (opponent ? " against " + opponent : "") + ", match " + matchId}>
