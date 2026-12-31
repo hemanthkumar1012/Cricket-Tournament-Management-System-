@@ -53,7 +53,8 @@ public final class ApiDtos {
                               double strikeRate, String howOut, boolean onStrike, int dotsFaced) {}
     public record BowlingLine(Long playerId, String player, String overs, int maidens, int runs,
                               int wickets, double economy, int legalBalls,
-                              int dotBalls, int wides, int noBalls, int boundaryRuns) {}
+                              int dotBalls, int wides, int noBalls, int boundaryRuns,
+                              int wideRuns, int noBallExtras) {}
     public record FallOfWicket(int wicket, int score, String overs, String batter, int overNumber, long sequence) {}
     public record InningsView(Long id, int number, TeamView battingTeam, TeamView bowlingTeam,
                               int runs, int wickets, String overs, int legalBalls, int extras,

@@ -146,6 +146,8 @@ export function deliver(match, ball) {
       maidens: 0,
       dotBalls: 0,
       boundaryRuns: 0,
+      wideRuns: 0,
+      noBallExtras: 0,
       wides: 0,
       noBalls: 0,
       runs: 0,
@@ -196,6 +198,8 @@ export function deliver(match, ball) {
   line.legalBalls += Number(legal);
   if (line.dotBalls != null) {
     line.dotBalls += Number(legal && total === 0);
+    if (line.wideRuns != null && extraType === "WIDE") line.wideRuns += extraRuns;
+    if (line.noBallExtras != null && extraType === "NO_BALL") line.noBallExtras += extraRuns;
     line.wides += Number(extraType === "WIDE");
     line.noBalls += Number(extraType === "NO_BALL");
   }

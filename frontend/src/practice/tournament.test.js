@@ -292,6 +292,7 @@ it("removes the bowler’s extra delivery when a wide is undone", async () => {
   const before = figures(await api.match(4));
   const ball = { strikerId, nonStrikerId, bowlerId, runsOffBat: 0, wicket: false };
   const saved = await api.recordBall(4, { ...ball, extraType: "WIDE", extraRuns: 3 });
+  expect(figures(saved).wideRuns).toBe(before.wideRuns + 3);
   expect(figures(saved).wides).toBe(before.wides + 1);
   expect(figures(await api.undoLastBall(4))).toEqual(before);
   const dot = await api.recordBall(4, { ...ball, extraType: "NONE", extraRuns: 0 });

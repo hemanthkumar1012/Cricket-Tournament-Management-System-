@@ -28,6 +28,8 @@ class ScoringEngineTest {
         assertEquals(1, figures.dotBalls());
         assertEquals(1, figures.wides());
         assertEquals(1, figures.noBalls());
+        assertEquals(3, figures.wideRuns());
+        assertEquals(1, figures.noBallExtras());
         assertEquals(8, figures.runs());
         assertEquals(4, figures.boundaryRuns());
         assertEquals(2, figures.legalBalls());

@@ -38,7 +38,7 @@ public class ScoringEngine {
 
     private static final class Bowler {
         final Player player;
-        int legalBalls, maidens, conceded, wickets, dotBalls, wides, noBalls, boundaryRuns;
+        int legalBalls, maidens, conceded, wickets, dotBalls, wides, noBalls, boundaryRuns, wideRuns, noBallExtras;
         final Map<Integer, int[]> overs = new HashMap<>();
         Bowler(Player player) { this.player = player; }
     }
@@ -94,8 +94,14 @@ public class ScoringEngine {
             if (event.getRunsOffBat() == 4 || event.getRunsOffBat() == 6)
                 bowler.boundaryRuns += event.getRunsOffBat();
             if (legal && total == 0) bowler.dotBalls++;
-            if (event.getExtraType() == ExtraType.WIDE) bowler.wides++;
-            if (event.getExtraType() == ExtraType.NO_BALL) bowler.noBalls++;
+            if (event.getExtraType() == ExtraType.WIDE) {
+                bowler.wides++;
+                bowler.wideRuns += event.getExtraRuns();
+            }
+            if (event.getExtraType() == ExtraType.NO_BALL) {
+                bowler.noBalls++;
+                bowler.noBallExtras += event.getExtraRuns();
+            }
             boolean chargedToBowler = event.getExtraType() == ExtraType.NONE
                     || event.getExtraType() == ExtraType.WIDE
                     || event.getExtraType() == ExtraType.NO_BALL;
@@ -167,7 +173,7 @@ public class ScoringEngine {
                 .map(b -> new BowlingLine(b.player.getId(), b.player.getName(), overs(b.legalBalls),
                         b.maidens, b.conceded, b.wickets,
                         b.legalBalls == 0 ? 0 : round(b.conceded * 6.0 / b.legalBalls), b.legalBalls,
-                        b.dotBalls, b.wides, b.noBalls, b.boundaryRuns))
+                        b.dotBalls, b.wides, b.noBalls, b.boundaryRuns, b.wideRuns, b.noBallExtras))
                 .toList();
 
         return new Score(runs, wickets, extras, legalBalls, completed, crr, rrr, runsNeeded, ballsLeft,

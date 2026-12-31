@@ -372,6 +372,7 @@ function MatchView({ id, isAdmin }) {
               <strong>{bowler.player}</strong>
               {bowler.dotBalls != null && <small className="bowling-detail">
                 Dots {bowler.dotBalls} · Wides {bowler.wides} · No-balls {bowler.noBalls}
+              {bowler.wideRuns != null && <> · Extras conceded {bowler.wideRuns + bowler.noBallExtras}</>}
                 {bowler.boundaryRuns != null && <> · Boundary runs {bowler.boundaryRuns}</>}
               </small>}
             </td><td>{bowler.overs}</td><td>{bowler.maidens}</td><td>{bowler.runs}</td><td>{bowler.wickets}</td><td>{bowler.legalBalls === 0 ? "—" : formatRate(bowler.economy)}</td></tr>)}

@@ -359,6 +359,7 @@ function ScoringSession({ id, isAdmin }) {
           {figures && <span>Maidens {figures.maidens} · Economy {figures.legalBalls ? Number(figures.economy).toFixed(2) : "—"}</span>}
           {figures?.dotBalls != null && <span>
             Dots {figures.dotBalls} · Wides {figures.wides} · No-balls {figures.noBalls}
+              {figures.wideRuns != null && <> · Extras conceded {figures.wideRuns + figures.noBallExtras}</>}
           </span>}
           {current.previousBowler && !current.bowlerId && <span>
             Previous over · {current.bowlingTeam.players.find(player => player.id === current.previousBowler)?.name}
