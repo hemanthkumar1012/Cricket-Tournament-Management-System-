@@ -280,13 +280,16 @@ export function practiceApi(storage, personal = false) {
           body.oversPerInnings > 50
         )
           throw new Error("Choose between 1 and 50 overs.");
-        if (simultaneousFixture(matches, { ...body, venue: body.venue || "" }))
+        const venue = body.venue?.trim() || "";
+        if (body.scheduledAt && !Number.isFinite(Date.parse(body.scheduledAt)))
+          throw new Error("Enter a valid start time.");
+        if (simultaneousFixture(matches, { ...body, venue }))
           throw new Error("A team or the ground is already booked for this start time.");
         const match = fixture(
           matches.length + 1,
           structuredClone(find(teams, body.team1Id)),
           structuredClone(find(teams, body.team2Id)),
-          body.venue,
+          venue,
           body.oversPerInnings,
           body.scheduledAt,
         );

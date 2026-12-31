@@ -327,3 +327,10 @@ it("keeps the fixture ID when moving play and prevents changes after the toss", 
   await api.saveToss(5, { winnerTeamId: game.team1.id, decision: "BAT" });
   await expect(api.reschedule(5, time)).rejects.toThrow("toss");
 });
+
+it("checks the optional start time and trims practice ground names", async () => {
+  const api = practiceApi();
+  const booking = { team1Id: 1, team2Id: 2, venue: "  City Park ", oversPerInnings: 5 };
+  await expect(api.createMatch({ ...booking, scheduledAt: "invalid" })).rejects.toThrow("valid start");
+  expect((await api.createMatch(booking)).venue).toBe("City Park");
+});
