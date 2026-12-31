@@ -227,6 +227,11 @@ JOIN cricpulse.innings i ON i.id = b.innings_id
 WHERE i.runs >= i.target AND b.is_wicket
   AND b.sequence_number = (SELECT MAX(sequence_number) FROM cricpulse.ball_events WHERE innings_id = i.id);
 
+-- Check the innings pointer before validating ck_fixture_innings.
+SELECT id FROM cricpulse.matches
+WHERE (status IN ('SCHEDULED', 'ABANDONED') AND current_innings <> 0)
+   OR (status = 'LIVE' AND current_innings NOT IN (1, 2));
+
 -- Check that a live fixture has an open current innings.
 SELECT m.id FROM cricpulse.matches m
 LEFT JOIN cricpulse.innings i ON i.match_id = m.id AND i.innings_number = m.current_innings
