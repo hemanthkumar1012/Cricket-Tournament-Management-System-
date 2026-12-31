@@ -378,3 +378,12 @@
 }
 
 .fixture-search-link { display: inline-flex; align-items: center; min-height: 44px; color: #11573e; font-weight: 750; }
+
+.board-count { display: inline-block; margin-right: 12px; color: #39584c; font-size: 14px; }
+.board-filters button { flex-wrap: wrap; }
+.board-filters button span { font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) {
+  .board-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board-filters button, .board-filters button:nth-last-child(-n+2) { grid-column: span 1; }
+  .board-filters button:last-child { grid-column: 1 / -1; }
+}

@@ -29,7 +29,10 @@ export default function MatchBoard({ groups, status }) {
     Results: groups.results,
     Saved: all.filter((m) => saved.includes(m.id)),
   };
-  const matches = lists[filter].filter((m) => matchesSearch(m, query));
+  const matching = all.filter(match => matchesSearch(match, query));
+  const ids = new Set(matching.map(match => match.id));
+  const count = name => lists[name].filter(match => ids.has(match.id)).length;
+  const matches = lists[filter].filter(match => ids.has(match.id));
   const fixtureParams = new URLSearchParams();
   if (query) fixtureParams.set("q", query);
   if (filter === "Saved") fixtureParams.set("saved", "1");
@@ -62,9 +65,13 @@ export default function MatchBoard({ groups, status }) {
             }}
           >
             {name === "Saved" && <Bookmark size={14} />} {name}
+            {!status && <span aria-hidden="true">{count(name)}</span>}
           </button>
         ))}
       </div>
+      {!status && <span className="board-count" role="status">
+        Showing {Math.min(limit, matches.length)} of {matches.length} {matches.length === 1 ? "match" : "matches"}
+      </span>}
       <Link className="fixture-search-link" to={"/fixtures?" + fixtureParams}>Open these fixtures</Link>
       {temporary && (
         <p role="status">Storage unavailable. Bookmarks will last until you leave this page.</p>
