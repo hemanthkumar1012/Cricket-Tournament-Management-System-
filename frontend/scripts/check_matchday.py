@@ -161,6 +161,7 @@ def exercise(browser, width):
     draft.get_by_label("Match start").fill(scheduled)
     expect(draft.get_by_text("This slot clashes", exact=False)).to_be_visible()
     expect(draft.get_by_text("Save schedule")).to_be_disabled()
+    expect(draft.get_by_role("link")).to_have_attribute("target", "_blank")
     check("reschedule", ".change-slot")
     later = (date.today() + timedelta(days=31)).isoformat()
     draft.get_by_label("Match start").fill(later + "T09:00")

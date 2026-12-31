@@ -127,3 +127,5 @@
 #team-form { scroll-margin-block: 100px; }
 
 .form-comparison { padding: 12px; border-radius: 12px; background: #eff7f4; margin-top: 12px; }
+
+.change-slot a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
