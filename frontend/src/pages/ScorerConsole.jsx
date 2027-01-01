@@ -107,6 +107,30 @@ function ScoringSession({ id, isAdmin }) {
     };
   }, [id, match, saving]);
 
+  useEffect(() => {
+    if (source.practice || !match || saving || stale) return;
+    let active = true;
+    async function checkRevision() {
+      if (document.hidden) return;
+      try {
+        const latest = await api.revision(id);
+        if (!active || (latest.nextSequence === match.nextSequence && latest.advancedTo === match.advancedTo)) return;
+        setStale(true);
+        setWicketOpen(false);
+        setEditingToss(false);
+        setNotice("");
+        setError("The score has changed. Refresh before continuing.");
+      } catch {
+        // Writes still check the expected revision if the server cannot answer this read.
+      }
+    }
+    document.addEventListener("visibilitychange", checkRevision);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", checkRevision);
+    };
+  }, [id, match, saving, stale]);
+
   const secondInnings = match?.status === "INNINGS_BREAK";
   const current = useMemo(() => match?.innings?.find((item) => item.number === match.currentInnings) || null, [match]);
   const battingTeam = useMemo(() => {

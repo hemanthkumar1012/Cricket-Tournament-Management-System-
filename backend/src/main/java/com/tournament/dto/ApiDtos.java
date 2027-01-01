@@ -74,6 +74,7 @@ public final class ApiDtos {
                            int extraRuns, boolean wicket, DismissalType dismissalType,
                            String playerOut, String commentary, Instant createdAt, String label,
                            Long strikerId, Long nonStrikerId, Long bowlerId) {}
+    public record ScoreRevision(long nextSequence, Long advancedTo) {}
     public record MatchView(Long id, TeamView team1, TeamView team2, String venue,
                             LocalDateTime scheduledAt, int oversPerInnings, TeamView tossWinner,
                             TossDecision tossDecision, MatchStatus status, Integer currentInnings,

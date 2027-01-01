@@ -382,6 +382,12 @@ public class MatchService {
     }
 
     @Transactional(readOnly = true)
+    public ScoreRevision revision(Long id) {
+        Match match = requireMatch(id);
+        return new ScoreRevision(match.getNextSequence(), match.getAdvancedTo());
+    }
+
+    @Transactional(readOnly = true)
     public CommentaryView commentary(Long matchId, Integer number, Integer over) {
         return commentary(matchId, number, over, null);
     }

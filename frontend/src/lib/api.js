@@ -70,6 +70,7 @@ const online = {
   addSquad: (id, players) => request("/api/teams/" + id + "/players/batch", json("POST", { players })),
   addPlayer: (teamId, body) => request("/api/teams/" + teamId + "/players", json("POST", body)),
   matches: () => request("/api/matches"),
+  revision: (id) => request("/api/matches/" + id + "/revision", { cache: "no-store" }),
   match: (id) => request("/api/matches/" + id),
   createCup: (body) => request("/api/cups", json("POST", body)),
   advanceCup: (body) => request("/api/cups/advance", json("POST", body)),

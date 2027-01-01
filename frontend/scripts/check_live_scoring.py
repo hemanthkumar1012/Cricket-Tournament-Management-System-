@@ -38,7 +38,11 @@ def exercise(browser, client, login, teams, width):
             button.click()
 
     client.post("/api" + path + "/toss?expected=" + str(revised["nextSequence"]), data={"winnerTeamId": teams[0], "decision": "BAT"})
-    press("Save toss →")
+    if width in (320, 1366):
+        scorer.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(scorer.get_by_role("button", name="Save toss →")).to_be_disabled()
+    else:
+        press("Save toss →")
     expect(scorer.get_by_role("alert")).to_contain_text("changed")
     if folder := os.getenv("SCREENSHOTS"):
         scorer.locator(".notice-error").screenshot(path=Path(folder) / f"conflict{width}.png")
