@@ -41,3 +41,9 @@ it("rejects a run-out once the winning runs have been completed", async () => {
   })).rejects.toThrow("winning run");
   expect((await api.match(4)).innings[1].wickets).toBe(0);
 });
+
+it("records the no-ball penalty and completed extras when the bat misses", () => {
+  expect(dismissalScore("RUN_OUT", "NO_BALL_EXTRAS", 2)).toEqual({
+    extraType: "NO_BALL", runsOffBat: 0, extraRuns: 3,
+  });
+});

@@ -1,11 +1,11 @@
 import React from "react";
 
 export function dismissalScore(type, delivery, runs) {
-  const extraType =
+  const extraType = delivery === "NO_BALL_EXTRAS" && type === "RUN_OUT" ? "NO_BALL" :
     type === "RUN_OUT" || (["STUMPED", "HIT_WICKET"].includes(type) && delivery === "WIDE") ? delivery : "NONE";
   const completed = type === "RUN_OUT" ? Number(runs) : 0;
   const penalty = Number(extraType === "WIDE" || extraType === "NO_BALL");
-  const runsOffBat = ["NONE", "NO_BALL"].includes(extraType) ? completed : 0;
+  const runsOffBat = extraType === "NONE" || delivery === "NO_BALL" ? completed : 0;
   return { extraType, runsOffBat, extraRuns: completed - runsOffBat + penalty };
 }
 
@@ -22,7 +22,8 @@ export default function DismissalRuns({ type, delivery, runs, onDelivery, onRuns
           <option value="WIDE">Wide</option>
           {runOut && (
             <>
-              <option value="NO_BALL">No-ball</option>
+              <option value="NO_BALL">No-ball with bat runs</option>
+              <option value="NO_BALL_EXTRAS">No-ball without bat runs</option>
               <option value="BYE">Bye</option>
               <option value="LEG_BYE">Leg bye</option>
             </>
