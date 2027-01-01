@@ -280,13 +280,16 @@ export function practiceApi(storage, personal = false) {
           body.oversPerInnings > 50
         )
           throw new Error("Choose between 1 and 50 overs.");
-        if (simultaneousFixture(matches, { ...body, venue: body.venue || "" }))
+        const venue = body.venue?.trim() || "";
+        if (body.scheduledAt && !Number.isFinite(Date.parse(body.scheduledAt)))
+          throw new Error("Enter a valid start time.");
+        if (simultaneousFixture(matches, { ...body, venue }))
           throw new Error("A team or the ground is already booked for this start time.");
         const match = fixture(
           matches.length + 1,
           structuredClone(find(teams, body.team1Id)),
           structuredClone(find(teams, body.team2Id)),
-          body.venue,
+          venue,
           body.oversPerInnings,
           body.scheduledAt,
         );
@@ -301,11 +304,15 @@ export function practiceApi(storage, personal = false) {
         const venue = body.venue.trim();
         if (!venue || !Number.isFinite(Date.parse(body.scheduledAt)))
           throw new Error("Enter the ground and start time.");
-        if (venue === match.venue && Date.parse(body.scheduledAt) === Date.parse(match.scheduledAt))
-          throw new Error("Change the ground or the start time.");
+        const overs = body.oversPerInnings ?? match.oversPerInnings;
+        if (!Number.isInteger(overs) || overs < 1 || overs > 50)
+          throw new Error("Choose between 1 and 50 overs.");
+        if (overs === match.oversPerInnings && venue === match.venue && Date.parse(body.scheduledAt) === Date.parse(match.scheduledAt))
+          throw new Error("Change the ground, start time or number of overs.");
         const booking = { ...body, team1Id: match.team1.id, team2Id: match.team2.id };
         if (simultaneousFixture(matches.filter(other => other.id !== match.id), booking))
           throw new Error("A team or the ground is already booked for this start time.");
+        match.oversPerInnings = overs;
         match.venue = venue;
         match.scheduledAt = body.scheduledAt;
       });

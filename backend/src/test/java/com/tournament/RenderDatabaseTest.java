@@ -29,6 +29,15 @@ class RenderDatabaseTest {
     }
 
     @Test
+    void requiresAnExternalHostOnRender() {
+        var env = new MockEnvironment().withProperty("RENDER_SERVICE_ID", "test");
+        for (String host : java.util.List.of("", ":3306", "localhost.", "127.0.0.2", "0.0.0.0")) {
+            env.setProperty("spring.datasource.url", "jdbc:mysql://" + host + "/cricpulse");
+            assertThrows(IllegalStateException.class, () -> TournamentApplication.checkDatabase(env));
+        }
+    }
+
+    @Test
     void leavesTimeToBorrowAConnectionAfterValidation() {
         var env = new MockEnvironment().withProperty("RENDER_SERVICE_ID", "test")
                 .withProperty("spring.datasource.url", "jdbc:mysql://db.example.org/cricpulse")

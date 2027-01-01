@@ -18,13 +18,17 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
 
     @Query("""
         select count(m) from Match m
-        where m.scheduledAt = :start and m.status <> com.tournament.entity.MatchStatus.ABANDONED
+        where m.scheduledAt = :start and (:excluded is null or m.id <> :excluded)
+          and m.status <> com.tournament.entity.MatchStatus.ABANDONED
           and (m.team1.id in :sides or m.team2.id in :sides or lower(trim(m.venue)) = lower(:venue))
         """)
     long countClashes(@Param("start") java.time.LocalDateTime start,
-                      @Param("sides") java.util.List<Long> sides, @Param("venue") String venue);
+                      @Param("sides") java.util.List<Long> sides, @Param("venue") String venue,
+                      @Param("excluded") Long excluded);
 
-    java.util.List<Match> findByScheduledAt(java.time.LocalDateTime scheduledAt);
+    default long countClashes(java.time.LocalDateTime start, java.util.List<Long> sides, String venue) {
+        return countClashes(start, sides, venue, null);
+    }
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from Match m where m.id = :id")

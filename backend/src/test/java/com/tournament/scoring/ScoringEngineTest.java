@@ -28,6 +28,8 @@ class ScoringEngineTest {
         assertEquals(1, figures.dotBalls());
         assertEquals(1, figures.wides());
         assertEquals(1, figures.noBalls());
+        assertEquals(3, figures.wideRuns());
+        assertEquals(1, figures.noBallExtras());
         assertEquals(8, figures.runs());
         assertEquals(4, figures.boundaryRuns());
         assertEquals(2, figures.legalBalls());
@@ -92,6 +94,18 @@ class ScoringEngineTest {
         assertEquals("0.2", score.bowlingCard().get(0).overs());
         assertEquals(2, score.bowlingCard().get(0).legalBalls());
         assertEquals(0, score.bowlingCard().get(0).runs());
+    }
+
+    @Test
+    void countsOnlyRunsOffTheBatInTheScoringBreakdown() {
+        var first = innings(1, null);
+        var card = engine.calculate(first, List.of(
+                ball(first, 1, 1, ExtraType.NO_BALL, 1, false),
+                ball(first, 2, 2, ExtraType.NONE, 0, false),
+                ball(first, 3, 0, ExtraType.BYE, 3, false)), 5, 10).battingCard().getFirst();
+        assertEquals(1, card.singles());
+        assertEquals(1, card.twos());
+        assertEquals(0, card.threes());
     }
 
     @Test

@@ -66,6 +66,9 @@ function batter(innings, id) {
       player: requirePlayer(innings.battingTeam, id).name,
       runs: 0,
       balls: 0,
+      singles: 0,
+      twos: 0,
+      threes: 0,
       fours: 0,
       sixes: 0,
       dotsFaced: 0,
@@ -146,6 +149,8 @@ export function deliver(match, ball) {
       maidens: 0,
       dotBalls: 0,
       boundaryRuns: 0,
+      wideRuns: 0,
+      noBallExtras: 0,
       wides: 0,
       noBalls: 0,
       runs: 0,
@@ -190,12 +195,19 @@ export function deliver(match, ball) {
   striker.runs += runsOffBat;
   striker.balls += Number(legal);
   if (legal && !total && striker.dotsFaced != null) striker.dotsFaced++;
+  if (striker.singles != null) {
+    striker.singles += Number(runsOffBat === 1);
+    striker.twos += Number(runsOffBat === 2);
+    striker.threes += Number(runsOffBat === 3);
+  }
   striker.fours += Number(runsOffBat === 4);
   striker.sixes += Number(runsOffBat === 6);
   striker.strikeRate = striker.balls ? (striker.runs * 100) / striker.balls : 0;
   line.legalBalls += Number(legal);
   if (line.dotBalls != null) {
     line.dotBalls += Number(legal && total === 0);
+    if (line.wideRuns != null && extraType === "WIDE") line.wideRuns += extraRuns;
+    if (line.noBallExtras != null && extraType === "NO_BALL") line.noBallExtras += extraRuns;
     line.wides += Number(extraType === "WIDE");
     line.noBalls += Number(extraType === "NO_BALL");
   }

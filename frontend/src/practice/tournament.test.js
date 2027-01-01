@@ -292,6 +292,7 @@ it("removes the bowler’s extra delivery when a wide is undone", async () => {
   const before = figures(await api.match(4));
   const ball = { strikerId, nonStrikerId, bowlerId, runsOffBat: 0, wicket: false };
   const saved = await api.recordBall(4, { ...ball, extraType: "WIDE", extraRuns: 3 });
+  expect(figures(saved).wideRuns).toBe(before.wideRuns + 3);
   expect(figures(saved).wides).toBe(before.wides + 1);
   expect(figures(await api.undoLastBall(4))).toEqual(before);
   const dot = await api.recordBall(4, { ...ball, extraType: "NONE", extraRuns: 0 });
@@ -326,4 +327,11 @@ it("keeps the fixture ID when moving play and prevents changes after the toss", 
   await expect(api.reschedule(5, time, game.nextSequence)).rejects.toThrow("changed");
   await api.saveToss(5, { winnerTeamId: game.team1.id, decision: "BAT" });
   await expect(api.reschedule(5, time)).rejects.toThrow("toss");
+});
+
+it("checks the optional start time and trims practice ground names", async () => {
+  const api = practiceApi();
+  const booking = { team1Id: 1, team2Id: 2, venue: "  City Park ", oversPerInnings: 5 };
+  await expect(api.createMatch({ ...booking, scheduledAt: "invalid" })).rejects.toThrow("valid start");
+  expect((await api.createMatch(booking)).venue).toBe("City Park");
 });

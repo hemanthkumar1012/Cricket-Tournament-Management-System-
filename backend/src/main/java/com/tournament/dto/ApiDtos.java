@@ -23,7 +23,12 @@ public final class ApiDtos {
     public record MatchRequest(@NotNull Long team1Id, @NotNull Long team2Id,
                                @Size(max = 180) String venue, LocalDateTime scheduledAt,
                                @NotNull @Min(1) @Max(50) Integer oversPerInnings) {}
-    public record ScheduleRequest(@NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime scheduledAt) {}
+    public record ScheduleRequest(@NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime scheduledAt,
+                                  @Min(1) @Max(50) Integer oversPerInnings) {
+        public ScheduleRequest(String venue, LocalDateTime scheduledAt) {
+            this(venue, scheduledAt, null);
+        }
+    }
     public record CupRequest(@NotBlank @Size(max = 80) String name,
                              @NotNull @Size(min = 4, max = 16) List<@NotNull Long> teamIds,
                              @NotBlank @Size(max = 180) String venue, @NotNull LocalDateTime start,
@@ -45,10 +50,12 @@ public final class ApiDtos {
                               @Size(max = 240) String commentary) {}
 
     public record BattingLine(Long playerId, String player, int runs, int balls, int fours, int sixes,
-                              double strikeRate, String howOut, boolean onStrike, int dotsFaced) {}
+                              double strikeRate, String howOut, boolean onStrike, int dotsFaced,
+                              int singles, int twos, int threes) {}
     public record BowlingLine(Long playerId, String player, String overs, int maidens, int runs,
                               int wickets, double economy, int legalBalls,
-                              int dotBalls, int wides, int noBalls, int boundaryRuns) {}
+                              int dotBalls, int wides, int noBalls, int boundaryRuns,
+                              int wideRuns, int noBallExtras) {}
     public record FallOfWicket(int wicket, int score, String overs, String batter, int overNumber, long sequence) {}
     public record InningsView(Long id, int number, TeamView battingTeam, TeamView bowlingTeam,
                               int runs, int wickets, String overs, int legalBalls, int extras,
@@ -73,10 +80,10 @@ public final class ApiDtos {
                             String result, TeamView winner, List<InningsView> innings, String cupName, Integer cupSlot,
                             Integer cupAttempt, Long advancedTo, long nextSequence) {}
     public record CommentaryView(List<BallView> events, boolean hasMore) {}
-    public record LeagueResult(Long matchId, String outcome) {}
+    public record LeagueResult(Long matchId, String outcome, Long opponentId, String opponent, String result) {}
 
     public record StandingsRow(Long teamId, String team, int played, int won, int lost,
                                int tiedNoResult, int points, double netRunRate,
                                long scored, long faced, long conceded, long bowled, int tied, int noResult,
-                               List<LeagueResult> form) {}
+                               List<LeagueResult> form, String shortName, long unusedBalls) {}
 }

@@ -59,6 +59,9 @@ class SecurityIntegrationTest {
         var moved = matches.reschedule(game.id(), slot, game.nextSequence());
         assertEquals(game.id(), moved.id());
         assertEquals(slot.scheduledAt(), moved.scheduledAt());
+        assertEquals(10, moved.oversPerInnings());
+        var shorter = new ScheduleRequest(slot.venue(), slot.scheduledAt(), 6);
+        assertEquals(6, matches.reschedule(game.id(), shorter, moved.nextSequence()).oversPerInnings());
         assertThrows(IllegalStateException.class, () -> matches.reschedule(game.id(), slot, game.nextSequence()));
         var toss = matches.saveToss(game.id(), new TossRequest(a, TossDecision.BAT));
         assertThrows(IllegalStateException.class, () -> matches.reschedule(game.id(), slot, toss.nextSequence()));

@@ -45,12 +45,14 @@ export default function Fixtures() {
   const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
   const status = params.get("status");
   const filter = ["LIVE", "SCHEDULED", "COMPLETED"].includes(status) ? status : "ALL";
+  const toss = filter === "SCHEDULED" ? params.get("toss") : null;
   function changeFilter(key, value) {
     const next = new URLSearchParams(params);
     if (key === "team" && (!value || value === opponent)) next.delete("opponent");
     if (key === "status") {
       next.delete("pending");
       next.delete("result");
+      next.delete("toss");
     }
     if (value) next.set(key, value);
     else next.delete(key);
@@ -63,6 +65,17 @@ export default function Fixtures() {
   const selectedTeams = teams.filter(team => [form.team1Id, form.team2Id].includes(String(team.id)));
   const shortSquads = selectedTeams.filter(team => team.players.length < 2);
   const clash = simultaneousFixture(matches || [], form);
+  function prepareReturn(match) {
+    const edited = form.team1Id || form.team2Id || form.venue || form.scheduledAt || Number(form.oversPerInnings) !== 20;
+    if (edited && !window.confirm("Replace the details in the fixture form with the return fixture?")) return;
+    setForm({
+      team1Id: String(match.team2.id), team2Id: String(match.team1.id),
+      venue: match.venue || "", scheduledAt: "", oversPerInnings: match.oversPerInnings,
+    });
+    setError("");
+    setNotice("");
+    document.getElementById("fixture-start")?.focus();
+  }
   const schedule = async (event) => {
     event.preventDefault();
     if (saving || clash) return;
@@ -91,6 +104,7 @@ export default function Fixtures() {
         match.status === "COMPLETED" && (result === "tie" ? !match.winner : Boolean(match.winner))))
     .filter(match => !savedOnly || saved.includes(match.id))
     .filter(match => !pending || (match.status === "SCHEDULED" && (!match.venue?.trim() || !match.scheduledAt)))
+    .filter(match => !toss || Boolean(match.tossWinner) === (toss === "done"))
     .filter(match => !format || String(match.oversPerInnings) === format)
     .filter(match => !ground || match.venue?.trim() === ground)
     .filter(match => matchesSearch(match, search)).filter((match) => filter === "ALL" || (filter === "LIVE" ? ["LIVE", "INNINGS_BREAK"].includes(match.status) : filter === "COMPLETED" ? results.includes(match) : match.status === filter));
@@ -126,12 +140,17 @@ export default function Fixtures() {
           {teams.length < 2 && !refreshing && !failed.includes("teams") && <p>
             Add at least two teams to schedule a match. <Link className="button button-soft" to="/teams">Manage teams</Link>
           </p>}
-          <label>Team one<select disabled={saving} required value={form.team1Id} onChange={(e) => setForm({ ...form, team1Id: e.target.value, team2Id: form.team2Id === e.target.value ? "" : form.team2Id })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
-          <label>Team two<select disabled={saving} required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option disabled={String(team.id) === form.team1Id} key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          <label>Team one<select aria-label="Team one" disabled={saving} required value={form.team1Id} onChange={(e) => setForm({ ...form, team1Id: e.target.value, team2Id: form.team2Id === e.target.value ? "" : form.team2Id })}><option value="">Select team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+          <label>Team two<select aria-label="Team two" disabled={saving} required value={form.team2Id} onChange={(e) => setForm({ ...form, team2Id: e.target.value })}><option value="">Select team</option>{teams.map((team) => <option disabled={String(team.id) === form.team1Id} key={team.id} value={team.id}>{team.name}</option>)}</select></label>
           <label>Venue<input disabled={saving} value={form.venue} maxLength="180" onChange={(e) => setForm({ ...form, venue: e.target.value })} placeholder="Ground / venue" /></label>
-          <label>Scheduled at<input disabled={saving} type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
+          <label>Scheduled at<input id="fixture-start" disabled={saving} type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} /></label>
           <label>Overs per innings<input disabled={saving} type="number" required inputMode="numeric" min="1" max="50" value={form.oversPerInnings} onChange={(e) => setForm({ ...form, oversPerInnings: e.target.value })} /></label>
           <button className="button button-dark" disabled={saving || Boolean(clash) || teams.length < 2}>{saving ? "Scheduling…" : "Create fixture"} <span>＋</span></button>
+          <div className="quota-options" role="group" aria-label="Common match lengths">
+            {[5, 10, 20].map(overs => <button type="button" className="button button-soft" key={overs}
+              disabled={saving} aria-pressed={Number(form.oversPerInnings) === overs}
+              onClick={() => setForm({ ...form, oversPerInnings: overs })}>{overs} overs</button>)}
+          </div>
         </form>
       </section>}
 
@@ -168,6 +187,12 @@ export default function Fixtures() {
             <option value="league">League only</option>
             {cups.map(name => <option key={name} value={"cup:" + name}>{name}</option>)}
           </select>}
+          {filter === "SCHEDULED" && <select className="directory-search" aria-label="Toss status"
+            value={toss || ""} onChange={event => changeFilter("toss", event.target.value)}>
+            <option value="">All tosses</option>
+            <option value="waiting">Awaiting the toss</option>
+            <option value="done">Ready to start</option>
+          </select>}
           {(format || formats.length > 1) && (
             <select className="directory-search" aria-label="Fixtures by overs" value={format}
               onChange={event => changeFilter("overs", event.target.value)}>
@@ -190,6 +215,7 @@ export default function Fixtures() {
               next.delete("ground");
               next.delete("status");
               next.delete("result");
+      next.delete("toss");
             }
             setParams(next, { replace: true });
           }}>{pending ? "Show all booking details" : "Missing time or ground"}</button>}
@@ -224,7 +250,7 @@ export default function Fixtures() {
         )}
         {side && opponent && side !== opponent && (
           <Link className="button button-soft" to={"/stats?" + new URLSearchParams({
-            team: side, opponent, ...(competition && { competition }),
+            team: side, opponent, ...(day && { date: day }), ...(competition && { competition }),
             ...(ground && { venue: ground }), ...(format && { overs: format }),
             ...(filter === "COMPLETED" && { completed: "1" }),
           })}>Player rankings for this pairing</Link>
@@ -262,6 +288,11 @@ export default function Fixtures() {
                 {saved.includes(match.id) ? "Saved" : "Save match"}
               </button>
               <Link className="button button-soft" to={"/matches/" + match.id}>Match centre ↗</Link>{isAdmin && !match.advancedTo && match.status !== "ABANDONED" && <Link className="button button-dark" to={"/scorer/" + match.id}>{match.status === "COMPLETED" ? "Correct result" : match.status === "SCHEDULED" && match.tossWinner ? "Start innings" : "Open scorer →"}</Link>}</div>
+            {isAdmin && !match.cupName && ["COMPLETED", "ABANDONED"].includes(match.status) && (
+              <button className="button button-soft" disabled={saving} onClick={() => prepareReturn(match)}>
+                Plan return fixture
+              </button>
+            )}
             {isAdmin && <Reschedule match={match} matches={matches} onSaved={id => {
               setNotice(id);
               setError("");

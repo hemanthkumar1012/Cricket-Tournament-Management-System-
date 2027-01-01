@@ -31,14 +31,14 @@ public class ScoringEngine {
 
     private static final class Batter {
         final Player player;
-        int runs, balls, fours, sixes, dotsFaced;
+        int runs, balls, fours, sixes, dotsFaced, singles, twos, threes;
         String howOut = "not out";
         Batter(Player player) { this.player = player; }
     }
 
     private static final class Bowler {
         final Player player;
-        int legalBalls, maidens, conceded, wickets, dotBalls, wides, noBalls, boundaryRuns;
+        int legalBalls, maidens, conceded, wickets, dotBalls, wides, noBalls, boundaryRuns, wideRuns, noBallExtras;
         final Map<Integer, int[]> overs = new HashMap<>();
         Bowler(Player player) { this.player = player; }
     }
@@ -87,6 +87,9 @@ public class ScoringEngine {
             if (legal) striker.balls++;
             if (legal && total == 0) striker.dotsFaced++;
             striker.runs += event.getRunsOffBat();
+            if (event.getRunsOffBat() == 1) striker.singles++;
+            if (event.getRunsOffBat() == 2) striker.twos++;
+            if (event.getRunsOffBat() == 3) striker.threes++;
             if (event.getRunsOffBat() == 4) striker.fours++;
             if (event.getRunsOffBat() == 6) striker.sixes++;
 
@@ -94,8 +97,14 @@ public class ScoringEngine {
             if (event.getRunsOffBat() == 4 || event.getRunsOffBat() == 6)
                 bowler.boundaryRuns += event.getRunsOffBat();
             if (legal && total == 0) bowler.dotBalls++;
-            if (event.getExtraType() == ExtraType.WIDE) bowler.wides++;
-            if (event.getExtraType() == ExtraType.NO_BALL) bowler.noBalls++;
+            if (event.getExtraType() == ExtraType.WIDE) {
+                bowler.wides++;
+                bowler.wideRuns += event.getExtraRuns();
+            }
+            if (event.getExtraType() == ExtraType.NO_BALL) {
+                bowler.noBalls++;
+                bowler.noBallExtras += event.getExtraRuns();
+            }
             boolean chargedToBowler = event.getExtraType() == ExtraType.NONE
                     || event.getExtraType() == ExtraType.WIDE
                     || event.getExtraType() == ExtraType.NO_BALL;
@@ -160,14 +169,15 @@ public class ScoringEngine {
         List<BattingLine> battingCard = batters.values().stream()
                 .map(b -> new BattingLine(b.player.getId(), b.player.getName(), b.runs, b.balls,
                         b.fours, b.sixes, b.balls == 0 ? 0 : round(b.runs * 100.0 / b.balls),
-                        b.howOut, !completed && innings.getCurrentStriker() != null && innings.getCurrentStriker().getId().equals(b.player.getId()), b.dotsFaced))
+                        b.howOut, !completed && innings.getCurrentStriker() != null && innings.getCurrentStriker().getId().equals(b.player.getId()), b.dotsFaced,
+                        b.singles, b.twos, b.threes))
                 .toList();
 
         List<BowlingLine> bowlingCard = bowlers.values().stream()
                 .map(b -> new BowlingLine(b.player.getId(), b.player.getName(), overs(b.legalBalls),
                         b.maidens, b.conceded, b.wickets,
                         b.legalBalls == 0 ? 0 : round(b.conceded * 6.0 / b.legalBalls), b.legalBalls,
-                        b.dotBalls, b.wides, b.noBalls, b.boundaryRuns))
+                        b.dotBalls, b.wides, b.noBalls, b.boundaryRuns, b.wideRuns, b.noBallExtras))
                 .toList();
 
         return new Score(runs, wickets, extras, legalBalls, completed, crr, rrr, runsNeeded, ballsLeft,

@@ -1,4 +1,5 @@
 import OverProgress from "./OverProgress";
+import { describeBall } from "../lib/scoreFormat";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { chaseSummary } from "../matchday/chase";
@@ -190,7 +191,9 @@ function ScoringSession({ id, isAdmin }) {
       playerOutId: wicket ? Number(playerOutId || strikerId) : null,
       commentary: commentary.trim() || null
     };
-    const saved = await updateMatch(api.recordBall(id, payload, match.nextSequence), wicket ? "Wicket recorded." : "Delivery recorded.");
+    const playerOut = battingPlayers.find(player => player.id === payload.playerOutId)?.name;
+    const outcome = describeBall({ ...payload, playerOut, commentary: null });
+    const saved = await updateMatch(api.recordBall(id, payload, match.nextSequence), "Recorded · " + outcome);
     if (saved) resetDelivery();
   };
 
@@ -359,6 +362,7 @@ function ScoringSession({ id, isAdmin }) {
           {figures && <span>Maidens {figures.maidens} · Economy {figures.legalBalls ? Number(figures.economy).toFixed(2) : "—"}</span>}
           {figures?.dotBalls != null && <span>
             Dots {figures.dotBalls} · Wides {figures.wides} · No-balls {figures.noBalls}
+              {figures.wideRuns != null && <> · Extras conceded {figures.wideRuns + figures.noBallExtras}</>}
           </span>}
           {current.previousBowler && !current.bowlerId && <span>
             Previous over · {current.bowlingTeam.players.find(player => player.id === current.previousBowler)?.name}

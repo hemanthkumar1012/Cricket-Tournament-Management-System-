@@ -37,7 +37,9 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
         if (metric === "boundaries") value = (line.fours || 0) + (line.sixes || 0);
         if (metric === "milestones") value = Number(line.runs >= 50);
         if (metric === "highest") value = line.runs;
-        if (metric === "boundaryRuns") value = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
+        const boundaryRuns = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
+        if (metric === "boundaryRuns") value = boundaryRuns;
+        if (metric === "nonBoundaryRuns") value = line.runs - boundaryRuns;
         if (metric === "hauls") value = Number(line.wickets >= 3);
         if (metric === "bestWickets") value = line.wickets ?? 0;
         row.value = metric === "highest" || metric === "bestWickets" ? Math.max(row.value, value) : row.value + value;
@@ -47,6 +49,8 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
           matchId: match.id,
           innings: innings.number,
           opponent,
+          result: match.status !== "COMPLETED" ? null
+            : !match.winner ? "Tied" : match.winner.id === team.id ? "Won" : "Lost",
           value,
           runs: line.runs,
           balls: bowling ? deliveries(line) : line.balls,

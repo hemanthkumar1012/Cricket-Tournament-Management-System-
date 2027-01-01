@@ -88,3 +88,7 @@ V17 indexes individual over reviews. Compare plans for the busiest innings on th
 V18 allows hit wicket off a single wide under MCC Law 22.9. Run the import audit, score this dismissal and undo it. Check that the wide adds one run and no legal ball. Keep MySQL active. If the rehearsal fails, restore the pre-V18 development snapshot and use the matching previous build. Earlier releases cannot accept these dismissals.
 
 V19 links each delivery to its own innings and fixture together. Run the totals audit before validating fk_delivery_fixture on the development copy. If a match ID disagrees, check the source scorebook before reimporting. Never move a ball to another match just to pass the check.
+
+### Verify the current innings after importing fixtures
+
+V21 checks new writes while leaving existing rows for review. A scheduled fixture or a washout before play has no current innings. A live game must point to the first or second innings. Run the pointer and live fixture queries together on the isolated copy. Compare each flagged game with the last saved delivery before validating the constraint. If scoring or undo fails, pause the rehearsal and restore the development snapshot from before V21. Keep the MySQL service unchanged.

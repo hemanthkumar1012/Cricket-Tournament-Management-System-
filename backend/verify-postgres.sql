@@ -227,6 +227,11 @@ JOIN cricpulse.innings i ON i.id = b.innings_id
 WHERE i.runs >= i.target AND b.is_wicket
   AND b.sequence_number = (SELECT MAX(sequence_number) FROM cricpulse.ball_events WHERE innings_id = i.id);
 
+-- Check the innings pointer before validating ck_fixture_innings.
+SELECT id FROM cricpulse.matches
+WHERE (status IN ('SCHEDULED', 'ABANDONED') AND current_innings <> 0)
+   OR (status = 'LIVE' AND current_innings NOT IN (1, 2));
+
 -- Check that a live fixture has an open current innings.
 SELECT m.id FROM cricpulse.matches m
 LEFT JOIN cricpulse.innings i ON i.match_id = m.id AND i.innings_number = m.current_innings
@@ -244,6 +249,45 @@ SELECT i.match_id FROM cricpulse.innings i JOIN cricpulse.ball_events b ON b.inn
 GROUP BY i.match_id
 HAVING MAX(b.sequence_number) FILTER (WHERE i.innings_number = 1)
     >= MIN(b.sequence_number) FILTER (WHERE i.innings_number = 2);
+
+-- Check the selected bowler against the last delivery.
+WITH latest AS (
+    SELECT DISTINCT ON (innings_id) innings_id, bowler_id, ball_in_over, extra_type
+    FROM cricpulse.ball_events ORDER BY innings_id, sequence_number DESC
+)
+SELECT i.id FROM cricpulse.innings i JOIN latest b ON b.innings_id = i.id
+WHERE i.current_bowler_id IS NOT NULL AND NOT i.completed
+  AND CASE WHEN b.ball_in_over = 6 AND b.extra_type NOT IN ('WIDE', 'NO_BALL')
+           THEN i.current_bowler_id = b.bowler_id
+           ELSE i.current_bowler_id <> b.bowler_id END;
+
+-- Check strike rotation between deliveries.
+WITH ends AS (
+    SELECT id, striker_id, non_striker_id, player_out_id,
+           LEAD(striker_id) OVER deliveries AS next_striker,
+           LEAD(non_striker_id) OVER deliveries AS next_partner,
+           (runs_off_bat + extra_runs - CASE WHEN extra_type IN ('WIDE', 'NO_BALL') THEN 1 ELSE 0 END
+            + CASE WHEN ball_in_over = 6 AND extra_type NOT IN ('WIDE', 'NO_BALL') THEN 1 ELSE 0 END) % 2 = 1 AS swap
+    FROM cricpulse.ball_events
+    WINDOW deliveries AS (PARTITION BY innings_id ORDER BY sequence_number)
+)
+SELECT id FROM ends WHERE
+    (striker_id IS DISTINCT FROM player_out_id AND striker_id <> CASE WHEN swap THEN next_partner ELSE next_striker END)
+ OR (non_striker_id IS DISTINCT FROM player_out_id AND non_striker_id <> CASE WHEN swap THEN next_striker ELSE next_partner END);
+
+-- Check that imported live games have a recorded toss.
+SELECT id FROM cricpulse.matches
+WHERE status IN ('LIVE', 'INNINGS_BREAK') AND toss_winner_id IS NULL;
+
+-- Check that both ends are occupied after a live delivery without a wicket.
+SELECT i.id FROM cricpulse.innings i
+JOIN cricpulse.matches m ON m.id = i.match_id AND m.current_innings = i.innings_number
+JOIN LATERAL (
+    SELECT is_wicket FROM cricpulse.ball_events WHERE innings_id = i.id
+    ORDER BY sequence_number DESC LIMIT 1
+) last_ball ON true
+WHERE m.status = 'LIVE' AND NOT i.completed AND NOT last_ball.is_wicket
+  AND (i.current_striker_id IS NULL OR i.current_non_striker_id IS NULL);
 
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (

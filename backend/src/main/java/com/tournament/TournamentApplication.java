@@ -38,7 +38,8 @@ public class TournamentApplication {
             throw new IllegalStateException("The JDBC address does not match the active database profile. "
                     + "Check SPRING_PROFILES_ACTIVE and DATABASE_URL before startup.");
         }
-        if (url.isBlank() || url.matches("(?i)jdbc:(mysql|postgresql)://(localhost|127[.]0[.]0[.]1|\\[::1\\])([:/?].*)?")) {
+        if (url.isBlank() || url.matches("jdbc:(mysql|postgresql)://([:/?].*)?")
+                || url.matches("(?i)jdbc:(mysql|postgresql)://(localhost[.]?|127([.][0-9]{1,3}){3}|0[.]0[.]0[.]0|\\[::1\\])([:/?].*)?")) {
             throw new IllegalStateException("Set DATABASE_URL to the external database JDBC URL on Render. "
                     + "Check DATABASE_USERNAME and DATABASE_PASSWORD before starting CricPulse.");
         }

@@ -13,6 +13,12 @@ def exercise(browser, client, login, teams, width):
         "team1Id": teams[0], "team2Id": teams[1], "oversPerInnings": 2, "venue": "Oval",
     }).json()
     path = "/matches/" + str(match["id"])
+    booking = {"venue": "Oval", "scheduledAt": f"2030-03-{match['id']:02d}T10:00"}
+    endpoint = "/api" + path + "/schedule?expected="
+    moved = client.put(endpoint + str(match["nextSequence"]), data=booking).json()
+    assert moved["oversPerInnings"] == 2
+    revised = client.put(endpoint + str(moved["nextSequence"]), data={**booking, "oversPerInnings": 3}).json()
+    assert revised["oversPerInnings"] == 3
     viewport = {"width": width, "height": 390 if width == 844 else 850}
     scorer = browser.new_page(viewport=viewport, has_touch=width < 1000)
     spectator = browser.new_page(viewport=viewport)
@@ -30,7 +36,7 @@ def exercise(browser, client, login, teams, width):
         else:
             button.click()
 
-    client.post("/api" + path + "/toss?expected=1", data={"winnerTeamId": teams[0], "decision": "BAT"})
+    client.post("/api" + path + "/toss?expected=" + str(revised["nextSequence"]), data={"winnerTeamId": teams[0], "decision": "BAT"})
     press("Save toss →")
     expect(scorer.get_by_role("alert")).to_contain_text("changed")
     if folder := os.getenv("SCREENSHOTS"):
@@ -48,6 +54,12 @@ def exercise(browser, client, login, teams, width):
         expect(spectator.locator(".match-status-stack")).to_contain_text("Checking every 5 seconds")
     score = spectator.locator(".score-main")
     expect(score).to_contain_text("0/0")
+    press("2")
+    expect(score).to_contain_text("2/0", timeout=8000)
+    expect(scorer.locator(".notice-success").first).to_contain_text("Recorded · 2 runs")
+    expect(spectator.get_by_text("1s 0 · 2s 1 · 3s 0").first).to_be_visible()
+    press("↶ Undo last ball")
+    expect(score).to_contain_text("0/0", timeout=8000)
     press("4")
     expect(score).to_contain_text("4/0", timeout=8000)
     expect(scorer.locator(".batting-pair").first).to_contain_text("4s 1 · 6s 0 · SR 400.00")
@@ -64,6 +76,7 @@ def exercise(browser, client, login, teams, width):
     press("Confirm wicket")
     expect(score).to_contain_text("1/1", timeout=8000)
     expect(score).to_contain_text("0.0 overs")
+    expect(spectator.locator(".bowling-detail").first).to_contain_text("Extras conceded 1")
     spectator.get_by_role("button", name="Review wicket 1").click()
     expect(spectator.locator(".commentary-row")).to_contain_text("hit wicket on a wide")
     expect(spectator.locator(".over-review")).to_contain_text("Extras 1")
@@ -94,6 +107,20 @@ def exercise(browser, client, login, teams, width):
     print(width, "passed")
 
 
+def check_rankings_retry(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 720})
+    page.route("**/api/matches", lambda route: route.fulfill(status=503, json={}))
+    page.goto(ROOT + "/stats?metric=wickets")
+    expect(page.get_by_role("alert")).to_contain_text("Could not refresh the rankings")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.unroute("**/api/matches")
+    page.get_by_role("button", name="Retry").press("Enter")
+    expect(page.locator(".player-stats summary").first).to_be_visible()
+    expect(page.get_by_role("button", name="Wickets", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("alert")).to_have_count(0)
+    page.close()
+
+
 def run(playwright):
     if os.getenv("CRICPULSE_DISPOSABLE") != "yes":
         raise RuntimeError("Use a fresh, disposable local tournament for this check.")
@@ -119,6 +146,7 @@ def run(playwright):
     table.close()
     for width in (320, 390, 768, 844, 1366, 1920):
         exercise(browser, client, login, teams, width)
+        check_rankings_retry(browser, width)
     browser.close()
     client.dispose()
 
