@@ -87,5 +87,6 @@ public final class ApiDtos {
                                long scored, long faced, long conceded, long bowled, int tied, int noResult,
                                List<LeagueResult> form, String shortName, long unusedBalls,
                                int battedFirst, int defended, int chased, int chaseWins,
-                               long extrasReceived, long extrasGiven, long wicketsLost, long wicketsTaken) {}
+                               long extrasReceived, long extrasGiven, long wicketsLost, long wicketsTaken,
+                               int tossWins, int winsAfterToss) {}
 }

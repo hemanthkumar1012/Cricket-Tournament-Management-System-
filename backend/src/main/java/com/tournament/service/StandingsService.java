@@ -14,10 +14,16 @@ public class StandingsService {
     private static final class Totals {
         int played, won, lost, tiedNoResult, points, noResult;
         long extrasReceived, extrasGiven, wicketsLost, wicketsTaken;
+        int tossWins, winsAfterToss;
         int battedFirst, defended, chased, chaseWins;
         final List<LeagueResult> form = new ArrayList<>(5);
 
         void recordResult(Match match, Team side) {
+            if (match.getStatus() == MatchStatus.COMPLETED && match.getTossWinner() != null
+                    && match.getTossWinner().getId().equals(side.getId())) {
+                tossWins++;
+                if (match.getWinner() != null && match.getWinner().getId().equals(side.getId())) winsAfterToss++;
+            }
             if (form.size() == 5) return;
             String outcome = match.getStatus() == MatchStatus.ABANDONED ? "NR"
                     : match.getWinner() == null ? "T"
@@ -116,7 +122,8 @@ public class StandingsService {
                             t.runsScored, t.ballsFaced, t.runsConceded, t.ballsBowled,
                             t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form), team.getShortName(), t.unusedBalls,
                             t.battedFirst, t.defended, t.chased, t.chaseWins,
-                            t.extrasReceived, t.extrasGiven, t.wicketsLost, t.wicketsTaken);
+                            t.extrasReceived, t.extrasGiven, t.wicketsLost, t.wicketsTaken,
+                            t.tossWins, t.winsAfterToss);
                 })
                 .sorted(Comparator.comparingInt(StandingsRow::points).reversed()
                         .thenComparing(StandingsRow::netRunRate, Comparator.reverseOrder())

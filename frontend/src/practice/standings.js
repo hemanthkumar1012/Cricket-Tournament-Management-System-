@@ -9,6 +9,7 @@ export function standings(teams, matches) {
         form: [],
         battedFirst: 0, defended: 0, chased: 0, chaseWins: 0,
         extrasReceived: 0, extrasGiven: 0, wicketsLost: 0, wicketsTaken: 0,
+        tossWins: 0, winsAfterToss: 0,
         played: 0,
         won: 0,
         lost: 0,
@@ -56,6 +57,10 @@ export function standings(teams, matches) {
       const batting = rows.get(innings.battingTeam.id);
       const bowling = rows.get(innings.bowlingTeam.id);
       batting.played++;
+      if (match.tossWinner?.id === batting.teamId) {
+        batting.tossWins++;
+        if (match.winner?.id === batting.teamId) batting.winsAfterToss++;
+      }
       const first = innings.number === 1;
       if (first) batting.battedFirst++;
       else batting.chased++;

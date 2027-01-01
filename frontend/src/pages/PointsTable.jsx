@@ -281,6 +281,7 @@ export default function PointsTable() {
           </div>}
           <RecentForm {...selected} />
           {selected.battedFirst > 0 && <p>Batting first · Won {selected.defended} of {selected.battedFirst}</p>}
+          {selected.tossWins > 0 && <p>After winning the toss · Won {selected.winsAfterToss} of {selected.tossWins}</p>}
           {selected.chased > 0 && <p>Chasing · Won {selected.chaseWins} of {selected.chased}</p>}
           {selected.noResult != null && <p>Tied {selected.tied} · No result {selected.noResult}</p>}
           {selected.played > selected.noResult && <p>
