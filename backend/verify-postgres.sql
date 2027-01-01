@@ -289,6 +289,11 @@ JOIN LATERAL (
 WHERE m.status = 'LIVE' AND NOT i.completed AND NOT last_ball.is_wicket
   AND (i.current_striker_id IS NULL OR i.current_non_striker_id IS NULL);
 
+-- Check for cup names that differ only in case or outer spaces.
+SELECT upper(btrim(cup_name)) AS cup, count(DISTINCT cup_name)
+FROM cricpulse.matches WHERE cup_name IS NOT NULL
+GROUP BY upper(btrim(cup_name)) HAVING count(DISTINCT cup_name) > 1;
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
