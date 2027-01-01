@@ -15,6 +15,11 @@ public class TournamentApplication {
 
     static void checkDatabase(org.springframework.core.env.Environment environment) {
         if (!environment.containsProperty("RENDER_SERVICE_ID")) return;
+        int maximum = environment.getProperty("spring.datasource.hikari.maximum-pool-size", Integer.class, 10);
+        int idle = environment.getProperty("spring.datasource.hikari.minimum-idle", Integer.class, 1);
+        if (maximum < 1 || idle < 0 || idle > maximum) {
+            throw new IllegalStateException("Set a positive database pool size and keep idle connections between zero and the pool size.");
+        }
         long wait = environment.getProperty("spring.datasource.hikari.connection-timeout", Long.class, 10000L);
         long validation = environment.getProperty("spring.datasource.hikari.validation-timeout", Long.class, 3000L);
         if (validation < 250 || validation >= wait) {

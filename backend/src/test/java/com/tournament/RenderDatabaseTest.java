@@ -38,6 +38,18 @@ class RenderDatabaseTest {
     }
 
     @Test
+    void checksRenderPoolLimitsBeforeOpeningConnections() {
+        var env = new MockEnvironment().withProperty("RENDER_SERVICE_ID", "test")
+                .withProperty("spring.datasource.url", "jdbc:mysql://db.example.org/cricpulse");
+        for (int[] limits : new int[][]{{0, 0}, {3, -1}, {3, 4}, {4, 0}, {4, 4}}) {
+            env.setProperty("spring.datasource.hikari.maximum-pool-size", String.valueOf(limits[0]));
+            env.setProperty("spring.datasource.hikari.minimum-idle", String.valueOf(limits[1]));
+            if (limits[0] == 4) assertDoesNotThrow(() -> TournamentApplication.checkDatabase(env));
+            else assertThrows(IllegalStateException.class, () -> TournamentApplication.checkDatabase(env));
+        }
+    }
+
+    @Test
     void leavesTimeToBorrowAConnectionAfterValidation() {
         var env = new MockEnvironment().withProperty("RENDER_SERVICE_ID", "test")
                 .withProperty("spring.datasource.url", "jdbc:mysql://db.example.org/cricpulse")
