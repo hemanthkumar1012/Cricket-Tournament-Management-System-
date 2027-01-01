@@ -88,3 +88,18 @@ it("does not repeat a delivery when the server fails to acknowledge it", async (
     vi.unstubAllGlobals();
   }
 });
+
+it("keeps live mode when the URL contains an unrelated tracking parameter", async () => {
+  vi.resetModules();
+  vi.stubGlobal("location", { protocol: "https:", pathname: "/", search: "?notlive=1" });
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
+  try {
+    const { connect } = await import("./api");
+    const { source } = await import("./source");
+    await connect();
+    expect(source.practice).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  }
+});

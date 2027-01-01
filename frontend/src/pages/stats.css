@@ -94,7 +94,7 @@
   line-height: 38px;
   text-align: center;
 }
-.player-stats details:first-child .place {
+.player-stats .place[data-leader="true"] {
   background: var(--pulse);
 }
 .player-stats small {
@@ -175,3 +175,17 @@
 .player-stats details a > span { min-width: 0; overflow-wrap: anywhere; }
 .player-stats details a > b { flex: none; }
 .player-stats details a small { margin-top: 4px; font-weight: 500; }
+
+.player-stats .player-totals {
+  background: #eff7f4;
+  color: #124f42;
+  padding: 12px clamp(12px, 3vw, 24px);
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.rank-controls div > strong { grid-column: 1 / -1; font-size: 14px; }
+.rank-controls button { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .rank-controls div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

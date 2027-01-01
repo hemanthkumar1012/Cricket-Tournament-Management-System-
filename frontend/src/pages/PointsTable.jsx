@@ -1,12 +1,36 @@
 import { formatOvers } from "../lib/scoreFormat";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { source } from "../lib/source";
 import React, { useEffect, useState } from "react";
 import "./league.css";
 import { api } from "../lib/api";
 
+const outcomes = { W: "Won", L: "Lost", T: "Tied", NR: "No result" };
+
+function RecentForm({ team, form }) {
+  if (!form?.length) return null;
+  return (
+    <nav aria-label={team + " recent results"} className="league-form">
+      <span>Latest first</span>
+      {form.map(({ matchId, outcome }) => (
+        <Link key={matchId} to={"/matches/" + matchId} data-result={outcome}
+          aria-label={outcomes[outcome] + ", match " + matchId}>{outcome}</Link>
+      ))}
+    </nav>
+  );
+}
+
 export default function PointsTable() {
-  const [query, setQuery] = useState("");
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") || "";
+  const playedOnly = params.get("played") === "1";
+  const inspect = params.get("side") || "";
+  function filter(key, value) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
   const [rows, setRows] = useState([]);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -39,10 +63,14 @@ export default function PointsTable() {
     load();
     if (source.practice) {
       setConnection("Local scores");
-      window.addEventListener("storage", load);
+      const key = source.personal ? "cricpulse.personal.v1" : "cricpulse.practice.v1";
+      const onStorage = event => {
+        if (event.key === key || event.key === null) load();
+      };
+      window.addEventListener("storage", onStorage);
       return () => {
         active = false;
-        window.removeEventListener("storage", load);
+        window.removeEventListener("storage", onStorage);
       };
     }
     const poll = () => {
@@ -75,11 +103,18 @@ export default function PointsTable() {
           setLoaded(true);
           setRows(latest);
           revision++;
+          clearInterval(timer);
+          timer = null;
+          document.removeEventListener("visibilitychange", load);
           setConnection("Live");
           setError("");
         }
       } catch {
-        if (active) setError("Received an unreadable standings update");
+        if (active) {
+          setError("Could not read the live table. Checking the latest scores.");
+          poll();
+          load();
+        }
       }
     });
     stream.onerror = poll;
@@ -91,8 +126,6 @@ export default function PointsTable() {
     };
   }, [attempt]);
 
-  const [playedOnly, setPlayedOnly] = useState(false);
-  const [inspect, setInspect] = useState("");
   const selected = rows.find(row => String(row.teamId) === inspect);
   const visible = rows.map((row, index) => ({ ...row, position: index + 1 }))
     .filter(row => !playedOnly || row.played > 0)
@@ -121,14 +154,22 @@ export default function PointsTable() {
             <span className="section-kicker">CURRENT STANDINGS</span>
             <h3>League table</h3>
           </div>
-          <span className="panel-step">{rows.length} SIDES</span>
+          <span className="panel-step">{visible.length} of {rows.length} {rows.length === 1 ? "side" : "sides"}</span>
         </div>
         <input type="search" className="directory-search" aria-label="Find a team in the table"
-          placeholder="Find a team" value={query} onChange={e => setQuery(e.target.value)} />
+          placeholder="Find a team" value={query} onChange={e => filter("q", e.target.value)} />
         <label className="played-filter">
-          <input type="checkbox" checked={playedOnly} onChange={event => setPlayedOnly(event.target.checked)} />
+          <input type="checkbox" checked={playedOnly} onChange={event => filter("played", event.target.checked ? "1" : "")} />
           Only teams with a result
         </label>
+        {(query || playedOnly) && (
+          <button className="button button-soft" onClick={() => {
+            const next = new URLSearchParams(params);
+            next.delete("played");
+            next.delete("q");
+            setParams(next, { replace: true });
+          }}>Clear table filters</button>
+        )}
         {!!rows.length && !visible.length && <p role="status">No teams match these filters.</p>}
         <ol className="mobile-points">
           {visible.map(row => (
@@ -190,17 +231,26 @@ export default function PointsTable() {
         )}
       </section>
       {rows.some(row => row.faced != null) && <section className="rate-check">
-        <label>Check a team’s net run rate
-          <select value={inspect} onChange={event => setInspect(event.target.value)}>
+        <label>Check a team’s form and net run rate
+          <select value={inspect} onChange={event => filter("side", event.target.value)}>
             <option value="">Select a team</option>
             {rows.map(row => <option key={row.teamId} value={row.teamId}>{row.team}</option>)}
           </select>
         </label>
         {selected && <div role="status">
-          <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs</p>
-          <p>Conceded {selected.conceded} in {formatOvers(selected.bowled)} overs</p>
+          <RecentForm {...selected} />
+          {selected.noResult != null && <p>Tied {selected.tied} · No result {selected.noResult}</p>}
+          <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs
+            {selected.faced > 0 && <b> · {(selected.scored * 6 / selected.faced).toFixed(3)} per over</b>}
+          </p>
+          <p>Conceded {selected.conceded} in {formatOvers(selected.bowled)} overs
+            {selected.bowled > 0 && <b> · {(selected.conceded * 6 / selected.bowled).toFixed(3)} per over</b>}
+          </p>
           <strong>Net run rate {Number(selected.netRunRate).toFixed(3)}</strong>
           <p>Overs include the full quota for all-out innings.</p>
+          <Link className="button button-soft" to={"/stats?competition=league&team=" + selected.teamId}>
+            View league players
+          </Link>
         </div>}
       </section>}
       <details className="league-guide">

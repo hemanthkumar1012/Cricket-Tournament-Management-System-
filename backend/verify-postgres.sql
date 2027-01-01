@@ -164,6 +164,35 @@ WITH overs AS (
 )
 SELECT innings_id, over_number FROM pairs WHERE bowlers > 1 OR bowler = previous;
 
+SELECT id FROM cricpulse.players WHERE btrim(name) = ''
+   OR player_role NOT IN ('BATTER', 'BOWLER', 'ALL_ROUNDER', 'WICKET_KEEPER');
+
+SELECT id FROM cricpulse.teams WHERE btrim(team_name) = '' OR btrim(captain) = '';
+
+-- Check the batting order against the toss.
+SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON i.match_id = m.id
+WHERE i.innings_number = 1 AND m.toss_winner_id IS NOT NULL
+  AND (i.batting_team_id = m.toss_winner_id) <> (m.toss_decision = 'BAT');
+
+-- Check that the teams change ends for the chase.
+SELECT chase.id FROM cricpulse.innings chase JOIN cricpulse.innings first
+  ON first.match_id = chase.match_id AND first.innings_number = 1
+WHERE chase.innings_number = 2 AND chase.batting_team_id <> first.bowling_team_id;
+
+-- Check league winners against both innings.
+SELECT m.id FROM cricpulse.matches m
+LEFT JOIN cricpulse.innings a ON a.match_id = m.id AND a.innings_number = 1
+LEFT JOIN cricpulse.innings b ON b.match_id = m.id AND b.innings_number = 2
+WHERE m.status = 'COMPLETED' AND m.cup_name IS NULL
+  AND (a.completed IS NOT TRUE OR b.completed IS NOT TRUE OR m.winner_id IS DISTINCT FROM
+       CASE WHEN a.runs > b.runs THEN a.batting_team_id WHEN b.runs > a.runs THEN b.batting_team_id END);
+
+-- Check innings completion against the match limits.
+SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON m.id = i.match_id
+WHERE i.legal_balls > m.overs_per_innings * 6
+   OR (NOT i.completed AND (i.runs >= i.target OR i.wickets >= i.wicket_limit
+                           OR i.legal_balls = m.overs_per_innings * 6));
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at

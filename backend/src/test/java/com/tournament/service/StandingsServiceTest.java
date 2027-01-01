@@ -53,7 +53,7 @@ class StandingsServiceTest {
         second.setLegalBalls(90);
 
         when(teams.findAll()).thenReturn(List.of(firstTeam, secondTeam));
-        when(matches.findAll()).thenReturn(List.of(completed));
+        when(matches.leagueResults()).thenReturn(List.of(completed));
         when(innings.findByMatch_StatusAndMatch_CupNameIsNull(MatchStatus.COMPLETED)).thenReturn(List.of(first, second));
         when(players.countByTeam_Id(1L)).thenReturn(11L);
         when(players.countByTeam_Id(2L)).thenReturn(11L);
@@ -66,6 +66,8 @@ class StandingsServiceTest {
         assertEquals(2, rows.get(0).points());
         assertEquals("First XI", rows.get(0).team());
         assertEquals(-1.767, rows.get(0).netRunRate());
+        assertEquals("W", rows.getFirst().form().getFirst().outcome());
+        assertEquals("L", rows.getLast().form().getFirst().outcome());
         assertEquals(154, rows.getFirst().scored());
         assertEquals(120, rows.getFirst().faced());
         assertEquals(142, rows.getFirst().conceded());
@@ -83,13 +85,32 @@ class StandingsServiceTest {
         assertEquals(firstCalculation, secondCalculation);
         assertEquals(1, firstCalculation.get(0).played());
         assertEquals(1, firstCalculation.get(0).won());
-        verify(matches, times(2)).findAll();
+        verify(matches, times(2)).leagueResults();
     }
 
     @Test
     void reservePlayersDoNotReduceTheAllOutOverQuota() {
         when(players.countByTeam_Id(1L)).thenReturn(15L);
         assertEquals(-1.767, service.calculate().getFirst().netRunRate());
+    }
+
+    @Test
+    void tiesAndWashoutsEarnTheSamePointsButRemainDistinct() {
+        Match tie = new Match();
+        Match washout = new Match();
+        for (Match match : List.of(tie, washout)) {
+            match.setTeam1(firstTeam);
+            match.setTeam2(secondTeam);
+        }
+        tie.setStatus(MatchStatus.COMPLETED);
+        washout.setStatus(MatchStatus.ABANDONED);
+        when(matches.leagueResults()).thenReturn(List.of(tie, washout));
+        for (var row : service.calculate()) {
+            assertEquals(1, row.tied());
+            assertEquals(1, row.noResult());
+            assertEquals(2, row.tiedNoResult());
+            assertEquals(2, row.points());
+        }
     }
 
     private Team team(long id, String name) {

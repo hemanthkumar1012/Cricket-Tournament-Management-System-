@@ -1,6 +1,7 @@
 package com.tournament.service;
 
 import com.tournament.dto.ApiDtos.StandingsRow;
+import com.tournament.dto.ApiDtos.LeagueResult;
 import com.tournament.entity.*;
 import com.tournament.repository.*;
 import com.tournament.scoring.ScoringEngine;
@@ -11,7 +12,17 @@ import java.util.*;
 @Service
 public class StandingsService {
     private static final class Totals {
-        int played, won, lost, tiedNoResult, points;
+        int played, won, lost, tiedNoResult, points, noResult;
+        final List<LeagueResult> form = new ArrayList<>(5);
+
+        void recordResult(Match match, Team side) {
+            if (form.size() == 5) return;
+            String outcome = match.getStatus() == MatchStatus.ABANDONED ? "NR"
+                    : match.getWinner() == null ? "T"
+                    : match.getWinner().getId().equals(side.getId()) ? "W" : "L";
+            form.add(new LeagueResult(match.getId(), outcome));
+        }
+
         long runsScored, ballsFaced, runsConceded, ballsBowled;
     }
 
@@ -34,16 +45,20 @@ public class StandingsService {
         Map<Long, Totals> totals = new HashMap<>();
         allTeams.forEach(team -> totals.put(team.getId(), new Totals()));
 
-        for (Match match : matches.findAll()) {
-            if (match.getCupName() != null) continue;
-            if (match.getStatus() != MatchStatus.COMPLETED && match.getStatus() != MatchStatus.ABANDONED) continue;
+        for (Match match : matches.leagueResults()) {
             Totals first = totals.get(match.getTeam1().getId());
             Totals second = totals.get(match.getTeam2().getId());
             if (first == null || second == null) continue;
 
+            first.recordResult(match, match.getTeam1());
+            second.recordResult(match, match.getTeam2());
             first.played++;
             second.played++;
             if (match.getStatus() == MatchStatus.ABANDONED || match.getWinner() == null) {
+                if (match.getStatus() == MatchStatus.ABANDONED) {
+                    first.noResult++;
+                    second.noResult++;
+                }
                 first.tiedNoResult++;
                 second.tiedNoResult++;
                 first.points++;
@@ -82,7 +97,8 @@ public class StandingsService {
                     double nrr = Math.round((scoredRate - concededRate) * 1000.0) / 1000.0;
                     return new StandingsRow(team.getId(), team.getName(), t.played, t.won,
                             t.lost, t.tiedNoResult, t.points, nrr,
-                            t.runsScored, t.ballsFaced, t.runsConceded, t.ballsBowled);
+                            t.runsScored, t.ballsFaced, t.runsConceded, t.ballsBowled,
+                            t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form));
                 })
                 .sorted(Comparator.comparingInt(StandingsRow::points).reversed()
                         .thenComparing(StandingsRow::netRunRate, Comparator.reverseOrder())

@@ -317,11 +317,30 @@ function ScoringSession({ id, isAdmin }) {
       </section> : match.status === "COMPLETED" ? <section className="score-hero"><span className="section-kicker">MATCH COMPLETED</span><h2>{match.result || "Final result"}</h2><Link className="button button-lime" to={"/matches/" + id}>View full scorecard →</Link></section> : null}
 
       {match.status === "LIVE" && current && <section className="surface-panel scoring-panel">
-        <div className="scoring-topline"><div><span className="section-kicker">INNINGS {current.number} · LIVE SCORING</span><h3>{teamName(current.battingTeam)} <strong>{current.runs}/{current.wickets}</strong></h3><p>{current.overs} overs · CRR {Number(current.currentRunRate).toFixed(2)}{current.target ? " · Target " + current.target : ""}</p></div><span className="status-badge is-live"><i /> LIVE</span></div>
+        <div className="scoring-topline"><div><span className="section-kicker">INNINGS {current.number} · LIVE SCORING</span><h3>{teamName(current.battingTeam)} <strong>{current.runs}/{current.wickets}</strong></h3><p>{current.overs} overs · CRR {current.legalBalls ? Number(current.currentRunRate).toFixed(2) : "—"}{current.target ? " · Target " + current.target : ""}</p></div><span className="status-badge is-live"><i /> LIVE</span></div>
         <div className="delivery-summary" aria-live="polite">
           <OverProgress innings={current} overs={match.oversPerInnings} selectedBowler={selectedBowler} />
           {chaseSummary(match) && <strong>{chaseSummary(match)}</strong>}
+          <div className="batting-pair">
+            {[strikerId, nonStrikerId].map((id, index) => {
+              const player = battingPlayers.find(item => String(item.id) === String(id));
+              if (!player) return null;
+              const line = current.battingCard.find(item => item.playerId === player.id);
+              return (
+                <div key={player.id}>
+                  <small>{index === 0 ? "On strike" : "Non-striker"}</small>
+                  <strong>{player.name} · {line?.runs || 0} ({line?.balls || 0})</strong>
+                </div>
+              );
+            })}
+          </div>
           <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}</span>
+          {current.fallOfWickets?.length > 0 && (
+            <span className="last-dismissal">
+              Last wicket · {current.fallOfWickets.at(-1).batter} at {current.fallOfWickets.at(-1).score}/{current.wickets}
+              {" in "}{current.fallOfWickets.at(-1).overs} overs
+            </span>
+          )}
           {!!current.overScores?.length && <strong>
             {current.overScores.at(-1).legalBalls === 6 ? "Last over" : "This over"} · {current.overScores.at(-1).runs} runs · {current.overScores.at(-1).wickets} wickets
           </strong>}
@@ -332,6 +351,13 @@ function ScoringSession({ id, isAdmin }) {
           {current.previousBowler && !current.bowlerId && <span>
             Previous over · {current.bowlingTeam.players.find(player => player.id === current.previousBowler)?.name}
           </span>}
+          {current.extras > 0 && <details className="scorer-extras">
+            <summary>Extras · {current.extras}</summary>
+            {current.extrasByType ? (
+              <p>Wides {current.extrasByType.WIDE || 0} · No-balls {current.extrasByType.NO_BALL || 0}
+                {" · Byes "}{current.extrasByType.BYE || 0} · Leg byes {current.extrasByType.LEG_BYE || 0}</p>
+            ) : <p>The split is unavailable for this innings.</p>}
+          </details>}
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}

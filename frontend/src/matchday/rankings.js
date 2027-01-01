@@ -8,12 +8,13 @@ function deliveries(line) {
 export const isBowlingMetric = metric =>
   ["wickets", "maidens", "bestWickets", "dotBalls"].includes(metric);
 
-export function rankings(matches, metric, teamId = "", opponentId = "") {
+export function rankings(matches, metric, teamId = "", opponentId = "", inningsNumber = "", minimum = 0) {
   const bowling = isBowlingMetric(metric);
   const totals = new Map();
   for (const match of matches) {
     if (!["LIVE", "INNINGS_BREAK", "COMPLETED"].includes(match.status)) continue;
     for (const innings of match.innings || []) {
+      if (inningsNumber && String(innings.number) !== inningsNumber) continue;
       const team = bowling ? innings.bowlingTeam : innings.battingTeam;
       if (!team || (teamId && String(team.id) !== teamId)) continue;
       const opponent = bowling ? innings.battingTeam : innings.bowlingTeam;
@@ -31,11 +32,11 @@ export function rankings(matches, metric, teamId = "", opponentId = "") {
           balls: 0,
           appearances: [],
         };
-        let value = line[metric];
+        let value = line[metric] ?? 0;
         if (metric === "boundaries") value = (line.fours || 0) + (line.sixes || 0);
         if (metric === "highest") value = line.runs;
         if (metric === "boundaryRuns") value = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
-        if (metric === "bestWickets") value = line.wickets;
+        if (metric === "bestWickets") value = line.wickets ?? 0;
         row.value = metric === "highest" || metric === "bestWickets" ? Math.max(row.value, value) : row.value + value;
         row.runs += line.runs;
         row.balls += bowling ? deliveries(line) : line.balls;
@@ -54,11 +55,20 @@ export function rankings(matches, metric, teamId = "", opponentId = "") {
     }
   }
   const rows = [...totals.values()]
-    .filter((row) => row.value > 0)
+    .filter((row) => row.value > 0 && row.balls >= minimum)
     .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
   rows.forEach((row, index) => {
     const previous = rows[index - 1];
     row.rank = previous?.value === row.value ? previous.rank : index + 1;
+    if (bowling) {
+      row.wickets = row.appearances.reduce((sum, a) => sum + (a.wickets || 0), 0);
+      row.average = row.wickets ? (row.runs / row.wickets).toFixed(2) : "—";
+      row.bowlingStrikeRate = row.wickets ? (row.balls / row.wickets).toFixed(2) : "—";
+    }
+    if (!bowling && row.appearances.every(a => a.howOut)) {
+      row.outs = row.appearances.filter(a => a.howOut !== "not out").length;
+      row.average = row.outs ? (row.runs / row.outs).toFixed(2) : "—";
+    }
     row.rate = row.balls ? ((row.runs * (bowling ? 6 : 100)) / row.balls).toFixed(2) : "—";
   });
   return rows;

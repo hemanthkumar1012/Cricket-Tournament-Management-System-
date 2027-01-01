@@ -8,5 +8,14 @@ it("shares points for a washout without including unfinished scores in net run r
     { battingTeam: team1, bowlingTeam: team2, runs: 18, legalBalls: 6 },
   ] };
   for (const row of standings([team1, team2], [match, { ...match, cupName: "Cup" }]))
-    expect(row).toMatchObject({ played: 1, tiedNoResult: 1, netRunRate: 0, points: 1 });
+    expect(row).toMatchObject({ played: 1, tiedNoResult: 1, tied: 0, noResult: 1, netRunRate: 0, points: 1 });
+});
+
+it("keeps the five latest league results and leaves the fixture list in place", () => {
+  const teams = [{ id: 1, name: "A" }, { id: 2, name: "B" }];
+  const matches = Array.from({ length: 7 }, (_, id) => ({
+    team1: teams[0], team2: teams[1], id, status: "ABANDONED", cupName: id === 6 ? "Cup" : null,
+  }));
+  expect(standings(teams, matches)[0].form.map(r => r.matchId)).toEqual([5, 4, 3, 2, 1]);
+  expect(matches[0].id).toBe(0);
 });

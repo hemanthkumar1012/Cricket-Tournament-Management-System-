@@ -5,10 +5,13 @@ export function standings(teams, matches) {
       {
         teamId: team.id,
         team: team.name,
+        form: [],
         played: 0,
         won: 0,
         lost: 0,
         tiedNoResult: 0,
+        tied: 0,
+        noResult: 0,
         points: 0,
         scored: 0,
         faced: 0,
@@ -17,12 +20,26 @@ export function standings(teams, matches) {
       },
     ]),
   );
+  const results = matches.filter(m => !m.cupName && ["COMPLETED", "ABANDONED"].includes(m.status));
+  const start = match => Date.parse(match.scheduledAt) || 0;
+  results.sort((a, b) => start(b) - start(a) || b.id - a.id);
+  for (const match of results) {
+    for (const side of [match.team1, match.team2]) {
+      const { form } = rows.get(side.id);
+      if (form.length < 5) {
+        const outcome = match.status === "ABANDONED" ? "NR"
+          : !match.winner ? "T" : match.winner.id === side.id ? "W" : "L";
+        form.push({ matchId: match.id, outcome });
+      }
+    }
+  }
   for (const match of matches) {
     if (match.cupName || match.status !== "ABANDONED") continue;
     for (const side of [match.team1, match.team2]) {
       const row = rows.get(side.id);
       row.played++;
       row.tiedNoResult++;
+      row.noResult++;
       row.points++;
     }
   }
@@ -33,6 +50,7 @@ export function standings(teams, matches) {
       batting.played++;
       if (!match.winner) {
         batting.tiedNoResult++;
+        batting.tied++;
         batting.points++;
       } else if (match.winner.id === batting.teamId) {
         batting.won++;

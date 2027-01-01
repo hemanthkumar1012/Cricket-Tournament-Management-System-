@@ -14,7 +14,7 @@ it("counts a partial over as deliveries and combines figures before rounding", (
     ],
   });
   const [row] = rankings([game(1, { overs: "1.5" }), game(2, { legalBalls: 1 })], "wickets");
-  expect(row).toMatchObject({ value: 2, balls: 12, rate: "5.00" });
+  expect(row).toMatchObject({ value: 2, balls: 12, rate: "5.00", average: "5.00", bowlingStrikeRate: "6.00" });
   expect(rankings([game(1, { overs: "0.0" })], "wickets")[0].rate).toBe("—");
 });
 
@@ -91,4 +91,34 @@ it("distinguishes the number of boundaries from runs scored in boundaries", () =
     battingCard: [{ playerId: 4, player: "Anu", balls: 6, runs: 14, fours: 2, sixes: 1 }] }] }];
   expect(rankings(matches, "boundaries")[0].value).toBe(3);
   expect(rankings(matches, "boundaryRuns")[0].value).toBe(14);
+});
+
+it("counts earlier sixes when an older innings lacks a boundary breakdown", () => {
+  const games = [2, undefined].map(sixes => ({ status: "COMPLETED", innings: [{
+    battingTeam: { id: 1 }, battingCard: [{ playerId: 1, player: "Sai", runs: 18, balls: 10, sixes }],
+  }] }));
+  expect(rankings(games, "sixes")[0].value).toBe(2);
+});
+
+it("isolates performances in the chase", () => {
+  const rows = rankings(sampleTournament().matches, "runs", "", "", "2");
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.flatMap(row => row.appearances).every(a => a.innings === 2)).toBe(true);
+});
+
+it("applies the minimum balls across matches before awarding ranks", () => {
+  const game = { status: "COMPLETED", innings: [{ battingTeam: { id: 2 }, battingCard: [
+    { playerId: 1, player: "A", balls: 2, runs: 12 }, { playerId: 2, player: "B", balls: 3, runs: 5 },
+  ] }] };
+  const rows = rankings([game, game], "runs", "", "", "", 6);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ rank: 1, name: "B" });
+});
+
+it("includes unbeaten runs in the batting average without charging a dismissal", () => {
+  const games = ["not out", "caught"].map(howOut => ({ status: "COMPLETED", innings: [{
+    battingTeam: { id: 4 }, battingCard: [{ playerId: 2, player: "Sai", runs: 15, balls: 6, howOut }],
+  }] }));
+  expect(rankings(games, "runs")[0].average).toBe("30.00");
+  expect(rankings(games.slice(0, 1), "runs")[0].average).toBe("—");
 });

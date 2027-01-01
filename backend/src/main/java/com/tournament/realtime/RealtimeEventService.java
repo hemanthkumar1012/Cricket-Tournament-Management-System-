@@ -61,7 +61,9 @@ public class RealtimeEventService {
         emitter.complete();
     }
 
-    public void publishStandings(Object payload) {
+    public void publishStandings(java.util.function.Supplier<?> snapshot) {
+        if (standingsEmitters.isEmpty()) return;
+        Object payload = snapshot.get();
         long id = System.currentTimeMillis();
         standingsEmitters.forEach(emitter -> {
             if (!send(emitter, "standings", id, payload)) standingsEmitters.remove(emitter);

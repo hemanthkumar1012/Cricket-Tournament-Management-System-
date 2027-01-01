@@ -13,6 +13,10 @@ const singular = { boundaries: "boundary", dotBalls: "dot ball", runs: "run", wi
 const labels = { dotBalls: "Dot balls", highest: "Highest score", boundaryRuns: "Boundary runs", bestWickets: "Wickets in an innings" };
 const metricUnit = key => key === "dotBalls" ? "dot balls" : key === "bestWickets" ? "wickets" : labels[key] ? "runs" : key;
 const metrics = Object.keys(singular);
+const groups = [
+  ["Batting", metrics.filter(key => !isBowlingMetric(key))],
+  ["Bowling", metrics.filter(isBowlingMetric)],
+];
 
 export default function Stats() {
   const { matches, failed, refresh, refreshing } = useTournament(feeds);
@@ -24,28 +28,42 @@ export default function Stats() {
   const [finalOnly, setFinalOnly] = useState(params.get("completed") === "1");
   const [competition, setCompetition] = useState(params.get("competition") || "");
   const cups = [...new Set(matches?.map((match) => match.cupName).filter(Boolean))];
-  const games = (matches || []).filter(match => !finalOnly || match.status === "COMPLETED").filter(
+  const games = React.useMemo(() => (matches || []).filter(match => !finalOnly || match.status === "COMPLETED").filter(
     (match) =>
       !competition ||
       (competition === "league" ? !match.cupName : match.cupName === competition.slice(4)),
-  );
+  ), [matches, finalOnly, competition]);
   const teams = new Map();
   for (const match of games) {
     for (const side of [match.team1, match.team2]) if (side) teams.set(side.id, side);
   }
+  const [overs, setOvers] = useState(params.get("overs") || "");
+  const formats = [...new Set((matches || []).map(game => game.oversPerInnings))].sort((a, b) => a - b);
+  const [minimum, setMinimum] = useState(["6", "12", "30", "60"].includes(params.get("min")) ? params.get("min") : "");
+  const [innings, setInnings] = useState(["1", "2"].includes(params.get("innings")) ? params.get("innings") : "");
+  const [venue, setVenue] = useState(params.get("venue") || "");
+  const venues = [...new Set((matches || []).map(match => match.venue?.trim()).filter(Boolean))].sort();
   const [opponent, setOpponent] = useState(params.get("opponent") || "");
   const [query, setQuery] = useState(params.get("q") || "");
   useEffect(() => {
     const next = new URLSearchParams();
     if (metric !== "runs") next.set("metric", metric);
+    if (overs) next.set("overs", overs);
+    if (minimum) next.set("min", minimum);
+    if (innings) next.set("innings", innings);
+    if (venue) next.set("venue", venue);
     if (team) next.set("team", team);
     if (opponent) next.set("opponent", opponent);
     if (competition) next.set("competition", competition);
     if (finalOnly) next.set("completed", "1");
     if (query) next.set("q", query);
     if (params.toString() !== next.toString()) setParams(next, { replace: true });
-  }, [metric, team, opponent, competition, finalOnly, query, params, setParams]);
-  const leaders = rankings(games, metric, team, opponent);
+  }, [metric, team, opponent, venue, innings, minimum, overs, competition, finalOnly, query, params, setParams]);
+  const leaders = React.useMemo(() => {
+    const fixtures = games.filter(game =>
+      (!venue || game.venue?.trim() === venue) && (!overs || String(game.oversPerInnings) === overs));
+    return rankings(fixtures, metric, team, opponent, innings, Number(minimum));
+  }, [games, metric, team, opponent, venue, innings, minimum, overs]);
   const rows = leaders.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const ready = rows.length > 0;
   useEffect(() => {
@@ -67,13 +85,16 @@ export default function Stats() {
         </div>
       </header>
       <div className="rank-controls">
-        <div role="group" aria-label="Rank players by">
-          {metrics.map((key) => (
-            <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
-              {labels[key] || key[0].toUpperCase() + key.slice(1)}
-            </button>
-          ))}
-        </div>
+        {groups.map(([name, keys]) => (
+          <div key={name} role="group" aria-label={name}>
+            <strong>{name}</strong>
+            {keys.map(key => (
+              <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+                {labels[key] || key[0].toUpperCase() + key.slice(1)}
+              </button>
+            ))}
+          </div>
+        ))}
         <button aria-pressed={finalOnly} onClick={() => { setFinalOnly(value => !value); setOpponent(""); setTeam(""); }}>
           Completed matches only
         </button>
@@ -96,6 +117,30 @@ export default function Stats() {
             ))}
           </select>
         )}
+        {(formats.length > 1 || overs) && (
+          <select value={overs} aria-label="Overs per innings" onChange={event => setOvers(event.target.value)}>
+            <option value="">All formats</option>
+            {formats.map(n => <option key={n} value={n}>{n} {n === 1 ? "over" : "overs"} per innings</option>)}
+          </select>
+        )}
+        <select value={minimum} aria-label="Minimum balls" onChange={event => setMinimum(event.target.value)}>
+          <option value="">Any number of balls</option>
+          {[6, 12, 30, 60].map(n => <option key={n} value={n}>
+            At least {n} balls {isBowlingMetric(metric) ? "bowled" : "faced"}
+          </option>)}
+        </select>
+        <select value={innings} aria-label="Innings in the match" onChange={event => setInnings(event.target.value)}>
+          <option value="">Both innings</option>
+          <option value="1">First innings</option>
+          <option value="2">Second innings</option>
+        </select>
+        {(venues.length > 0 || venue) && (
+          <select aria-label="Rankings by ground" value={venue} onChange={event => setVenue(event.target.value)}>
+            <option value="">All grounds</option>
+            {venue && !venues.includes(venue) && <option value={venue}>{venue}</option>}
+            {venues.map(name => <option key={name}>{name}</option>)}
+          </select>
+        )}
         <select aria-label="Filter by team" value={team} onChange={event => {
           setTeam(event.target.value);
           if (opponent === event.target.value) setOpponent("");
@@ -113,12 +158,16 @@ export default function Stats() {
         </select>
         <input className="directory-search" type="search" aria-label="Search players"
           placeholder="Search by player name" value={query} onChange={e => setQuery(e.target.value)} />
-        {(query || competition || finalOnly || team || opponent) && (
+        {(query || overs || minimum || innings || venue || competition || finalOnly || team || opponent) && (
           <button onClick={() => {
             setTeam("");
             setOpponent("");
             setCompetition("");
             setFinalOnly(false);
+            setOvers("");
+            setMinimum("");
+            setInnings("");
+            setVenue("");
             setQuery("");
           }}>Clear filters</button>
         )}
@@ -136,6 +185,7 @@ export default function Stats() {
           ? ready
             ? (metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + (labels[metric] || metric).toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
             : leaders.length ? "No player matches your search."
+            : minimum ? "No players qualify. Try fewer balls."
             : metric === "highest" ? "No runs recorded yet." : "No " + metricUnit(metric) + " recorded yet."
           : refreshing
             ? "Loading scorecards…"
@@ -145,7 +195,7 @@ export default function Stats() {
         {rows.map((row) => (
           <details key={row.id}>
             <summary>
-              <b className="place">{row.rank}</b>
+              <b className="place" data-leader={row.rank === 1}>{row.rank}</b>
               <span>
                 <strong>{row.name}</strong>
                 <small>{teamName(row.team)}</small>
@@ -161,6 +211,14 @@ export default function Stats() {
               </span>
               <ChevronDown size={18} aria-hidden="true" />
             </summary>
+            <p className="player-totals">
+              {row.appearances.length} innings · {row.runs} {row.runs === 1 ? "run" : "runs"}
+              {isBowlingMetric(metric) ? " conceded in " + formatOvers(row.balls) + " overs"
+                : " off " + row.balls + (row.balls === 1 ? " ball" : " balls")}
+              {row.wickets != null && <> · {row.wickets} {row.wickets === 1 ? "wicket" : "wickets"}
+                {" · Average "}{row.average} · Balls per wicket {row.bowlingStrikeRate}</>}
+              {row.outs != null && <> · {row.outs} {row.outs === 1 ? "dismissal" : "dismissals"} · Average {row.average}</>}
+            </p>
             {row.appearances.map((a) => (
               <Link key={a.matchId} to={"/matches/" + a.matchId + "?innings=" + a.innings}>
                 <span>#{a.matchId} vs {teamName(a.opponent)}

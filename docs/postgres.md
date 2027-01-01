@@ -61,3 +61,11 @@ If a check fails, retain the query results locally for reconciliation and repeat
 ### Connection failures
 
 The Render blueprint allows two extra Flyway connection attempts and a five-second pool wait. These settings help with brief interruptions. Persistent connection refusals require checking the selected database host, port and network access. Never print the JDBC URL or credentials in logs. A successful readiness response now checks access to the match schema without reading a fixture.
+
+V13 indexes league results by fixture time and match number. On an isolated copy, compare the order of fixtures with identical start times and confirm that undated matches follow dated matches.
+
+V14 checks player names and roles on new writes. Resolve any blank names or unsupported roles against the team sheet before validating historical rows. Keep MySQL active if any check fails.
+
+V15 checks that team and captain names are present. Correct missing names in the source export and repeat the rehearsal in a fresh schema. Do not edit Flyway history to undo a failed import.
+
+The Render blueprint gives Hikari two seconds to validate a pooled connection within the five-second wait. DB_VALIDATION_MS applies to connections already in the pool. It cannot resolve a refused connection at startup. Keep it below DB_POOL_WAIT_MS during rehearsals.

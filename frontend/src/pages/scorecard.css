@@ -204,3 +204,18 @@
 .comparison :is(th, td):last-child { width: 56px; font-weight: 800; }
 
 .stands .stand-total { display: grid; gap: 4px; text-align: right; }
+
+.over-chart li button[aria-pressed="true"] { background: #093b31; color: white; }
+.over-chart .chart-mode { margin: 4px; max-width: calc(100% - 8px); white-space: normal; }
+
+.score-jumps { display: flex; flex-wrap: wrap; gap: 8px; }
+.score-jumps button {
+  background: #e1f4ea;
+  color: #0b493b;
+  border-radius: 12px;
+  min-height: 44px;
+  flex: 1 0 auto;
+  padding-inline: 12px;
+  font-weight: 800;
+}
+@media print { .score-jumps { display: none; } }
