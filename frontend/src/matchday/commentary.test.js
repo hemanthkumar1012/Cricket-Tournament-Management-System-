@@ -30,3 +30,9 @@ it("finds every attempt at a ball, including an illegal delivery", () => {
   const legal = { ...wide, extraType: "NONE" };
   expect(matchingDeliveries([wide, legal, ball], { query: "1.3", filter: "All" })).toEqual([wide, legal]);
 });
+
+it("distinguishes partners with the same name by squad ID", () => {
+  const options = { partner: "8", query: "", filter: "All" };
+  const first = { nonStriker: "Raj", nonStrikerId: 8 };
+  expect(matchingDeliveries([first, { ...first, nonStrikerId: 9 }], options)).toEqual([first]);
+});

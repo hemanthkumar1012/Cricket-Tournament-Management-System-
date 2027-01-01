@@ -22,10 +22,11 @@ const outcomes = {
 
 export const deliveryFilters = Object.keys(outcomes);
 
-export function matchingDeliveries(commentary, { facing, bowler, query, over, filter }) {
+export function matchingDeliveries(commentary, { partner, facing, bowler, query, over, filter }) {
   const term = query.trim().toLowerCase();
   const position = /^([0-9]+)[.]([1-6])$/.exec(term);
   return commentary.filter(event => {
+    if (partner && String(event.nonStrikerId) !== partner) return false;
     if (facing && String(event.strikerId) !== facing) return false;
     if (bowler && String(event.bowlerId) !== bowler) return false;
     if (position && (event.overNumber !== Number(position[1]) + 1 || event.ballInOver !== Number(position[2]))) return false;
