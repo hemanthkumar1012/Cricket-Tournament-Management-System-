@@ -37,9 +37,7 @@ function MatchView({ id, isAdmin }) {
   const [reload, setReload] = useState(0);
   const [match, setMatch] = useState(null);
   const [dismissalBall, setDismissalBall] = useState(null);
-  const [wicketOnly, setWicketOnly] = useState(false);
-  const [quietOnly, setQuietOnly] = useState(false);
-  const [bestOnly, setBestOnly] = useState(false);
+  const [overFilter, setOverFilter] = useState("");
   const [showAllFilters, setShowAllFilters] = useState(false);
   const [facing, setFacing] = useState("");
   const [bowler, setBowler] = useState("");
@@ -197,7 +195,7 @@ function MatchView({ id, isAdmin }) {
   }, [current, facing, bowler]);
   useEffect(() => { setCommentary([]); setHasMore(false); }, [over, pages]);
 
-  useEffect(() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); setWicketOnly(false); setBestOnly(false); setQuietOnly(false); setCommentary([]); }, [id, current?.number]);
+  useEffect(() => { setQuery(""); setFacing(""); setBowler(""); setFilter("All"); setOverFilter(""); setCommentary([]); }, [id, current?.number]);
 
   if (!match && !error) return <div className="empty-panel">Opening match centre…</div>;
   if (!match) return <div className="page-stack"><div className="notice notice-error" role="alert">{error}
@@ -223,6 +221,15 @@ function MatchView({ id, isAdmin }) {
   const recent = recentOvers(current?.overScores || []);
   const atOver = reviewed && overSeries(current.overScores, true).find(item => item.number === reviewed.number);
   const bestOver = Math.max(0, ...(current?.overScores || []).map(item => item.runs));
+  const overFilters = [
+    ["Highest scoring overs only", row => row.runs === bestOver],
+    ["Wicket overs only", row => row.wickets > 0],
+    ["Scoreless overs only", row => row.runs === 0 && row.legalBalls === 6],
+    ["Overs with extras", row => row.extras > 0],
+    ["Overs with boundaries", row => row.boundaries > 0],
+    ["Three or more dots", row => row.dots >= 3],
+  ].filter(([, test]) => current?.overScores?.some(test));
+  const [activeFilter, keepOver] = overFilters.find(([label]) => label === overFilter) || [];
   const peak = Math.max(1, ...chart.map(over => over.runs));
   const isLive = match.status === "LIVE";
   const demoReplay = (match.venue || "").includes("Demo Replay");
@@ -310,30 +317,14 @@ function MatchView({ id, isAdmin }) {
         {recent.count > 1 && <p>Last {recent.count} overs including the current over · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
         {recent.balls > 0 && <p>Scoring rate over the last {recent.balls} legal balls · {formatRate(6 * recent.runs / recent.balls)} per over</p>}
         <p>Most runs in an over · {bestOver} (including extras)</p>
-        <button className="chart-mode" aria-pressed={bestOnly} onClick={() => { setQuietOnly(false); setBestOnly(value => !value); setWicketOnly(false); }}>
-          Highest scoring overs only
-        </button>
-        {current.wickets > 0 && <button className="chart-mode" aria-pressed={wicketOnly}
-          onClick={() => { setQuietOnly(false); setWicketOnly(value => !value); setBestOnly(false); }}>
-          Wicket overs only
-        </button>}
-        {current.overScores.some(item => item.runs === 0 && item.legalBalls === 6) && (
-          <button className="chart-mode" aria-pressed={quietOnly} onClick={() => {
-            setQuietOnly(!quietOnly);
-            setBestOnly(false);
-            setWicketOnly(false);
-          }}>Scoreless overs only</button>
-        )}
+        {overFilters.map(([label]) => (
+          <button key={label} className="chart-mode" aria-pressed={activeFilter === label}
+            onClick={() => setOverFilter(activeFilter === label ? "" : label)}>{label}</button>
+        ))}
         <button className="chart-mode" aria-pressed={cumulative} onClick={() => setCumulative(!cumulative)}>
           Cumulative score
         </button>
-        <ol tabIndex={0} aria-label="Over scores">{chart.filter((_, index) => {
-          const item = current.overScores[index];
-          if (quietOnly && current.overScores.some(row => row.runs === 0 && row.legalBalls === 6))
-            return item.runs === 0 && item.legalBalls === 6;
-          if (wicketOnly && current.wickets > 0) return item.wickets > 0;
-          return !bestOnly || item.runs === bestOver;
-        }).map(over => <li key={over.number}>
+        <ol tabIndex={0} aria-label="Over scores">{chart.filter((_, index) => !keepOver || keepOver(current.overScores[index])).map(over => <li key={over.number}>
           <button aria-pressed={String(over.number) === String(reviewed?.number)} aria-label={"Review over " + over.number} onClick={() => {
             setQuery("");
             setFacing(""); setBowler("");
