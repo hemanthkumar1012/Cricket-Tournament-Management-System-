@@ -338,6 +338,10 @@ def exercise(browser, width):
     for label, target in [("Partnerships", "stands"), ("Batting", "batting-card"), ("Bowling", "bowling-card"), ("Commentary", "delivery-feed")]:
         tap(page.locator(".score-jumps").get_by_role("button", name=label, exact=True))
         expect(page.locator("#" + target)).to_be_focused()
+    with page.expect_download() as saved:
+        button("Download scorecard")
+    assert saved.value.suggested_filename == "CricPulse-4-scorecard.txt"
+    assert "Innings 2 · Vizag Waves 19/0" in saved.value.path().read_text()
     check("bowling", ".bowling-table")
     page.locator(".comparison summary").press("Enter")
     expect(page.locator(".comparison tbody tr")).to_have_count(1)

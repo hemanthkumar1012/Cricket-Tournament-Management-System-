@@ -1,6 +1,7 @@
 import { matchingDeliveries, deliveryFilters, deliveryCount } from "../matchday/commentary";
 import { acceptUpdate } from "../matchday/updates";
 import useSavedMatches from "../matchday/useSavedMatches";
+import { downloadScorebook } from "../matchday/scorebook";
 import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import Partnerships from "./Partnerships";
@@ -294,6 +295,9 @@ function MatchView({ id, isAdmin }) {
           onClick={() => toggle(match.id)}>{saved.includes(match.id) ? "Remove from saved matches" : "Save match"}</button>
         {temporary && <span role="status">This selection is available only on this page.</span>}
         <CopyScore key={match.id + "-" + match.nextSequence} match={match} />
+        {current && <button className="button button-soft" onClick={() => downloadScorebook(match)}>
+          Download scorecard
+        </button>}
         {current && <button className="button button-soft" onClick={()=>window.print()}>Print innings {current.number} scorecard</button>}
       </div>
       {comparison.length > 0 && <details className="over-chart comparison">
