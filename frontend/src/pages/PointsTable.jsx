@@ -275,6 +275,12 @@ export default function PointsTable() {
             <p>{selected.team} · {selected.points === rival.points ? "Level on points" :
               Math.abs(selected.points - rival.points) + (Math.abs(selected.points - rival.points) === 1 ? " point" : " points")
               + (selected.points > rival.points ? " ahead" : " behind")}</p>
+            <button className="button button-soft" onClick={() => {
+              const next = new URLSearchParams(params);
+              next.set("side", String(rival.teamId));
+              next.set("against", String(selected.teamId));
+              setParams(next, { replace: true });
+            }}>Reverse comparison</button>
             <table className="league-duel">
               <caption>Completed league matches</caption>
               <thead><tr><th scope="col">Record</th>{[selected, rival].map(row =>
