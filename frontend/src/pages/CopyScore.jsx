@@ -4,9 +4,11 @@ import { chaseSummary } from "../matchday/chase";
 
 export default function CopyScore({ match }) {
   const [status, setStatus] = useState("");
+  const current = match.innings.find(inn => inn.number === match.currentInnings);
+  const last = current?.fallOfWickets?.at(-1);
   const score = [
     (source.practice ? "Local match · " : "") + match.team1.name + " vs " + match.team2.name,
-    match.cupName && match.cupName + " · Match #" + match.id,
+    [match.cupName, "Match #" + match.id, match.status !== "SCHEDULED" && match.venue].filter(Boolean).join(" · "),
     match.status === "SCHEDULED" && [
       match.venue || "Ground to be confirmed",
       match.scheduledAt ? new Date(match.scheduledAt).toLocaleString("en-IN", {
@@ -20,7 +22,10 @@ export default function CopyScore({ match }) {
       .map(inn => inn.battingTeam.name + " " + inn.runs + "/" + inn.wickets + " (" + inn.overs + " overs)"),
     match.status === "LIVE" && match.currentInnings === 2 && "Target " + (match.innings[0].runs + 1),
     match.status === "INNINGS_BREAK" ? "Target " + (match.innings[0].runs + 1) : match.result || chaseSummary(match),
-    match.status === "LIVE" && match.innings.find(inn => inn.number === match.currentInnings)?.battingCard
+    match.status === "LIVE" && last && "Last wicket · " + last.batter + " at " + last.score + "/" + last.wicket,
+    match.status === "LIVE" && current?.partnershipBalls > 0 &&
+      "Stand · " + current.partnershipRuns + " off " + current.partnershipBalls,
+    match.status === "LIVE" && current?.battingCard
       ?.filter(line => line.howOut === "not out")
       .map(line => line.player + (line.onStrike ? "*" : "") + " " + line.runs + " (" + line.balls + ")")
       .join(", "),
