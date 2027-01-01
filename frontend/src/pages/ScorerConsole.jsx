@@ -166,9 +166,13 @@ function ScoringSession({ id, isAdmin }) {
     await updateMatch(api.startMatch(id, { strikerId: Number(strikerId), nonStrikerId: Number(nonStrikerId), bowlerId: Number(bowlerId) }, match.nextSequence), "Innings started.");
   };
 
-  function resetDelivery() {
+  function resetExtras() {
     setExtraRuns("1");
     setNoBallRuns("0");
+  }
+
+  function resetDelivery() {
+    resetExtras();
     setCommentary("");
     setWicketOpen(false);
   }
@@ -252,6 +256,7 @@ function ScoringSession({ id, isAdmin }) {
   );
   const reachesTarget = !invalidRunOut && current?.target != null &&
     current.runs + dismissal.extraRuns + dismissal.runsOffBat >= current.target;
+  const customExtras = extraRuns !== "1" || noBallRuns !== "0";
   const validExtras = Number.isInteger(Number(extraRuns)) && Number(extraRuns) >= 1 && Number(extraRuns) <= 100;
   const canRecordExtra = validExtras && !saving && strikerId && nonStrikerId && bowlerId;
   const invalidNoBall = Number(noBallRuns) > 0 && Number(extraRuns) > 1;
@@ -440,6 +445,9 @@ function ScoringSession({ id, isAdmin }) {
               </button>
             ))}
           </div>
+          {customExtras && <button className="button button-soft" disabled={saving} onClick={resetExtras}>
+            Reset extras
+          </button>}
           <div className="scoring-extras">
             <label>Extra runs (including penalty)<input disabled={saving} type="number" aria-invalid={!validExtras} inputMode="numeric" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
             <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 5, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
