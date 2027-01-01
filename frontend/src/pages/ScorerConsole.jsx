@@ -39,6 +39,7 @@ function ScoringSession({ id, isAdmin }) {
   const [bowlerId, setBowlerId] = useState("");
   const [extraRuns, setExtraRuns] = useState("1");
   const [noBallRuns, setNoBallRuns] = useState("0");
+  const customExtras = extraRuns !== "1" || noBallRuns !== "0";
   const [commentary, setCommentary] = useState("");
   const wicketDialog = useRef(null);
   const [wicketOpen, setWicketOpen] = useState(false);
@@ -222,7 +223,7 @@ function ScoringSession({ id, isAdmin }) {
   };
 
   useEffect(() => {
-    if (!strikerId || !nonStrikerId || !bowlerId || locked || stale || !shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
+    if (!strikerId || !nonStrikerId || !bowlerId || locked || stale || customExtras || !shortcuts || saving || wicketOpen || error || match?.status !== "LIVE" || !isAdmin) return;
     function onKey(event) {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
           event.target.closest?.("input, select, textarea, [contenteditable]")) return;
@@ -256,7 +257,6 @@ function ScoringSession({ id, isAdmin }) {
   );
   const reachesTarget = !invalidRunOut && current?.target != null &&
     current.runs + dismissal.extraRuns + dismissal.runsOffBat >= current.target;
-  const customExtras = extraRuns !== "1" || noBallRuns !== "0";
   const validExtras = Number.isInteger(Number(extraRuns)) && Number(extraRuns) >= 1 && Number(extraRuns) <= 100;
   const canRecordExtra = validExtras && !saving && strikerId && nonStrikerId && bowlerId;
   const invalidNoBall = Number(noBallRuns) > 0 && Number(extraRuns) > 1;
@@ -445,6 +445,7 @@ function ScoringSession({ id, isAdmin }) {
               </button>
             ))}
           </div>
+          {customExtras && shortcuts && <p role="status">Run keys are paused while you edit extras.</p>}
           {customExtras && <button className="button button-soft" disabled={saving} onClick={resetExtras}>
             Reset extras
           </button>}

@@ -249,6 +249,8 @@ def exercise(browser, width):
     extras.fill("0")
     expect(page.get_by_role("button", name="Wide", exact=True)).to_be_disabled()
     button("Set extras to 2")
+    page.keyboard.press("6")
+    expect(page.locator(".scoring-topline")).to_contain_text("5/0")
     note = page.get_by_label("Commentary (optional)")
     note.fill("Wide down the leg side")
     button("Reset extras")
