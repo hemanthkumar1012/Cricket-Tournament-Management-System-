@@ -253,7 +253,7 @@ it("keeps each stand in its own innings and restores the pair after undo", async
   const replacement = chase.battingTeam.players.find(p => ![strikerId, nonStrikerId].includes(p.id));
   const next = await api.recordBall(4, { ...wide, strikerId: replacement.id, wicket: false });
   expect(next.innings[1].partnerships[1]).toEqual({
-    first: replacement.name, second: chase.nonStriker, runs: 1, balls: 0, broken: false,
+    firstRuns: 0, secondRuns: 0, first: replacement.name, second: chase.nonStriker, runs: 1, balls: 0, broken: false,
   });
   await api.undoLastBall(4);
   expect((await api.undoLastBall(4)).innings[1].partnerships).toEqual(chase.partnerships);

@@ -12,10 +12,11 @@ export default function Partnerships({ innings }) {
         <span>Innings {innings.number}</span>
       </header>
       <ol>
-        {stands.map(({ first, second, runs, balls, broken }, index) => (
+        {stands.map(({ first, second, firstRuns, secondRuns, runs, balls, broken }, index) => (
           <li key={index}>
             <div className="stand-pair">
               <strong>{first} &amp; {second}</strong>
+              {firstRuns != null && <span>{first} {firstRuns} · {second} {secondRuns} · Extras {runs - firstRuns - secondRuns}</span>}
               <span>
                 {broken ? "Wicket " + (index + 1) : innings.completed ? "Unbroken" : "Batting"}
                 {best > 0 && runs === best && stands.length > 1 && " · Highest stand"}

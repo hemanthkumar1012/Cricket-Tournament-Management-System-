@@ -35,12 +35,16 @@ function matchView(view) {
   view.nextSequence ??= view.events.length + 1;
   for (const innings of view.innings) innings.partnerships = [];
   const split = view.openers[1]?.offset ?? view.events.length;
+  let openingId;
   view.events.forEach((event, index) => {
     const stands = view.innings[index < split ? 0 : 1].partnerships;
     if (!stands.length || stands.at(-1).broken) {
-      stands.push({ first: event.striker, second: event.nonStriker, runs: 0, balls: 0, broken: false });
+      openingId = event.strikerId;
+      stands.push({ firstRuns: 0, secondRuns: 0, first: event.striker, second: event.nonStriker, runs: 0, balls: 0, broken: false });
     }
     const stand = stands.at(-1);
+    if (event.strikerId === openingId) stand.firstRuns += event.runsOffBat;
+    else stand.secondRuns += event.runsOffBat;
     stand.runs += event.runsOffBat + event.extraRuns;
     if (event.extraType !== "WIDE" && event.extraType !== "NO_BALL") stand.balls++;
     stand.broken = Boolean(event.wicket);
