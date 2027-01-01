@@ -9,6 +9,11 @@ export function dismissalScore(type, delivery, runs) {
   return { extraType, runsOffBat, extraRuns: completed - runsOffBat + penalty };
 }
 
+export function incomingEnd(strikerOut, completed, endsOver) {
+  const swap = (Number(completed) % 2 === 1) !== endsOver;
+  return strikerOut !== swap ? "striker" : "non-striker";
+}
+
 export function validCompletedRuns(delivery, runs) {
   const minimum = ["BYE", "LEG_BYE"].includes(delivery) ? 1 : 0;
   return runs !== "" && Number.isInteger(Number(runs)) && Number(runs) >= minimum && Number(runs) <= 6;

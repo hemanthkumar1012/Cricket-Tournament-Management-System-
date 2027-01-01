@@ -296,6 +296,7 @@ def exercise(browser, width):
         expect(page.locator(".wicket-modal")).not_to_contain_text("Bat runs")
     completed.fill("0")
     expect(page.locator(".dismissal-preview")).to_contain_text("7/1")
+    expect(page.locator(".dismissal-preview")).to_contain_text("Incoming batter will be the striker")
     button("Confirm wicket")
     expect(page.locator(".scoring-topline")).to_contain_text("7/1")
     expect(page.locator(".last-dismissal")).to_contain_text("7/1")

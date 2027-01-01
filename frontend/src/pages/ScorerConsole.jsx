@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom";
 import { chaseSummary } from "../matchday/chase";
 import "./scorer.css";
-import DismissalRuns, { dismissalScore, validCompletedRuns } from "./DismissalRuns";
+import DismissalRuns, { dismissalScore, incomingEnd, validCompletedRuns } from "./DismissalRuns";
 import { source } from "../lib/source";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
@@ -254,6 +254,8 @@ function ScoringSession({ id, isAdmin }) {
   const dismissal = dismissalScore(dismissalType, delivery, completed);
   const minCompleted = ["BYE", "LEG_BYE"].includes(delivery) ? 1 : 0;
   const invalidRunOut = dismissalType === "RUN_OUT" && !validCompletedRuns(delivery, completed);
+  const legalDismissal = !["WIDE", "NO_BALL"].includes(dismissal.extraType);
+  const endsOver = legalDismissal && (current?.legalBalls + 1) % 6 === 0;
   const reachesTarget = !invalidRunOut && current?.target != null &&
     current.runs + dismissal.extraRuns + dismissal.runsOffBat >= current.target;
   const validExtras = Number.isInteger(Number(extraRuns)) && Number(extraRuns) >= 1 && Number(extraRuns) <= 100;
@@ -488,7 +490,9 @@ function ScoringSession({ id, isAdmin }) {
           {current.wickets + 1 === current.wicketLimit ? " · All out"
             : !["WIDE", "NO_BALL"].includes(dismissal.extraType) && current.legalBalls + 1 === match.oversPerInnings * 6
               ? " · End of innings" : ""}
-          {["WIDE", "NO_BALL"].includes(dismissal.extraType) && " · No legal ball used"}
+          {!legalDismissal && " · No legal ball used"}
+          {current.wickets + 1 < current.wicketLimit && (!legalDismissal || current.legalBalls + 1 < match.oversPerInnings * 6) &&
+            <> · Incoming batter will be the {incomingEnd(playerOutId === strikerId, completed, endsOver)}</>}
         </p>}
         <div className="modal-actions"><button type="button" disabled={saving} className="button button-soft" onClick={() => setWicketOpen(false)}>Cancel</button><button className="button button-dark" disabled={saving || invalidRunOut || reachesTarget}>Confirm wicket</button></div>
       </form></dialog>
