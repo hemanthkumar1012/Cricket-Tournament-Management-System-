@@ -204,6 +204,15 @@ function MatchView({ id, isAdmin }) {
     <button className="button button-soft" onClick={() => setReload(n => n + 1)}>Retry</button>
   </div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
+  function reviewWicket(wicket) {
+    setQuery("");
+    setFacing("");
+    setBowler("");
+    setFilter("Wickets");
+    setOver(wicket.overNumber, wicket.sequence ?? null);
+    focusOverReview();
+  }
+
   const selection = matchingDeliveries(commentary, { facing, bowler, query, over, filter: "All" });
   const highlights = matchingDeliveries(selection, { query: "", filter });
   if (oldestFirst) highlights.reverse();
@@ -295,7 +304,7 @@ function MatchView({ id, isAdmin }) {
         Compare bowling performances against {teamName(current.battingTeam)}
       </Link>}
       {current && <RunBreakdown innings={current} />}
-      {current && <Partnerships innings={current} />}
+      {current && <Partnerships innings={current} onDismissal={reviewWicket} />}
       {!!current?.overScores?.length && <details className="over-chart">
         <summary>Runs per over · Innings {current.number}</summary>
         {recent.count > 1 && <p>Last {recent.count} overs including the current over · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
@@ -506,13 +515,7 @@ function MatchView({ id, isAdmin }) {
           <div className="panel-heading"><div><span className="section-kicker">WICKETS</span><h3 id="dismissals" tabIndex={-1}>Fall of wickets</h3></div><span className="panel-step">{current?.fallOfWickets?.length || 0} WICKETS</span></div>
           {current?.fallOfWickets?.length ? <div className="fall-list">{current.fallOfWickets.map((wicket) => <div key={wicket.wicket}><span>{wicket.wicket} WKT</span><strong>{wicket.score}/{wicket.wicket}</strong><small>{wicket.batter} · {wicket.overs} ov</small>
             {wicket.overNumber && current.overScores?.length > 0 && (
-              <button className="button button-soft" onClick={() => {
-                setQuery("");
-                setFacing(""); setBowler("");
-                setFilter("Wickets");
-                setOver(wicket.overNumber, wicket.sequence ?? null);
-                focusOverReview();
-              }}>Review wicket {wicket.wicket}</button>
+              <button className="button button-soft" onClick={() => reviewWicket(wicket)}>Review wicket {wicket.wicket}</button>
             )}
           </div>)}</div> : <div className="empty-inline">No wickets have fallen in this innings.</div>}
         </section>

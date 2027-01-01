@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function Partnerships({ innings }) {
+export default function Partnerships({ innings, onDismissal }) {
   const stands = innings.partnerships;
   if (!stands?.length) return null;
 
@@ -23,6 +23,11 @@ export default function Partnerships({ innings }) {
                 {broken ? "Wicket " + (index + 1) : innings.completed ? "Unbroken" : "Batting"}
                 {best > 0 && runs === best && stands.length > 1 && " · Highest stand"}
               </span>
+              {broken && innings.fallOfWickets?.[index]?.overNumber && (
+                <button className="button button-soft" onClick={() => onDismissal(innings.fallOfWickets[index])}>
+                  How stand {index + 1} ended
+                </button>
+              )}
             </div>
             <div className="stand-meter" aria-hidden="true">
               <i style={{ width: best ? (runs / best) * 100 + "%" : "0%" }} />

@@ -233,3 +233,5 @@
 .unused-players summary { padding: .8rem 0; cursor: pointer; font-weight: 700; }
 
 #dismissals { scroll-margin-top: 7rem; }
+
+.stand-pair button { min-height: 44px; max-width: 100%; white-space: normal; margin-top: 6px; }
