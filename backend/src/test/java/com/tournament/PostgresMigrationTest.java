@@ -37,7 +37,7 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(21, flyway.migrate().migrationsExecuted);
+            assertEquals(22, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
@@ -65,11 +65,12 @@ class PostgresMigrationTest {
                 assertEquals("23514", assertThrows(SQLException.class, () ->
                         sql.execute("UPDATE matches SET " + invalid + " WHERE id = 1")).getSQLState());
             }
-            try (var index = sql.executeQuery("SELECT to_regclass('idx_fixture_start'), to_regclass('idx_league_results'), to_regclass('idx_review_over')")) {
+            try (var index = sql.executeQuery("SELECT to_regclass('idx_fixture_start'), to_regclass('idx_league_results'), to_regclass('idx_review_over'), to_regclass('idx_cup_lookup')")) {
                 assertTrue(index.next());
                 assertNotNull(index.getString(1));
                 assertNotNull(index.getString(2));
                 assertNotNull(index.getString(3));
+                assertNotNull(index.getString(4));
             }
             String draw = "INSERT INTO matches (team1_id, team2_id, cup_name, cup_slot, cup_attempt) "
                     + "VALUES (1, 2, 'College Cup', 2, 1)";
