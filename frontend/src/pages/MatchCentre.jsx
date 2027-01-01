@@ -236,6 +236,8 @@ function MatchView({ id, isAdmin }) {
   const recent = recentOvers(current?.overScores || [], span);
   const atOver = reviewed && overSeries(current.overScores, true).find(item => item.number === reviewed.number);
   const scores = deliveryScores(commentary, !feedLoading && !feedError && atOver);
+  const ballsAtReview = reviewed && (reviewed.number - 1) * 6 + reviewed.legalBalls;
+  const remainingAtReview = match.oversPerInnings * 6 - ballsAtReview;
   const bestOver = Math.max(0, ...(current?.overScores || []).map(item => item.runs));
   const overFilters = [
     ["Highest scoring overs only", row => row.runs === bestOver],
@@ -496,8 +498,11 @@ function MatchView({ id, isAdmin }) {
             {reviewed && <div className="over-review">
               <strong>Over {over} · {reviewed.runs}/{reviewed.wickets} · {reviewed.legalBalls} of 6 balls</strong>
               {reviewed.extras != null && <span>Off the bat {reviewed.runs - reviewed.extras} · Extras {reviewed.extras}</span>}
-              {current.target && atOver && atOver.runs < current.target && reviewed.number < current.overScores.length && (
-                <span>Needed {current.target - atOver.runs} off {6 * (match.oversPerInnings - reviewed.number)} balls</span>
+              {current.target && atOver && atOver.runs < current.target && remainingAtReview > 0 &&
+                (!current.completed || reviewed.number < current.overScores.length) && (
+                <span>Needed {current.target - atOver.runs} off {remainingAtReview} {remainingAtReview === 1 ? "ball" : "balls"}
+                  {" · Required rate "}{formatRate((current.target - atOver.runs) * 6 / remainingAtReview)}
+                </span>
               )}
               {atOver && <strong>Score {reviewed.legalBalls === 6 ? "after" : "during"} this over · {atOver.runs}/{atOver.wickets}</strong>}
               <button disabled={reviewed.number === 1} onClick={() => setOver(reviewed.number - 1)}>Previous over</button>

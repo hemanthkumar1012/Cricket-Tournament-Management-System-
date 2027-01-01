@@ -377,6 +377,7 @@ def exercise(browser, width):
     expect(page.locator(".commentary-row")).to_have_count(1)
     expect(page.locator(".filtered-total")).to_contain_text("6/0")
     expect(page.locator(".delivery-score")).to_contain_text("Score 19/0")
+    expect(page.locator(".over-review")).to_contain_text("Needed 4 off 4 balls · Required rate 6.00")
     button("Clear filters")
     expect(page.locator("#review-over")).to_have_value("2")
     check("review", ".highlight-filter")
