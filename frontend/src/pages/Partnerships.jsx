@@ -4,6 +4,8 @@ export default function Partnerships({ innings }) {
   const stands = innings.partnerships;
   if (!stands?.length) return null;
 
+  let total = 0;
+  const scores = stands.map(stand => (total += stand.runs));
   const best = Math.max(...stands.map(stand => stand.runs));
   return (
     <section className="stands" aria-label="Batting partnerships">
@@ -27,6 +29,7 @@ export default function Partnerships({ innings }) {
             </div>
             <div className="stand-total">
               <strong>{runs} {runs === 1 ? "run" : "runs"}</strong>
+              <span>Score {scores[index] - runs}/{index} to {scores[index]}/{broken ? index + 1 : index}</span>
               <span>{balls} {balls === 1 ? "ball" : "balls"}</span>
               {balls > 0 && <span>{(runs * 6 / balls).toFixed(2)} runs per over</span>}
             </div>
