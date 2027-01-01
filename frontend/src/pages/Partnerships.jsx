@@ -8,7 +8,7 @@ export default function Partnerships({ innings, onDismissal }) {
   const scores = stands.map(stand => (total += stand.runs));
   const best = Math.max(...stands.map(stand => stand.runs));
   return (
-    <section className="stands" aria-label="Batting partnerships">
+    <section id="stands" tabIndex={-1} className="stands" aria-label="Batting partnerships">
       <header>
         <h3>Partnerships</h3>
         <span>Innings {innings.number}</span>

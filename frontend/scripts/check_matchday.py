@@ -320,14 +320,15 @@ def exercise(browser, width):
     assert page.locator(".print-innings").evaluate(
         "el => el.nextSibling?.textContent?.trim() !== '}'"
     )
-    for label, target in [("Batting", "batting-card"), ("Bowling", "bowling-card"), ("Commentary", "delivery-feed")]:
+    for label, target in [("Partnerships", "stands"), ("Batting", "batting-card"), ("Bowling", "bowling-card"), ("Commentary", "delivery-feed")]:
         tap(page.locator(".score-jumps").get_by_role("button", name=label, exact=True))
         expect(page.locator("#" + target)).to_be_focused()
     check("bowling", ".bowling-table")
     page.locator(".comparison summary").press("Enter")
     expect(page.locator(".comparison tbody tr")).to_have_count(1)
     check("comparison", ".comparison")
-    page.locator(".over-chart:not(.comparison) summary").press("Enter")
+    button("Overs")
+    expect(page.locator("#over-chart summary")).to_be_focused()
     expect(page.locator(".over-chart li small").first).to_contain_text("Dots")
     page.locator(".over-chart select").select_option("1")
     expect(page.locator(".over-chart:not(.comparison)")).to_contain_text("7/0 off 2 balls")

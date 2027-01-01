@@ -298,6 +298,12 @@ function MatchView({ id, isAdmin }) {
         </table>
       </details>}
       {current && <nav className="score-jumps" aria-label="Scorecard sections">
+        {!!current.partnerships?.length && <button onClick={() => document.getElementById("stands").focus()}>Partnerships</button>}
+        {!!current.overScores?.length && <button onClick={() => {
+          const chart = document.getElementById("over-chart");
+          chart.open = true;
+          chart.querySelector("summary").focus();
+        }}>Overs</button>}
         <button onClick={() => document.getElementById("batting-card").focus()}>Batting</button>
         <button onClick={() => document.getElementById("bowling-card").focus()}>Bowling</button>
         {!!current.fallOfWickets?.length && <button onClick={() => document.getElementById("dismissals").focus()}>Fall of wickets</button>}
@@ -313,7 +319,7 @@ function MatchView({ id, isAdmin }) {
       </Link>}
       {current && <RunBreakdown innings={current} />}
       {current && <Partnerships innings={current} onDismissal={reviewWicket} />}
-      {!!current?.overScores?.length && <details className="over-chart">
+      {!!current?.overScores?.length && <details id="over-chart" className="over-chart">
         <summary>Runs per over · Innings {current.number}</summary>
         {current.overScores.length > 1 && <label>Recent form{" "}
           <select className="button button-soft" value={span} onChange={event => setSpan(Number(event.target.value))}>
