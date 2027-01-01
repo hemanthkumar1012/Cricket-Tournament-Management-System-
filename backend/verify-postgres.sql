@@ -294,6 +294,13 @@ SELECT upper(btrim(cup_name)) AS cup, count(DISTINCT cup_name)
 FROM cricpulse.matches WHERE cup_name IS NOT NULL
 GROUP BY upper(btrim(cup_name)) HAVING count(DISTINCT cup_name) > 1;
 
+-- Check that both teams have enough players for the saved wicket limit.
+SELECT i.id FROM cricpulse.innings i
+WHERE i.wicket_limit IS NOT NULL AND (
+    i.wicket_limit >= (SELECT count(*) FROM cricpulse.players p WHERE p.team_id = i.batting_team_id)
+    OR NOT EXISTS (SELECT 1 FROM cricpulse.players p WHERE p.team_id = i.bowling_team_id)
+);
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at

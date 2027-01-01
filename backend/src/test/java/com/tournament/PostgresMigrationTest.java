@@ -191,6 +191,8 @@ class PostgresMigrationTest {
                     "UPDATE matches SET status = 'LIVE', current_innings = 1 WHERE id = 1; UPDATE ball_events SET is_wicket = false, player_out_id = NULL, dismissal_type = NULL");
             checkAudit(sql, audit, "Check for cup names that differ only in case or outer spaces.",
                     "UPDATE matches SET cup_name = 'college cup' WHERE cup_attempt = 2");
+            checkAudit(sql, audit, "Check that both teams have enough players for the saved wicket limit.",
+                    "UPDATE innings SET wicket_limit = 2 WHERE id = 1");
             String departures = audit.substring(audit.indexOf("WITH departures AS"));
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");
