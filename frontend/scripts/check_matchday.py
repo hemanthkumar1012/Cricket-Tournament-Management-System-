@@ -441,6 +441,8 @@ def exercise(browser, width):
     expect(page.get_by_label("Fixture competition")).to_have_value("league")
     page.go_back()
     page.get_by_label("Find a team in the table").clear()
+    page.get_by_label("Unbeaten in completed games").check()
+    expect(page.locator(".standings-table tbody tr")).to_have_count(4)
     page.get_by_label("Latest result").select_option("T")
     expect(page.locator(".standings-table tbody tr")).to_have_count(2)
     button("Clear table filters")

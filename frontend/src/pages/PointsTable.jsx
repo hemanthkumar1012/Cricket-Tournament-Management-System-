@@ -27,6 +27,7 @@ export default function PointsTable() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
   const playedOnly = params.get("played") === "1";
+  const unbeaten = params.get("unbeaten") === "1";
   const last = params.get("last") || "";
   const inspect = params.get("side") || "";
   function filter(key, value) {
@@ -140,6 +141,7 @@ export default function PointsTable() {
   const rival = ranked.find(row => String(row.teamId) === params.get("against") && row !== selected);
   const visible = ranked
     .filter(row => !last || row.form?.[0]?.outcome === last)
+    .filter(row => !unbeaten || (row.played > row.noResult && row.lost === 0))
     .filter(row => !playedOnly || row.played > 0)
     .filter(row => [row.team, row.shortName].some(name => name?.toLowerCase().includes(query.trim().toLowerCase())));
   return (
@@ -174,16 +176,21 @@ export default function PointsTable() {
           <input type="checkbox" checked={playedOnly} onChange={event => filter("played", event.target.checked ? "1" : "")} />
           Only teams with a result
         </label>
+        <label className="played-filter">
+          <input type="checkbox" checked={unbeaten} onChange={event => filter("unbeaten", event.target.checked ? "1" : "")} />
+          Unbeaten in completed games
+        </label>
         <label className="form-filter">Latest result
           <select value={last} onChange={event => filter("last", event.target.value)}>
             <option value="">All teams</option>
             {Object.entries(outcomes).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
           </select>
         </label>
-        {(query || playedOnly || last) && (
+        {(query || unbeaten || playedOnly || last) && (
           <button className="button button-soft" onClick={() => {
             const next = new URLSearchParams(params);
             next.delete("last");
+            next.delete("unbeaten");
             next.delete("played");
             next.delete("q");
             setParams(next, { replace: true });
