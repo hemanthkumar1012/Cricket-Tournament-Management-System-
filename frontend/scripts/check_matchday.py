@@ -363,6 +363,8 @@ def exercise(browser, width):
         assert abs(search["width"] - menu["width"]) < 2
     button("Previous over")
     button("All")
+    page.get_by_label("Search recent commentary").fill("0.3")
+    expect(page.locator(".commentary-row")).to_have_count(1)
     page.get_by_label("Search recent commentary").fill("unmatched")
     button("No matching deliveries. Clear filters")
     page.locator(".table-scroll").first.press("ArrowRight")

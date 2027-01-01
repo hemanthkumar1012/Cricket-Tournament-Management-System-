@@ -24,3 +24,9 @@ it("keeps completed bat runs separate from running byes", () => {
     expect(matchingDeliveries([three, bye, ball], { query: "", filter })).toEqual([three]);
   }
 });
+
+it("finds every attempt at a ball, including an illegal delivery", () => {
+  const wide = { overNumber: 2, ballInOver: 3, extraType: "WIDE" };
+  const legal = { ...wide, extraType: "NONE" };
+  expect(matchingDeliveries([wide, legal, ball], { query: "1.3", filter: "All" })).toEqual([wide, legal]);
+});
