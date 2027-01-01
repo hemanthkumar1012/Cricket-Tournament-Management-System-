@@ -246,7 +246,7 @@ function MatchView({ id, isAdmin }) {
   const comparison = compareOvers(match.innings?.[0]?.overScores, match.innings?.[1]?.overScores);
   const recent = recentOvers(current?.overScores || [], span);
   const atOver = reviewed && overSeries(current.overScores, true).find(item => item.number === reviewed.number);
-  const scores = deliveryScores(commentary, !feedLoading && !feedError && atOver);
+  const scores = deliveryScores(commentary, !feedLoading && !feedError && atOver, reviewed);
   const ballsAtReview = reviewed && (reviewed.number - 1) * 6 + reviewed.legalBalls;
   const remainingAtReview = match.oversPerInnings * 6 - ballsAtReview;
   const bestOver = Math.max(0, ...(current?.overScores || []).map(item => item.runs));

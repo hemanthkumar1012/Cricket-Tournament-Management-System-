@@ -40,3 +40,11 @@ it("uses delivery sequences for two attempts at the same position after undo", (
     { runs: 31, wickets: 2 }, { runs: 31, wickets: 1 }, { runs: 30, wickets: 1 },
   ]);
 });
+
+it("withholds a running score while the feed still includes an undone boundary", () => {
+  const over = { number: 2, runs: 0, wickets: 0, legalBalls: 1 };
+  const ball = { overNumber: 2, runsOffBat: 4, extraRuns: 0, sequence: 9 };
+  expect(deliveryScores([ball], { runs: 10, wickets: 1 }, over).size).toBe(0);
+  expect(deliveryScores([{ ...ball, runsOffBat: 0 }], { runs: 10, wickets: 1 }, over).get(9))
+    .toEqual({ runs: 10, wickets: 1 });
+});

@@ -28,9 +28,16 @@ export function recentOvers(overs, span = 5) {
 }
 
 // The over feed arrives newest first. Reconstruct totals before applying any player filters.
-export function deliveryScores(events, end) {
+export function deliveryScores(events, end, over) {
   const scores = new Map();
   if (!end) return scores;
+  if (over) {
+    const runs = events.reduce((sum, ball) => sum + ball.runsOffBat + ball.extraRuns, 0);
+    const wickets = events.filter(ball => ball.wicket).length;
+    const legal = events.filter(ball => !["NO_BALL", "WIDE"].includes(ball.extraType)).length;
+    if (runs !== over.runs || wickets !== over.wickets || legal !== over.legalBalls ||
+        events.some(ball => ball.overNumber !== over.number)) return scores;
+  }
   let { runs, wickets } = end;
   for (const event of events) {
     scores.set(event.sequence, { runs, wickets });
