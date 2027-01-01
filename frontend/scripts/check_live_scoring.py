@@ -104,6 +104,22 @@ def exercise(browser, client, login, teams, width):
     expect(score).to_contain_text("0/0", timeout=8000)
     expect(spectator.locator(".selected-wicket")).to_have_count(0)
 
+    press("Wicket")
+    scorer.get_by_label("Dismissal type").select_option("RUN_OUT")
+    scorer.get_by_label("Delivery type for dismissal").select_option("NO_BALL_EXTRAS")
+    scorer.get_by_label("Runs completed before the run-out").fill("2")
+    scorer.get_by_label("Batter who is out").select_option(label="Raj")
+    press("Confirm wicket")
+    expect(score).to_contain_text("3/1", timeout=8000)
+    expect(score).to_contain_text("0.0 overs")
+    expect(spectator.locator(".stand-pair")).to_contain_text("Anu 0 · Raj 0 · Extras 3")
+    spectator.get_by_role("button", name="How stand 1 ended").click()
+    expect(spectator.locator(".delivery-score")).to_contain_text("Score 3/1")
+    expect(spectator.locator(".commentary-row")).to_contain_text("Raj run out on a no-ball")
+    press("↶ Undo last ball")
+    expect(score).to_contain_text("0/0", timeout=8000)
+    expect(spectator.locator(".stand-pair")).to_have_count(0)
+
     for wicket in (1, 2):
         if wicket == 2:
             scorer.get_by_role("combobox", name="Striker", exact=True).select_option(label="Uma")
