@@ -22,7 +22,8 @@ def exercise(browser, client, login, teams, width):
     viewport = {"width": width, "height": 390 if width == 844 else 850}
     scorer = browser.new_page(viewport=viewport, has_touch=width < 1000)
     spectator = browser.new_page(viewport=viewport)
-    scorer.on("dialog", lambda dialog: dialog.accept())
+    prompts = []
+    scorer.on("dialog", lambda dialog: (prompts.append(dialog.message), dialog.accept()))
     scorer.goto(ROOT + "/scorer/" + str(match["id"]))
     scorer.get_by_placeholder("Username").fill(login["username"])
     scorer.get_by_placeholder("Password").fill(login["password"])
@@ -100,6 +101,7 @@ def exercise(browser, client, login, teams, width):
     expect(selected).to_contain_text("Anu bowled")
     press("Undo last ball")
     expect(score).to_contain_text("0/1", timeout=8000)
+    assert "restores Uma" in prompts[-1]
     expect(scorer.locator(".scoring-controls")).to_be_visible()
     expect(spectator.locator(".commentary-row")).to_have_count(1)
     for page in (scorer, spectator):
