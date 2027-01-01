@@ -234,6 +234,7 @@
 
 #dismissals { scroll-margin-top: 7rem; }
 
+.stand-pair { display: grid; min-width: 0; gap: 4px; justify-items: start; overflow-wrap: anywhere; }
 .stand-pair button { min-height: 44px; max-width: 100%; white-space: normal; margin-top: 6px; }
 
 .over-chart li small { grid-column: 1 / -1; overflow-wrap: anywhere; font-size: 14px; }

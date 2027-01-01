@@ -312,6 +312,9 @@ def exercise(browser, width):
     expect(page.locator(".stand-total")).to_contain_text("Score 0/0 to 7/1")
     button("How stand 1 ended")
     expect(page.locator(".selected-wicket")).to_have_count(1)
+    split, end = page.locator(".stand-pair span").all()
+    totals = split.bounding_box()
+    assert end.bounding_box()["y"] >= totals["y"] + totals["height"] - 1
     check("stands", ".stands")
     page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true})")
     button("Copy match score")
