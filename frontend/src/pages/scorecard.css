@@ -239,3 +239,14 @@
 .over-chart li small { grid-column: 1 / -1; overflow-wrap: anywhere; font-size: 14px; }
 
 .comparison th button { min-width: 44px; }
+
+.scorecard-table .review-player {
+  display: block;
+  min-height: 44px;
+  padding: 4px 0;
+  color: #07583c;
+  text-decoration: underline;
+  font-size: 14px;
+  cursor: pointer;
+}
+@media print { .review-player { display: none !important; } }

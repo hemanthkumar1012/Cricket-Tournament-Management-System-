@@ -343,6 +343,11 @@ def exercise(browser, width):
     assert saved.value.suggested_filename == "CricPulse-4-scorecard.txt"
     assert "Innings 2 · Vizag Waves 19/0" in saved.value.path().read_text()
     check("bowling", ".bowling-table")
+    tap(page.locator("#batting-card .review-player").first)
+    expect(page.get_by_label("Commentary by striker")).not_to_have_value("")
+    tap(page.locator("#bowling-card .review-player").first)
+    expect(page.get_by_label("Commentary by bowler")).not_to_have_value("")
+    expect(page.get_by_label("Commentary by striker")).to_have_value("")
     page.locator(".comparison summary").press("Enter")
     expect(page.locator(".comparison tbody tr")).to_have_count(1)
     check("comparison", ".comparison")

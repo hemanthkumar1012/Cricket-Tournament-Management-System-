@@ -217,6 +217,17 @@ function MatchView({ id, isAdmin }) {
     <button className="button button-soft" onClick={() => setReload(n => n + 1)}>Retry</button>
   </div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
+  function reviewPlayer(line, batting) {
+    setQuery("");
+    setPartner("");
+    setFacing(batting ? String(line.playerId) : "");
+    setBowler(batting ? "" : String(line.playerId));
+    setFilter("All");
+    setPages([]);
+    setOver("");
+    focusOverReview();
+  }
+
   function reviewWicket(wicket) {
     setQuery("");
     setPartner(""); setFacing("");
@@ -385,6 +396,8 @@ function MatchView({ id, isAdmin }) {
           <div className="panel-heading"><div><span className="section-kicker">BATTING SCORECARD</span><h3>{teamName(current.battingTeam)}</h3></div><span className="panel-step">{current.overs} OVERS</span></div>
           <div className="table-scroll" id="batting-card" tabIndex={0} role="region" aria-label="Batting figures"><table className="scorecard-table"><thead><tr><th>Batter</th><th aria-label="Runs">R</th><th aria-label="Balls faced">B</th><th>4s</th><th>6s</th><th aria-label="Strike rate">SR</th></tr></thead><tbody>
             {(current.battingCard || []).map((batter) => <tr key={batter.playerId}><td><strong>{batter.player}{batter.onStrike && <><span aria-hidden="true"> *</span><span className="sr-only"> on strike</span></>}</strong><small>{batter.howOut}</small>
+              {current.overScores?.length > 0 && <button className="review-player" onClick={() => reviewPlayer(batter, true)}
+                aria-label={"Recent balls faced by " + batter.player + " #" + batter.playerId}>Balls faced</button>}
               {batter.singles != null && <small>1s {batter.singles} · 2s {batter.twos} · 3s {batter.threes}</small>}
               {batter.dotsFaced != null && <small>{batter.dotsFaced} {batter.dotsFaced === 1 ? "dot" : "dots"}</small>}</td><td>{batter.runs}</td><td>{batter.balls}</td><td>{batter.fours}</td><td>{batter.sixes}</td><td>{batter.balls ? formatRate(batter.strikeRate) : "—"}</td></tr>)}
             {!current.battingCard?.length && <tr><td colSpan="6">No batting figures yet.</td></tr>}
@@ -414,6 +427,8 @@ function MatchView({ id, isAdmin }) {
           <div className="table-scroll" id="bowling-card" tabIndex={0} role="region" aria-label="Bowling figures"><table className="scorecard-table bowling-table"><thead><tr><th>Bowler</th><th aria-label="Overs">O</th><th aria-label="Maidens">M</th><th aria-label="Runs">R</th><th aria-label="Wickets">W</th><th aria-label="Economy rate">ECO</th></tr></thead><tbody>
             {(current.bowlingCard || []).map((bowler) => <tr key={bowler.playerId}><td>
               <strong>{bowler.player}</strong>
+              <button className="review-player" onClick={() => reviewPlayer(bowler, false)}
+                aria-label={"Recent balls bowled by " + bowler.player + " #" + bowler.playerId}>Balls bowled</button>
               {bowler.dotBalls != null && <small className="bowling-detail">
                 Dots {bowler.dotBalls} · Wides {bowler.wides} · No-balls {bowler.noBalls}
               {bowler.wideRuns != null && <> · Extras conceded {bowler.wideRuns + bowler.noBallExtras}</>}
