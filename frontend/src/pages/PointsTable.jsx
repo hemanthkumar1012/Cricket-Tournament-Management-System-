@@ -139,6 +139,7 @@ export default function PointsTable() {
   const ranked = rows.map((row, index) => ({ ...row, position: index + 1 }));
   const selected = ranked.find(row => String(row.teamId) === inspect);
   const rival = ranked.find(row => String(row.teamId) === params.get("against") && row !== selected);
+  const nextSide = selected && ranked[selected.position - 2];
   const visible = ranked
     .filter(row => !last || row.form?.[0]?.outcome === last)
     .filter(row => !unbeaten || (row.played > row.noResult && row.lost === 0))
@@ -277,6 +278,13 @@ export default function PointsTable() {
                 <option key={row.teamId} value={row.teamId}>{row.team}</option>)}
             </select>
           </label>
+          {nextSide && <p>
+            {nextSide.team} are one place above · {nextSide.points === selected.points
+              ? "Level on points" : "Points gap " + (nextSide.points - selected.points)}
+            {" "}<button className="button button-soft" onClick={() => filter("against", String(nextSide.teamId))}>
+              Compare with rank {nextSide.position}
+            </button>
+          </p>}
           {rival && <div className="form-comparison">
             <p>{rival.team} · Rank {rival.position} · {rival.points} points · NRR {Number(rival.netRunRate).toFixed(3)}</p>
             <p>{selected.team} · {selected.points === rival.points ? "Level on points" :
