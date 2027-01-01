@@ -301,6 +301,9 @@ export default function PointsTable() {
               Head-to-head fixtures
             </Link>
           </div>}
+          {rival && <Link className="button button-soft" to={"/stats?" + new URLSearchParams({
+            team: selected.teamId, opponent: rival.teamId, competition: "league", completed: "1",
+          })}>Players in completed head-to-head matches</Link>}
           <RecentForm {...selected} />
           {selected.battedFirst > 0 && <p>Batting first · Won {selected.defended} of {selected.battedFirst}</p>}
           {selected.tossWins > 0 && <p>After winning the toss · Won {selected.winsAfterToss} of {selected.tossWins}</p>}
