@@ -301,6 +301,11 @@ WHERE i.wicket_limit IS NOT NULL AND (
     OR NOT EXISTS (SELECT 1 FROM cricpulse.players p WHERE p.team_id = i.bowling_team_id)
 );
 
+-- Check for innings closed before the target, last wicket or final ball.
+SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON m.id = i.match_id
+WHERE i.completed AND i.wickets < i.wicket_limit AND i.legal_balls < 6 * m.overs_per_innings
+  AND (i.target IS NULL OR i.runs < i.target);
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
