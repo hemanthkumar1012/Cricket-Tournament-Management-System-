@@ -269,6 +269,7 @@ def exercise(browser, width):
     expect(page.locator(".batting-pair strong")).to_have_count(2)
     page.locator(".scorer-extras summary").press("Enter")
     expect(page.locator(".scorer-extras")).to_contain_text("No-balls 1")
+    expect(page.locator(".delivery-summary").first).to_contain_text("Boundaries 0 · Extras 1")
     check("pair", ".delivery-summary:has(.batting-pair)")
     check("controls", ".scoring-controls")
     button("↶ Undo last ball")
