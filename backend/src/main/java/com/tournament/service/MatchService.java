@@ -64,17 +64,15 @@ public class MatchService {
             throw new IllegalStateException("Only a league fixture awaiting the toss can be rescheduled.");
         }
         String venue = request.venue().strip();
-        if (request.scheduledAt().equals(match.getScheduledAt()) && venue.equals(match.getVenue())) {
-            throw new IllegalArgumentException("Change the ground or the start time.");
+        int overs = request.oversPerInnings() == null ? match.getOversPerInnings() : request.oversPerInnings();
+        if (overs == match.getOversPerInnings() && request.scheduledAt().equals(match.getScheduledAt()) && venue.equals(match.getVenue())) {
+            throw new IllegalArgumentException("Change the ground, start time or number of overs.");
         }
-        var sides = Set.of(match.getTeam1().getId(), match.getTeam2().getId());
-        for (Match other : matches.findByScheduledAt(request.scheduledAt())) {
-            if (id.equals(other.getId()) || other.getStatus() == MatchStatus.ABANDONED) continue;
-            if (sides.contains(other.getTeam1().getId()) || sides.contains(other.getTeam2().getId())
-                    || venue.equalsIgnoreCase(other.getVenue())) {
-                throw new IllegalArgumentException("A team or the ground is already booked for this start time.");
-            }
+        var sides = List.of(match.getTeam1().getId(), match.getTeam2().getId());
+        if (matches.countClashes(request.scheduledAt(), sides, venue, id) > 0) {
+            throw new IllegalArgumentException("A team or the ground is already booked for this start time.");
         }
+        match.setOversPerInnings(overs);
         match.setVenue(venue);
         match.setScheduledAt(request.scheduledAt());
         return publishSetup(match);
@@ -282,7 +280,7 @@ public class MatchService {
             eventType = "over_complete";
         }
 
-        MatchView response = view(match);
+        MatchView response = viewWithScore(match, current.getId(), deliveries, score);
         long sequence = event.getSequence();
         String publishedType = eventType;
         boolean standingsChanged = matchComplete && match.getCupName() == null;
@@ -327,14 +325,15 @@ public class MatchService {
         });
 
         List<Innings> matchInnings = innings.findByMatch_IdOrderByNumberAsc(matchId);
-        Score corrected = calculate(affected);
+        List<BallEvent> remaining = balls.findByInnings_IdOrderBySequenceAsc(affected.getId());
+        Score corrected = engine.calculate(affected, remaining, match.getOversPerInnings(), inningsLimit(affected));
         applyScore(affected, corrected);
         affected.setCompleted(corrected.completed());
 
         Innings first = matchInnings.getFirst();
         Innings second = matchInnings.size() > 1 ? matchInnings.get(1) : null;
         if (!first.isCompleted() && second != null
-                && balls.findByInnings_IdOrderBySequenceAsc(second.getId()).isEmpty()) {
+                && !balls.existsByInnings_Id(second.getId())) {
             innings.delete(second);
             second = null;
         }
@@ -352,7 +351,7 @@ public class MatchService {
 
         long undoSequence = match.getNextSequence();
         match.setNextSequence(undoSequence + 1);
-        MatchView response = view(match);
+        MatchView response = viewWithScore(match, affected.getId(), remaining, corrected);
         boolean standingsChanged = match.getCupName() == null
                 && (wasCompleted || match.getStatus() == MatchStatus.COMPLETED);
         afterCommit(() -> {
@@ -374,7 +373,7 @@ public class MatchService {
                 .sorted(Comparator.comparing(Match::getScheduledAt, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(Match::getId))
                 .map(match -> view(match, squads, byMatch.getOrDefault(match.getId(), List.of()),
-                        id -> byInnings.getOrDefault(id, List.of()))).toList();
+                        inn -> inningsView(inn, squads, byInnings.getOrDefault(inn.getId(), List.of()), null))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -384,6 +383,14 @@ public class MatchService {
 
     @Transactional(readOnly = true)
     public CommentaryView commentary(Long matchId, Integer number, Integer over) {
+        return commentary(matchId, number, over, null);
+    }
+
+    @Transactional(readOnly = true)
+    public CommentaryView commentary(Long matchId, Integer number, Integer over, Long before) {
+        if (before != null && (number == null || over != null || before < 1)) {
+            throw new IllegalArgumentException("Choose an innings and a positive delivery number to read earlier balls.");
+        }
         Match match = requireMatch(matchId);
         if (number != null && (number < 1 || number > 2)) {
             throw new IllegalArgumentException("Choose innings 1 or 2.");
@@ -393,11 +400,12 @@ public class MatchService {
                 throw new IllegalArgumentException("Choose an innings and an over within the match limit.");
             }
             var events = balls.findByMatchIdAndInnings_NumberAndOverNumberOrderBySequenceDesc(matchId, number, over);
-            return new CommentaryView(events.stream().map(this::ballView).toList());
+            return new CommentaryView(events.stream().map(this::ballView).toList(), false);
         }
         List<BallEvent> all = number == null ? balls.findTop100ByMatchIdOrderBySequenceDesc(matchId)
-                : balls.findTop100ByMatchIdAndInnings_NumberOrderBySequenceDesc(matchId, number);
-        return new CommentaryView(all.stream().map(this::ballView).toList());
+                : balls.findTop101ByMatchIdAndInnings_NumberAndSequenceLessThanOrderBySequenceDesc(
+                        matchId, number, before == null ? Long.MAX_VALUE : before);
+        return new CommentaryView(all.stream().limit(100).map(this::ballView).toList(), all.size() > 100);
     }
 
     @Transactional(readOnly = true)
@@ -481,8 +489,9 @@ public class MatchService {
                 throw new IllegalArgumentException("A no-ball can only result in a run-out dismissal");
             }
             if (type == ExtraType.WIDE && request.dismissalType() != DismissalType.RUN_OUT
-                    && request.dismissalType() != DismissalType.STUMPED) {
-                throw new IllegalArgumentException("A wide can only result in a run-out or stumping");
+                    && request.dismissalType() != DismissalType.STUMPED
+                    && request.dismissalType() != DismissalType.HIT_WICKET) {
+                throw new IllegalArgumentException("For a wide, choose run-out, stumped or hit wicket.");
             }
         } else if (request.dismissalType() != null || request.playerOutId() != null) {
             throw new IllegalArgumentException("Dismissal details are only valid when a wicket is recorded");
@@ -496,11 +505,6 @@ public class MatchService {
 
     private int inningsLimit(Innings innings) {
         return innings.getWicketLimit() == null ? wicketLimit(innings.getBattingTeam()) : innings.getWicketLimit();
-    }
-
-    private Score calculate(Innings inn) {
-        return engine.calculate(inn, balls.findByInnings_IdOrderBySequenceAsc(inn.getId()),
-                inn.getMatch().getOversPerInnings(), inningsLimit(inn));
     }
 
     private void applyScore(Innings inn, Score score) {
@@ -533,17 +537,23 @@ public class MatchService {
     }
 
     private MatchView view(Match match) {
+        return viewWithScore(match, null, List.of(), null);
+    }
+
+    private MatchView viewWithScore(Match match, Long changedId, List<BallEvent> deliveries, Score score) {
         Map<Long, TeamView> sides = Map.of(
                 match.getTeam1().getId(), teamService.findById(match.getTeam1().getId()),
                 match.getTeam2().getId(), teamService.findById(match.getTeam2().getId()));
         return view(match, sides, innings.findByMatch_IdOrderByNumberAsc(match.getId()),
-                balls::findByInnings_IdOrderBySequenceAsc);
+                inn -> inn.getId().equals(changedId)
+                        ? inningsView(inn, sides, deliveries, score)
+                        : inningsView(inn, sides, balls.findByInnings_IdOrderBySequenceAsc(inn.getId()), null));
     }
 
     private MatchView view(Match match, Map<Long, TeamView> sides, List<Innings> records,
-                           java.util.function.Function<Long, List<BallEvent>> deliveries) {
+                           java.util.function.Function<Innings, InningsView> renderInnings) {
         List<InningsView> inningViews = records.stream().sorted(Comparator.comparingInt(Innings::getNumber))
-                .map(inn -> inningsView(inn, sides, deliveries.apply(inn.getId()))).toList();
+                .map(renderInnings).toList();
         return new MatchView(match.getId(), sides.get(match.getTeam1().getId()),
                 sides.get(match.getTeam2().getId()), match.getVenue(), match.getScheduledAt(),
                 match.getOversPerInnings(),
@@ -553,11 +563,11 @@ public class MatchService {
                 inningViews, match.getCupName(), match.getCupSlot(), match.getCupAttempt(), match.getAdvancedTo(), match.getNextSequence());
     }
 
-    private InningsView inningsView(Innings inn, Map<Long, TeamView> sides, List<BallEvent> events) {
+    private InningsView inningsView(Innings inn, Map<Long, TeamView> sides, List<BallEvent> events, Score calculated) {
         Long previousBowler = inn.getCurrentBowler() == null && !events.isEmpty()
                 ? events.getLast().getBowler().getId() : null;
         int limit = inningsLimit(inn);
-        Score score = engine.calculate(inn, events, inn.getMatch().getOversPerInnings(), limit);
+        Score score = calculated != null ? calculated : engine.calculate(inn, events, inn.getMatch().getOversPerInnings(), limit);
         return new InningsView(inn.getId(), inn.getNumber(), sides.get(inn.getBattingTeam().getId()),
                 sides.get(inn.getBowlingTeam().getId()), score.runs(), score.wickets(),
                 ScoringEngine.overs(score.legalBalls()), score.legalBalls(), score.extras(),
@@ -579,7 +589,8 @@ public class MatchService {
                 event.getStriker().getName(), event.getNonStriker().getName(), event.getBowler().getName(),
                 event.getRunsOffBat(), event.getExtraType(), event.getExtraRuns(), event.isWicket(),
                 event.getDismissalType(), event.getPlayerOut() == null ? null : event.getPlayerOut().getName(),
-                event.getCommentary(), event.getCreatedAt(), label);
+                event.getCommentary(), event.getCreatedAt(), label,
+                event.getStriker().getId(), event.getNonStriker().getId(), event.getBowler().getId());
     }
 
     private String clean(String value) {

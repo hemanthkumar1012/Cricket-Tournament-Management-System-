@@ -69,3 +69,26 @@ V14 checks player names and roles on new writes. Resolve any blank names or unsu
 V15 checks that team and captain names are present. Correct missing names in the source export and repeat the rehearsal in a fresh schema. Do not edit Flyway history to undo a failed import.
 
 The Render blueprint gives Hikari two seconds to validate a pooled connection within the five-second wait. DB_VALIDATION_MS applies to connections already in the pool. It cannot resolve a refused connection at startup. Keep it below DB_POOL_WAIT_MS during rehearsals.
+
+### Team names before V16
+
+On the isolated copy, run this check before applying V16 or loading a new export. Use the source staging table in place of cricpulse.teams when checking an export.
+
+```sql
+SELECT upper(btrim(team_name)), count(*) FROM cricpulse.teams
+GROUP BY upper(btrim(team_name)) HAVING count(*) > 1;
+```
+
+V16 prevents concurrent registrations that differ only by case or surrounding spaces. If any group has more than one team, check the IDs and fixtures with the organiser. Preserve both records until the correct names are confirmed. Restore the pre-rehearsal snapshot if validation fails and leave MySQL active.
+
+V17 indexes individual over reviews. Compare plans for the busiest innings on the development copy. Keep the existing innings and sequence index for history pages that span several overs.
+
+### Rehearse V18 on a disposable copy
+
+V18 allows hit wicket off a single wide under MCC Law 22.9. Run the import audit, score this dismissal and undo it. Check that the wide adds one run and no legal ball. Keep MySQL active. If the rehearsal fails, restore the pre-V18 development snapshot and use the matching previous build. Earlier releases cannot accept these dismissals.
+
+V19 links each delivery to its own innings and fixture together. Run the totals audit before validating fk_delivery_fixture on the development copy. If a match ID disagrees, check the source scorebook before reimporting. Never move a ball to another match just to pass the check.
+
+### Verify the current innings after importing fixtures
+
+V21 checks new writes while leaving existing rows for review. A scheduled fixture or a washout before play has no current innings. A live game must point to the first or second innings. Run the pointer and live fixture queries together on the isolated copy. Compare each flagged game with the last saved delivery before validating the constraint. If scoring or undo fails, pause the rehearsal and restore the development snapshot from before V21. Keep the MySQL service unchanged.

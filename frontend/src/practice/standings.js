@@ -5,6 +5,7 @@ export function standings(teams, matches) {
       {
         teamId: team.id,
         team: team.name,
+        shortName: team.shortName,
         form: [],
         played: 0,
         won: 0,
@@ -15,13 +16,17 @@ export function standings(teams, matches) {
         points: 0,
         scored: 0,
         faced: 0,
+        unusedBalls: 0,
         conceded: 0,
         bowled: 0,
       },
     ]),
   );
   const results = matches.filter(m => !m.cupName && ["COMPLETED", "ABANDONED"].includes(m.status));
-  const start = match => Date.parse(match.scheduledAt) || 0;
+  const start = match => {
+    const time = Date.parse(match.scheduledAt);
+    return Number.isFinite(time) ? time : -Infinity;
+  };
   results.sort((a, b) => start(b) - start(a) || b.id - a.id);
   for (const match of results) {
     for (const side of [match.team1, match.team2]) {
@@ -29,7 +34,8 @@ export function standings(teams, matches) {
       if (form.length < 5) {
         const outcome = match.status === "ABANDONED" ? "NR"
           : !match.winner ? "T" : match.winner.id === side.id ? "W" : "L";
-        form.push({ matchId: match.id, outcome });
+        const rival = side.id === match.team1.id ? match.team2 : match.team1;
+        form.push({ matchId: match.id, outcome, opponentId: rival.id, opponent: rival.name, result: match.result });
       }
     }
   }
@@ -60,6 +66,7 @@ export function standings(teams, matches) {
         innings.wickets >= innings.wicketLimit ? match.oversPerInnings * 6 : innings.legalBalls;
       batting.scored += innings.runs;
       batting.faced += balls;
+      batting.unusedBalls += balls - innings.legalBalls;
       bowling.conceded += innings.runs;
       bowling.bowled += balls;
     }

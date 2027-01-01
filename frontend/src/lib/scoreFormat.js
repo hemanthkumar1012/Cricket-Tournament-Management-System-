@@ -45,11 +45,15 @@ function ballOutcome(event) {
     const batter = event.playerOut || "Batter";
     const total = (event.runsOffBat ?? 0) + (event.extraRuns ?? 0);
     const type = event.extraType === "WIDE" ? "wide" : event.extraType === "NO_BALL" ? "no-ball" : "";
+    const bye = event.extraType === "BYE" ? "bye" : event.extraType === "LEG_BYE" ? "leg bye" : "";
+    if (bye && total) return batter + " " + dismissal + " · " + total + " " + bye + (total === 1 ? "" : "s");
     const detail = total ? " · " + total + (total === 1 ? " run" : " runs") : "";
     return batter + " " + dismissal + (type ? " on a " + type : "") + detail;
   }
   const runs = (event.runsOffBat ?? 0) + (event.extraRuns ?? 0);
   if (runs === 0) return "Dot ball";
+  if (event.extraType === "NO_BALL" && event.runsOffBat > 0)
+    return "No-ball · " + runs + " runs (" + event.runsOffBat + " off the bat)";
   const extras = { WIDE: "Wide", NO_BALL: "No-ball", BYE: "Byes", LEG_BYE: "Leg byes" };
   const type = extras[event.extraType];
   return (type ? type + " · " : "") + runs + (runs === 1 ? " run" : " runs");

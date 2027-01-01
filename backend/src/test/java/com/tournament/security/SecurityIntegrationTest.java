@@ -59,6 +59,9 @@ class SecurityIntegrationTest {
         var moved = matches.reschedule(game.id(), slot, game.nextSequence());
         assertEquals(game.id(), moved.id());
         assertEquals(slot.scheduledAt(), moved.scheduledAt());
+        assertEquals(10, moved.oversPerInnings());
+        var shorter = new ScheduleRequest(slot.venue(), slot.scheduledAt(), 6);
+        assertEquals(6, matches.reschedule(game.id(), shorter, moved.nextSequence()).oversPerInnings());
         assertThrows(IllegalStateException.class, () -> matches.reschedule(game.id(), slot, game.nextSequence()));
         var toss = matches.saveToss(game.id(), new TossRequest(a, TossDecision.BAT));
         assertThrows(IllegalStateException.class, () -> matches.reschedule(game.id(), slot, toss.nextSequence()));
@@ -76,6 +79,19 @@ class SecurityIntegrationTest {
         Long id = matches.create(new MatchRequest(home, away, "Oval", null, 2)).id();
         matches.saveToss(id, new TossRequest(home, TossDecision.BAT));
         matches.start(id, new StartMatchRequest(ravi, ajay, uma));
+        var hit = matches.recordBall(id, new BallRequest(ravi, ajay, uma, 0, ExtraType.WIDE, 1,
+                true, DismissalType.HIT_WICKET, ravi, null));
+        var card = hit.innings().getFirst();
+        assertEquals(1, card.runs());
+        assertEquals(0, card.legalBalls());
+        assertEquals(1, card.bowlingCard().getFirst().wickets());
+        matches.undoLastBall(id, hit.nextSequence());
+        matches.recordBall(id, new BallRequest(ravi, ajay, uma, 0, ExtraType.NONE, 0,
+                true, DismissalType.BOWLED, ravi, null));
+        var breakScore = matches.findById(id);
+        var corrected = matches.undoLastBall(id, breakScore.nextSequence());
+        assertEquals(1, corrected.innings().size());
+        assertEquals(MatchStatus.LIVE, corrected.status());
         matches.recordBall(id, new BallRequest(ravi, ajay, uma, 0, ExtraType.NONE, 0,
                 true, DismissalType.BOWLED, ravi, null));
         teams.addPlayer(home, new PlayerRequest("Vijay", PlayerRole.BATTER));
@@ -117,6 +133,11 @@ class SecurityIntegrationTest {
         assertEquals(6, matches.commentary(id, 1, 1).events().size());
         var second = matches.commentary(id, 1, 2).events();
         assertEquals(2, second.size());
+        var earlier = matches.commentary(id, 1, null, second.getLast().sequence());
+        assertEquals(6, earlier.events().size());
+        assertFalse(earlier.hasMore());
+        assertEquals(ram, earlier.events().getFirst().bowlerId());
+        assertEquals(anu, earlier.events().getFirst().strikerId());
         assertEquals(ExtraType.WIDE, second.getLast().extraType());
         MatchView wide = matches.undoLastBall(id, dot.nextSequence());
         assertEquals(1, matches.commentary(id, 1, 2).events().size());
@@ -277,6 +298,8 @@ class SecurityIntegrationTest {
         mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isConflict());
         mockMvc.perform(delete(path + "/balls/last?expected=3")).andExpect(status().isConflict());
+        mockMvc.perform(get(path + "/commentary?before=1")).andExpect(status().isBadRequest());
+        mockMvc.perform(get(path + "/commentary?innings=1&over=1&before=3")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?over=1")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?innings=1&over=51")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?innings=1&over=1"))

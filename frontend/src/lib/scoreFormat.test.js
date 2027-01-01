@@ -31,7 +31,7 @@ describe("score formatting", () => {
 it("describes deliveries without repeating abbreviated chip labels", () => {
   expect(describeBall({ runsOffBat: 0 })).toBe("Dot ball");
   expect(describeBall({ runsOffBat: 1 })).toBe("1 run");
-  expect(describeBall({ extraType: "NO_BALL", runsOffBat: 4, extraRuns: 1 })).toBe("No-ball · 5 runs");
+  expect(describeBall({ extraType: "NO_BALL", runsOffBat: 4, extraRuns: 1 })).toBe("No-ball · 5 runs (4 off the bat)");
   expect(describeBall({ commentary: "Quick single" })).toBe("Quick single");
 });
 
@@ -46,4 +46,10 @@ it("keeps the dismissal and extra visible alongside a scorer’s note", () => {
   expect(describeBall({ wicket: true, dismissalType: "STUMPED", playerOut: "Anu",
     extraType: "WIDE", extraRuns: 1, commentary: "Quick work" }))
     .toBe("Anu stumped on a wide · 1 run · Quick work");
+});
+
+it("identifies the source of runs on a run-out", () => {
+  const out = { wicket: true, dismissalType: "RUN_OUT", playerOut: "Ravi" };
+  expect(describeBall({ ...out, extraType: "LEG_BYE", extraRuns: 1 })).toBe("Ravi run out · 1 leg bye");
+  expect(describeBall({ ...out, extraType: "BYE", extraRuns: 2 })).toBe("Ravi run out · 2 byes");
 });

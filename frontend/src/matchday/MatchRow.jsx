@@ -1,3 +1,4 @@
+import { roundName } from "../cup/draw";
 import { chaseSummary } from "./chase";
 import React from "react";
 import { Link } from "react-router-dom";
@@ -45,14 +46,18 @@ export default function MatchRow({ match, saved, onToggle }) {
         <div className="match-info">
           <span data-live={isLive(match)}>{statusText(match)}</span>
           <span>Match #{match.id}</span>
-          {match.oversPerInnings && <span>{match.oversPerInnings} overs</span>}
+          {match.oversPerInnings && <span>{match.oversPerInnings} {match.oversPerInnings === 1 ? "over" : "overs"}</span>}
+          {match.cupName && <span>{match.cupName} · {roundName(match.cupSlot)}
+            {match.cupAttempt > 1 && " · Replay " + (match.cupAttempt - 1)}</span>}
         </div>
         <Side team={match.team1} match={match} />
         <Side team={match.team2} match={match} />
+        {match.venue && (match.result || match.tossWinner || chaseSummary(match)) &&
+          <p className="board-ground">{match.venue}</p>}
         <div className="match-caption">
-          {match.status === "INNINGS_BREAK" && match.innings?.[1]?.target
-            ? "Target " + match.innings[1].target
-            : chaseSummary(match) || match.result || match.venue || "Match centre"}{" "}
+          {match.status === "SCHEDULED" && match.tossWinner
+            ? teamName(match.tossWinner) + " chose to " + (match.tossDecision === "BAT" ? "bat" : "bowl") + " first"
+            : chaseSummary(match) || match.result || (match.tossWinner ? "View scorecard" : match.venue) || "Match centre"}{" "}
           <ChevronRight size={16} />
         </div>
       </Link>

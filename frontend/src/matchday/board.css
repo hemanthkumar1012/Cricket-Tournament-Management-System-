@@ -376,3 +376,24 @@
   .board-filters button { grid-column: span 2; padding-inline: 4px; }
   .board-filters button:nth-last-child(-n+2) { grid-column: span 3; }
 }
+
+.fixture-search-link { display: inline-flex; align-items: center; min-height: 44px; color: #11573e; font-weight: 750; }
+
+.board-count { display: inline-block; margin-right: 12px; color: #39584c; font-size: 14px; }
+.board-filters button { flex-wrap: wrap; }
+.board-filters button span { font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) {
+  .board-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board-filters button, .board-filters button:nth-last-child(-n+2) { grid-column: span 1; }
+  .board-filters button:last-child { grid-column: 1 / -1; }
+}
+
+.match-info span { min-width: 0; overflow-wrap: anywhere; }
+
+.board-ground { overflow-wrap: anywhere; font-size: 14px; color: #39584c; margin: 10px 0 0; }
+
+.league-leaders tbody a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+
+.league-totals > div { position: relative; }
+.league-totals a::after { content: ""; position: absolute; inset: 0; }
+.league-totals a:focus-visible::after { outline: 2px solid #0a593d; outline-offset: -2px; }

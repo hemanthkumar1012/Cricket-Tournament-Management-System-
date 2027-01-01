@@ -6,9 +6,9 @@ function deliveries(line) {
 }
 
 export const isBowlingMetric = metric =>
-  ["wickets", "maidens", "bestWickets", "dotBalls"].includes(metric);
+  ["wickets", "maidens", "bestWickets", "dotBalls", "hauls"].includes(metric);
 
-export function rankings(matches, metric, teamId = "", opponentId = "", inningsNumber = "", minimum = 0) {
+export function rankings(matches, metric, teamId = "", opponentId = "", inningsNumber = "", minimum = 0, minInnings = 0) {
   const bowling = isBowlingMetric(metric);
   const totals = new Map();
   for (const match of matches) {
@@ -26,6 +26,7 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
         const row = totals.get(id) || {
           id,
           team,
+          playerId: line.playerId,
           name: line.player,
           value: 0,
           runs: 0,
@@ -34,8 +35,12 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
         };
         let value = line[metric] ?? 0;
         if (metric === "boundaries") value = (line.fours || 0) + (line.sixes || 0);
+        if (metric === "milestones") value = Number(line.runs >= 50);
         if (metric === "highest") value = line.runs;
-        if (metric === "boundaryRuns") value = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
+        const boundaryRuns = 4 * (line.fours || 0) + 6 * (line.sixes || 0);
+        if (metric === "boundaryRuns") value = boundaryRuns;
+        if (metric === "nonBoundaryRuns") value = line.runs - boundaryRuns;
+        if (metric === "hauls") value = Number(line.wickets >= 3);
         if (metric === "bestWickets") value = line.wickets ?? 0;
         row.value = metric === "highest" || metric === "bestWickets" ? Math.max(row.value, value) : row.value + value;
         row.runs += line.runs;
@@ -44,6 +49,8 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
           matchId: match.id,
           innings: innings.number,
           opponent,
+          result: match.status !== "COMPLETED" ? null
+            : !match.winner ? "Tied" : match.winner.id === team.id ? "Won" : "Lost",
           value,
           runs: line.runs,
           balls: bowling ? deliveries(line) : line.balls,
@@ -55,7 +62,7 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
     }
   }
   const rows = [...totals.values()]
-    .filter((row) => row.value > 0 && row.balls >= minimum)
+    .filter((row) => row.value > 0 && row.balls >= minimum && row.appearances.length >= minInnings)
     .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
   rows.forEach((row, index) => {
     const previous = rows[index - 1];

@@ -1,0 +1,18 @@
+import { expect, it } from "vitest";
+import { matchingDeliveries } from "./commentary";
+
+const ball = { overNumber: 1, striker: "Anu", strikerId: 4, bowlerId: 7, runsOffBat: 4,
+  extraRuns: 1, extraType: "NO_BALL", commentary: "Through cover" };
+const pick = (filter, fields = {}) => matchingDeliveries([ball], { filter, query: "", ...fields });
+
+it("combines the striker, bowler, over and note without matching a namesake", () => {
+  expect(pick("Notes", { facing: "4", bowler: "7", query: " COVER ", over: "1" })).toEqual([ball]);
+  expect(pick("Fours", { facing: "5" })).toEqual([]);
+  expect(pick("All", { bowler: "8" })).toEqual([]);
+  expect(pick("Notes", { over: "2" })).toEqual([]);
+});
+
+it("finds a four off a no-ball in both categories", () => {
+  for (const filter of ["Fours", "Boundaries", "Extras", "No-balls"]) expect(pick(filter)).toEqual([ball]);
+  for (const filter of ["Singles", "Twos", "Sixes", "Byes", "Leg byes"]) expect(pick(filter)).toEqual([]);
+});

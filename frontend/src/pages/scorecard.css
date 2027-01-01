@@ -182,7 +182,7 @@
   border-radius: 12px;
   padding: 12px;
 }
-.over-review strong { grid-column: 1 / -1; font-size: 14px; }
+.over-review :is(strong, span) { grid-column: 1 / -1; font-size: 14px; }
 .over-review button:disabled { opacity: .55; }
 
 .over-chart .chart-mode[aria-pressed="true"] { color: white; background: #085843; }
@@ -219,3 +219,17 @@
   font-weight: 800;
 }
 @media print { .score-jumps { display: none; } }
+
+.match-centre .fall-list button { grid-column: 1 / -1; min-height: 44px; }
+
+.highlight-filter button { min-height: 44px; overflow-wrap: anywhere; }
+
+.matchup-summary { background: #edf6f0; border-radius: 12px; padding: 12px; font-weight: 700; }
+.highlight-filter select.button { width: 100%; max-width: 100%; }
+
+.match-centre .commentary-row .selected-wicket { color: #12502b; background: #e4f7c8; padding: .35rem; }
+
+.unused-players { margin: .75rem 0; overflow-wrap: anywhere; }
+.unused-players summary { padding: .8rem 0; cursor: pointer; font-weight: 700; }
+
+#dismissals { scroll-margin-top: 7rem; }

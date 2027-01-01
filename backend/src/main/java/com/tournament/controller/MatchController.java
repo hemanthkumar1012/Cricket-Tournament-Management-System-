@@ -67,8 +67,9 @@ public class MatchController {
 
     @GetMapping("/{id}/commentary")
     public CommentaryView commentary(@PathVariable Long id, @RequestParam(required = false) Integer innings,
-                                     @RequestParam(required = false) Integer over) {
-        return matches.commentary(id, innings, over);
+                                     @RequestParam(required = false) Integer over,
+                                     @RequestParam(required = false) Long before) {
+        return matches.commentary(id, innings, over, before);
     }
 
     @GetMapping(value = "/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

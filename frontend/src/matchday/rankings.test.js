@@ -29,6 +29,7 @@ it("keeps namesakes separate and shares ranks for equal scores", () => {
   const rows = rankings([match, { ...match, status: "ABANDONED" }], "runs");
   expect(rows.map((r) => r.rank)).toEqual([1, 1, 3]);
   expect(rows[0].rate).toBe("200.00");
+  expect(rows.map(row => row.playerId)).toEqual([0, 1, 2]);
 });
 
 it("links a batter's sixes to the correct team's matches", () => {
@@ -121,4 +122,50 @@ it("includes unbeaten runs in the batting average without charging a dismissal",
   }] }));
   expect(rankings(games, "runs")[0].average).toBe("30.00");
   expect(rankings(games.slice(0, 1), "runs")[0].average).toBe("—");
+});
+
+it("counts a scoreless appearance towards the minimum innings", () => {
+  const games = [8, 0].map(runs => ({ status: "COMPLETED", innings: [{
+    battingTeam: { id: 2 }, battingCard: [{ playerId: 1, player: "Raj", runs, balls: 3 }],
+  }] }));
+  expect(rankings(games, "runs", "", "", "", 6, 2)).toHaveLength(1);
+  expect(rankings(games, "runs", "", "", "", 6, 3)).toHaveLength(0);
+});
+
+it("counts a century once in the list of scores of fifty or more", () => {
+  const games = [49, 50, 100].map(runs => ({ status: "LIVE", innings: [{
+    battingTeam: { id: 2 }, battingCard: [{ playerId: 1, player: "Anu", runs, balls: 34 }],
+  }] }));
+  expect(rankings(games, "milestones")[0].value).toBe(2);
+});
+
+it("keeps wickets from different innings separate for three-wicket hauls", () => {
+  const games = [2, 2, 3, 5].map(wickets => ({ status: "COMPLETED", innings: [{
+    bowlingTeam: { id: 2 }, bowlingCard: [{ playerId: 1, player: "Dev", wickets, runs: 10, overs: "2.0" }],
+  }] }));
+  expect(rankings(games, "hauls")[0]).toMatchObject({ value: 2, wickets: 12 });
+});
+
+it("keeps boundary and non-boundary runs separate for each appearance", () => {
+  const { matches } = sampleTournament();
+  for (const row of rankings(matches, "nonBoundaryRuns")) {
+    const boundaries = rankings(matches, "boundaryRuns").find(other => other.name === row.name);
+    expect(row.value + (boundaries?.value || 0)).toBe(row.runs);
+  }
+});
+
+it("reports results from the player’s side for both batting and bowling", () => {
+  const { matches } = sampleTournament();
+  for (const metric of ["runs", "dotBalls"]) {
+    const rows = rankings(matches, metric);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      for (const game of row.appearances) {
+        const match = matches.find(item => item.id === game.matchId);
+        if (match.status === "LIVE") expect(game.result).toBeNull();
+        else if (!match.winner) expect(game.result).toBe("Tied");
+        else expect(game.result).toBe(match.winner.id === game.opponent.id ? "Lost" : "Won");
+      }
+    }
+  }
 });

@@ -111,7 +111,7 @@ SELECT id FROM cricpulse.ball_events WHERE NOT (
             AND (dismissal_type = 'RUN_OUT' OR
                  (player_out_id = striker_id AND runs_off_bat = 0 AND
                   ((extra_type = 'NONE' AND dismissal_type IN ('BOWLED', 'CAUGHT', 'LBW', 'HIT_WICKET', 'STUMPED'))
-                   OR (extra_type = 'WIDE' AND extra_runs = 1 AND dismissal_type = 'STUMPED')))))
+                   OR (extra_type = 'WIDE' AND extra_runs = 1 AND dismissal_type IN ('STUMPED', 'HIT_WICKET'))))))
     )
 );
 
@@ -192,6 +192,102 @@ SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON m.id = i.match_
 WHERE i.legal_balls > m.overs_per_innings * 6
    OR (NOT i.completed AND (i.runs >= i.target OR i.wickets >= i.wicket_limit
                            OR i.legal_balls = m.overs_per_innings * 6));
+
+-- Check simultaneous ground bookings.
+SELECT scheduled_at, lower(btrim(venue)), count(*) FROM cricpulse.matches
+WHERE status <> 'ABANDONED' AND scheduled_at IS NOT NULL AND btrim(venue) <> ''
+GROUP BY scheduled_at, lower(btrim(venue)) HAVING count(*) > 1;
+
+-- Check both team columns for overlapping start times.
+WITH bookings AS (
+    SELECT m.scheduled_at, side.team_id FROM cricpulse.matches m
+    CROSS JOIN LATERAL (VALUES (m.team1_id), (m.team2_id)) AS side(team_id)
+    WHERE m.scheduled_at IS NOT NULL AND m.status <> 'ABANDONED'
+)
+SELECT scheduled_at, team_id, count(*) FROM bookings
+GROUP BY scheduled_at, team_id HAVING count(*) > 1;
+
+-- Check that dismissed players have left the crease.
+SELECT DISTINCT i.id FROM cricpulse.innings i
+JOIN cricpulse.ball_events b ON b.innings_id = i.id
+WHERE b.is_wicket AND b.player_out_id IN (i.current_striker_id, i.current_non_striker_id);
+
+-- Check that a chase starts only after the first innings closes.
+SELECT b.id FROM cricpulse.innings b JOIN cricpulse.innings a ON a.match_id = b.match_id
+WHERE b.innings_number = 2 AND a.innings_number = 1 AND NOT a.completed;
+
+-- Check that a washout has no deliveries.
+SELECT DISTINCT m.id FROM cricpulse.matches m
+JOIN cricpulse.ball_events b ON b.match_id = m.id
+WHERE m.status = 'ABANDONED';
+
+-- Check that a completed chase has no wicket on the winning delivery.
+SELECT b.id FROM cricpulse.ball_events b
+JOIN cricpulse.innings i ON i.id = b.innings_id
+WHERE i.runs >= i.target AND b.is_wicket
+  AND b.sequence_number = (SELECT MAX(sequence_number) FROM cricpulse.ball_events WHERE innings_id = i.id);
+
+-- Check the innings pointer before validating ck_fixture_innings.
+SELECT id FROM cricpulse.matches
+WHERE (status IN ('SCHEDULED', 'ABANDONED') AND current_innings <> 0)
+   OR (status = 'LIVE' AND current_innings NOT IN (1, 2));
+
+-- Check that a live fixture has an open current innings.
+SELECT m.id FROM cricpulse.matches m
+LEFT JOIN cricpulse.innings i ON i.match_id = m.id AND i.innings_number = m.current_innings
+WHERE m.status = 'LIVE' AND (i.id IS NULL OR i.completed);
+
+-- Check the innings break before opening the chase.
+SELECT m.id FROM cricpulse.matches m
+LEFT JOIN cricpulse.innings i ON i.match_id = m.id AND i.innings_number = 1
+LEFT JOIN cricpulse.innings chase ON chase.match_id = m.id AND chase.innings_number = 2
+WHERE m.status = 'INNINGS_BREAK' AND (i.completed IS NOT TRUE OR chase.id IS NULL
+    OR chase.completed OR EXISTS (SELECT 1 FROM cricpulse.ball_events b WHERE b.innings_id = chase.id));
+
+-- Check that delivery sequences respect the innings order.
+SELECT i.match_id FROM cricpulse.innings i JOIN cricpulse.ball_events b ON b.innings_id = i.id
+GROUP BY i.match_id
+HAVING MAX(b.sequence_number) FILTER (WHERE i.innings_number = 1)
+    >= MIN(b.sequence_number) FILTER (WHERE i.innings_number = 2);
+
+-- Check the selected bowler against the last delivery.
+WITH latest AS (
+    SELECT DISTINCT ON (innings_id) innings_id, bowler_id, ball_in_over, extra_type
+    FROM cricpulse.ball_events ORDER BY innings_id, sequence_number DESC
+)
+SELECT i.id FROM cricpulse.innings i JOIN latest b ON b.innings_id = i.id
+WHERE i.current_bowler_id IS NOT NULL AND NOT i.completed
+  AND CASE WHEN b.ball_in_over = 6 AND b.extra_type NOT IN ('WIDE', 'NO_BALL')
+           THEN i.current_bowler_id = b.bowler_id
+           ELSE i.current_bowler_id <> b.bowler_id END;
+
+-- Check strike rotation between deliveries.
+WITH ends AS (
+    SELECT id, striker_id, non_striker_id, player_out_id,
+           LEAD(striker_id) OVER deliveries AS next_striker,
+           LEAD(non_striker_id) OVER deliveries AS next_partner,
+           (runs_off_bat + extra_runs - CASE WHEN extra_type IN ('WIDE', 'NO_BALL') THEN 1 ELSE 0 END
+            + CASE WHEN ball_in_over = 6 AND extra_type NOT IN ('WIDE', 'NO_BALL') THEN 1 ELSE 0 END) % 2 = 1 AS swap
+    FROM cricpulse.ball_events
+    WINDOW deliveries AS (PARTITION BY innings_id ORDER BY sequence_number)
+)
+SELECT id FROM ends WHERE
+    (striker_id IS DISTINCT FROM player_out_id AND striker_id <> CASE WHEN swap THEN next_partner ELSE next_striker END)
+ OR (non_striker_id IS DISTINCT FROM player_out_id AND non_striker_id <> CASE WHEN swap THEN next_striker ELSE next_partner END);
+
+-- Check that imported live games have a recorded toss.
+SELECT id FROM cricpulse.matches
+WHERE status IN ('LIVE', 'INNINGS_BREAK') AND toss_winner_id IS NULL;
+
+-- Check that both ends are occupied after a live delivery without a wicket.
+SELECT i.id FROM cricpulse.innings i
+JOIN cricpulse.matches m ON m.id = i.match_id AND m.current_innings = i.innings_number
+JOIN LATERAL (
+    SELECT is_wicket FROM cricpulse.ball_events WHERE innings_id = i.id
+    ORDER BY sequence_number DESC LIMIT 1
+) last_ball ON true
+WHERE m.status = 'LIVE' AND NOT i.completed AND NOT last_ball.is_wicket
+  AND (i.current_striker_id IS NULL OR i.current_non_striker_id IS NULL);
 
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
