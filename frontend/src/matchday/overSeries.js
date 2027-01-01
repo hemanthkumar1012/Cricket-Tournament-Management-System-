@@ -19,8 +19,8 @@ export function compareOvers(first, chase) {
   });
 }
 
-export function recentOvers(overs) {
-  const recent = overs.slice(-5);
+export function recentOvers(overs, span = 5) {
+  const recent = overs.slice(-span);
   const runs = recent.reduce((total, over) => total + over.runs, 0);
   const wickets = recent.reduce((total, over) => total + over.wickets, 0);
   const balls = recent.reduce((total, over) => total + over.legalBalls, 0);

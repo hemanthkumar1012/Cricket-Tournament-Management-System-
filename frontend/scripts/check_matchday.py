@@ -329,6 +329,8 @@ def exercise(browser, width):
     check("comparison", ".comparison")
     page.locator(".over-chart:not(.comparison) summary").press("Enter")
     expect(page.locator(".over-chart li small").first).to_contain_text("Dots")
+    page.locator(".over-chart select").select_option("1")
+    expect(page.locator(".over-chart:not(.comparison)")).to_contain_text("7/0 off 2 balls")
     button("Cumulative score")
     expect(page.locator(".over-chart li b").last).to_contain_text("1.2 overs")
     button("Highest scoring overs only")

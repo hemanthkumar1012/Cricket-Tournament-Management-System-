@@ -24,3 +24,8 @@ it("includes a new over starting with a wide in the five most recent overs", () 
   overs.push({ runs: 1, wickets: 0, legalBalls: 0 });
   expect(recentOvers(overs)).toEqual({ runs: 17, wickets: 4, balls: 24, count: 5 });
 });
+
+it("limits recent form to the selected overs, including an unfinished one", () => {
+  expect(recentOvers([{ runs: 8 }, { runs: 2, wickets: 1, legalBalls: 1 }], 1))
+    .toEqual({ runs: 2, wickets: 1, balls: 1, count: 1 });
+});

@@ -43,6 +43,7 @@ function MatchView({ id, isAdmin }) {
   const [bowler, setBowler] = useState("");
   const [query, setQuery] = useState("");
   const [review, setReview] = useState(null);
+  const [span, setSpan] = useState(5);
   const [cumulative, setCumulative] = useState(false);
   const [filter, setFilter] = useState("All");
   const [pages, setPages] = useState([]);
@@ -218,7 +219,7 @@ function MatchView({ id, isAdmin }) {
   const reviewed = current?.overScores?.find(item => String(item.number) === over);
   const chart = overSeries(current?.overScores || [], cumulative);
   const comparison = compareOvers(match.innings?.[0]?.overScores, match.innings?.[1]?.overScores);
-  const recent = recentOvers(current?.overScores || []);
+  const recent = recentOvers(current?.overScores || [], span);
   const atOver = reviewed && overSeries(current.overScores, true).find(item => item.number === reviewed.number);
   const bestOver = Math.max(0, ...(current?.overScores || []).map(item => item.runs));
   const overFilters = [
@@ -314,7 +315,12 @@ function MatchView({ id, isAdmin }) {
       {current && <Partnerships innings={current} onDismissal={reviewWicket} />}
       {!!current?.overScores?.length && <details className="over-chart">
         <summary>Runs per over · Innings {current.number}</summary>
-        {recent.count > 1 && <p>Last {recent.count} overs including the current over · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
+        {current.overScores.length > 1 && <label>Recent form{" "}
+          <select className="button button-soft" value={span} onChange={event => setSpan(Number(event.target.value))}>
+            {[1, 2, 3, 5, 10].map(n => <option key={n} value={n}>Last {n} {n === 1 ? "over" : "overs"}</option>)}
+          </select>
+        </label>}
+        {recent.count > 0 && <p>Last {recent.count} {recent.count === 1 ? "over" : "overs"}{current.overScores.at(-1).legalBalls < 6 && " including the partial over"} · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
         {recent.balls > 0 && <p>Scoring rate over the last {recent.balls} legal balls · {formatRate(6 * recent.runs / recent.balls)} per over</p>}
         <p>Most runs in an over · {bestOver} (including extras)</p>
         {overFilters.map(([label]) => (
