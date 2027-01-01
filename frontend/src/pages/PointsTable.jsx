@@ -323,6 +323,10 @@ export default function PointsTable() {
             <p>Wickets taken {selected.wicketsTaken} · Lost {selected.wicketsLost}</p>
             <p>Extras received {selected.extrasReceived} · Conceded {selected.extrasGiven}</p>
           </>}
+          {selected.wicketsLost != null && selected.played > selected.noResult && <p>
+            Runs per wicket lost · {selected.wicketsLost ? (selected.scored / selected.wicketsLost).toFixed(2) : "No wickets lost"}
+            {" · Runs per wicket taken · "}{selected.wicketsTaken ? (selected.conceded / selected.wicketsTaken).toFixed(2) : "No wickets taken"}
+          </p>}
           <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs
             {selected.faced > 0 && <b> · {(selected.scored * 6 / selected.faced).toFixed(3)} per over</b>}
           </p>

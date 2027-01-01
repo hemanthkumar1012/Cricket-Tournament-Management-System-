@@ -462,7 +462,7 @@ def exercise(browser, width):
     expect(page.locator(".rate-check")).to_contain_text("Batting first · Won 1 of 1")
     expect(page.locator(".rate-check")).to_contain_text("After winning the toss · Won 1 of 1")
     expect(page.locator(".rate-check")).to_contain_text("Extras received")
-    expect(page.locator(".rate-check")).to_contain_text("Wickets taken")
+    expect(page.locator(".rate-check")).to_contain_text("Runs per wicket lost · 22.00")
     expect(page.locator(".league-form")).to_contain_text("2 of 2 points")
     expect(page.locator(".rate-check")).to_contain_text("100.0% excluding washouts")
     page.get_by_label("Find a team in the table").fill("absent side")
