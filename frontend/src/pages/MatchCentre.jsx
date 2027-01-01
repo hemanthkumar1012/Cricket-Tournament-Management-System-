@@ -217,6 +217,16 @@ function MatchView({ id, isAdmin }) {
     <button className="button button-soft" onClick={() => setReload(n => n + 1)}>Retry</button>
   </div><Link to="/fixtures" className="text-link">← Back to fixtures</Link></div>;
 
+  function reviewOver(number) {
+    setQuery("");
+    setPartner("");
+    setFacing("");
+    setBowler("");
+    setFilter("All");
+    setOver(number);
+    focusOverReview();
+  }
+
   function reviewPlayer(line, batting) {
     setQuery("");
     setPartner("");
@@ -323,14 +333,7 @@ function MatchView({ id, isAdmin }) {
           <tbody>{comparison.map(row => <tr key={row.number}>
             <th scope="row">
               <button aria-label={"Review over " + row.number + " in innings " + current.number}
-                onClick={() => {
-                  setQuery("");
-                  setPartner(""); setFacing("");
-                  setBowler("");
-                  setFilter("All");
-                  setOver(row.number);
-                  focusOverReview();
-                }}>{row.number}</button>
+                onClick={() => reviewOver(row.number)}>{row.number}</button>
             </th>
             <td>{row.first.runs}/{row.first.wickets}</td>
             <td>{row.second.runs}/{row.second.wickets}</td>
@@ -378,13 +381,7 @@ function MatchView({ id, isAdmin }) {
           Cumulative score
         </button>
         <ol tabIndex={0} aria-label="Over scores">{chart.filter((_, index) => !keepOver || keepOver(current.overScores[index])).map(over => <li key={over.number}>
-          <button aria-pressed={String(over.number) === String(reviewed?.number)} aria-label={"Review over " + over.number} onClick={() => {
-            setQuery("");
-            setPartner(""); setFacing(""); setBowler("");
-            setFilter("All");
-            setOver(String(over.number));
-            focusOverReview();
-          }}>Over {over.number}</button>
+          <button aria-pressed={String(over.number) === String(reviewed?.number)} aria-label={"Review over " + over.number} onClick={() => reviewOver(over.number)}>Over {over.number}</button>
           <span aria-hidden="true"><i style={{ width: 100 * over.runs / peak + "%" }} /></span>
           <b>{over.runs}/{over.wickets} · {cumulative ? formatOvers((over.number - 1) * 6 + over.legalBalls) + " overs" : over.legalBalls + " of 6 balls"}</b>
           {over.bowler && <small>{over.bowler} · Dots {over.dots} · Boundaries {over.boundaries} · Extras {over.extras}</small>}
@@ -446,7 +443,11 @@ function MatchView({ id, isAdmin }) {
               <strong>{current.partnershipRuns} off {current.partnershipBalls}</strong>
             </div>
           )}
-          <div className="last-balls-panel"><span>LAST 12 BALLS</span><BallChips balls={current.lastBalls} /></div>
+          <div className="last-balls-panel">
+            <span>LAST 12 DELIVERIES</span><BallChips balls={current.lastBalls} />
+            {!!current.overScores?.length && <button className="button button-soft"
+              onClick={() => reviewOver(current.overScores.at(-1).number)}>Review latest over</button>}
+          </div>
         </section>
       </div>}
 

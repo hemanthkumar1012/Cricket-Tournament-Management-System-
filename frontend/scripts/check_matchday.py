@@ -402,6 +402,8 @@ def exercise(browser, width):
     expect(page.locator(".commentary-row")).to_have_count(1)
     page.get_by_label("Search recent commentary").fill("unmatched")
     button("No matching deliveries. Clear filters")
+    button("Review latest over")
+    expect(page.locator("#review-over")).to_have_value("2")
     page.locator(".table-scroll").first.press("ArrowRight")
     open_page("matches/4?innings=1")
     page.locator(".innings-tabs button").first.wait_for()

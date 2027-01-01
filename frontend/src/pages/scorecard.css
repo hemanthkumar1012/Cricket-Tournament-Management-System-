@@ -250,3 +250,5 @@
   cursor: pointer;
 }
 @media print { .review-player { display: none !important; } }
+
+.last-balls-panel button.button { min-height: 44px; white-space: normal; max-width: 100%; }
