@@ -30,7 +30,11 @@ async function request(path, options = {}) {
     response = await fetch(BASE_URL + path, { ...options, headers, signal: options.signal || controller.signal });
     responseText = await response.text();
   } catch (error) {
-    if (!controller?.signal.aborted) throw error;
+    if (!controller?.signal.aborted) {
+      if (options.method && options.method !== "GET" && path.startsWith("/api/matches/"))
+        throw new ApiError("The connection dropped. Refresh the match to check whether the change was saved.", 408);
+      throw error;
+    }
     throw new ApiError(options.method
       ? "The server did not confirm the change. Refresh before trying again."
       : "The server took too long to respond. Please try again.", 408);
