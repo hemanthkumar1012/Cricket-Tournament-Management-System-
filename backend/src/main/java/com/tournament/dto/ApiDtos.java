@@ -88,5 +88,5 @@ public final class ApiDtos {
                                List<LeagueResult> form, String shortName, long unusedBalls,
                                int battedFirst, int defended, int chased, int chaseWins,
                                long extrasReceived, long extrasGiven, long wicketsLost, long wicketsTaken,
-                               int tossWins, int winsAfterToss) {}
+                               int tossWins, int winsAfterToss, long unusedBowlingBalls) {}
 }

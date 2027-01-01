@@ -297,6 +297,8 @@ export default function PointsTable() {
           <p>Conceded {selected.conceded} in {formatOvers(selected.bowled)} overs
             {selected.bowled > 0 && <b> · {(selected.conceded * 6 / selected.bowled).toFixed(3)} per over</b>}
           </p>
+          {selected.unusedBowlingBalls > 0 && <p>Actual overs bowled · {formatOvers(selected.bowled - selected.unusedBowlingBalls)}.
+            The full quota includes {selected.unusedBowlingBalls} unused {selected.unusedBowlingBalls === 1 ? "ball" : "balls"} after bowling out the opposition.</p>}
           <strong>Net run rate {Number(selected.netRunRate).toFixed(3)}</strong>
           {selected.unusedBalls > 0 && <p>Actual overs faced · {formatOvers(selected.faced - selected.unusedBalls)}.
             The full quota adds {selected.unusedBalls} unused {selected.unusedBalls === 1 ? "ball" : "balls"} for all-out innings.</p>}

@@ -20,6 +20,7 @@ export function standings(teams, matches) {
         scored: 0,
         faced: 0,
         unusedBalls: 0,
+        unusedBowlingBalls: 0,
         conceded: 0,
         bowled: 0,
       },
@@ -84,6 +85,7 @@ export function standings(teams, matches) {
       batting.faced += balls;
       batting.unusedBalls += balls - innings.legalBalls;
       bowling.conceded += innings.runs;
+      bowling.unusedBowlingBalls += balls - innings.legalBalls;
       bowling.bowled += balls;
     }
   }
