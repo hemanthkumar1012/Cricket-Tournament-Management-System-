@@ -13,6 +13,7 @@ import java.util.*;
 public class StandingsService {
     private static final class Totals {
         int played, won, lost, tiedNoResult, points, noResult;
+        long extrasReceived, extrasGiven, wicketsLost, wicketsTaken;
         int battedFirst, defended, chased, chaseWins;
         final List<LeagueResult> form = new ArrayList<>(5);
 
@@ -92,10 +93,14 @@ public class StandingsService {
                     if (won) batting.chaseWins++;
                 }
                 batting.unusedBalls += legalBalls - inn.getLegalBalls();
+                batting.extrasReceived += inn.getExtras();
+                batting.wicketsLost += inn.getWickets();
                 batting.runsScored += inn.getRuns();
                 batting.ballsFaced += legalBalls;
             }
             if (bowling != null) {
+                bowling.extrasGiven += inn.getExtras();
+                bowling.wicketsTaken += inn.getWickets();
                 bowling.runsConceded += inn.getRuns();
                 bowling.ballsBowled += legalBalls;
             }
@@ -110,7 +115,8 @@ public class StandingsService {
                             t.lost, t.tiedNoResult, t.points, nrr,
                             t.runsScored, t.ballsFaced, t.runsConceded, t.ballsBowled,
                             t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form), team.getShortName(), t.unusedBalls,
-                            t.battedFirst, t.defended, t.chased, t.chaseWins);
+                            t.battedFirst, t.defended, t.chased, t.chaseWins,
+                            t.extrasReceived, t.extrasGiven, t.wicketsLost, t.wicketsTaken);
                 })
                 .sorted(Comparator.comparingInt(StandingsRow::points).reversed()
                         .thenComparing(StandingsRow::netRunRate, Comparator.reverseOrder())

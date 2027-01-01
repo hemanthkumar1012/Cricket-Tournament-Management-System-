@@ -8,6 +8,7 @@ export function standings(teams, matches) {
         shortName: team.shortName,
         form: [],
         battedFirst: 0, defended: 0, chased: 0, chaseWins: 0,
+        extrasReceived: 0, extrasGiven: 0, wicketsLost: 0, wicketsTaken: 0,
         played: 0,
         won: 0,
         lost: 0,
@@ -70,6 +71,10 @@ export function standings(teams, matches) {
       } else batting.lost++;
       const balls =
         innings.wickets >= innings.wicketLimit ? match.oversPerInnings * 6 : innings.legalBalls;
+      batting.extrasReceived += innings.extras || 0;
+      batting.wicketsLost += innings.wickets || 0;
+      bowling.extrasGiven += innings.extras || 0;
+      bowling.wicketsTaken += innings.wickets || 0;
       batting.scored += innings.runs;
       batting.faced += balls;
       batting.unusedBalls += balls - innings.legalBalls;

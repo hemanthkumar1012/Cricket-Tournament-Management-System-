@@ -40,6 +40,7 @@ class StandingsServiceTest {
         first.setBattingTeam(firstTeam);
         first.setBowlingTeam(secondTeam);
         first.setRuns(154);
+        first.setExtras(7);
         first.setWickets(10);
         first.setLegalBalls(87);
 
@@ -73,6 +74,10 @@ class StandingsServiceTest {
         assertEquals(1, rows.getFirst().defended());
         assertEquals(1, rows.getLast().chased());
         assertEquals(0, rows.getLast().chaseWins());
+        assertEquals(7, rows.getFirst().extrasReceived());
+        assertEquals(7, rows.getLast().extrasGiven());
+        assertEquals(10, rows.getLast().wicketsTaken());
+        assertEquals(3, rows.getLast().wicketsLost());
         assertEquals(154, rows.getFirst().scored());
         assertEquals(120, rows.getFirst().faced());
         assertEquals(33, rows.getFirst().unusedBalls());

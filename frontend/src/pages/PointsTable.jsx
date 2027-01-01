@@ -286,6 +286,10 @@ export default function PointsTable() {
           {selected.played > selected.noResult && <p>
             Win percentage · {(selected.won * 100 / (selected.played - selected.noResult)).toFixed(1)}% excluding washouts
           </p>}
+          {selected.extrasGiven != null && selected.played > selected.noResult && <>
+            <p>Wickets taken {selected.wicketsTaken} · Lost {selected.wicketsLost}</p>
+            <p>Extras received {selected.extrasReceived} · Conceded {selected.extrasGiven}</p>
+          </>}
           <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs
             {selected.faced > 0 && <b> · {(selected.scored * 6 / selected.faced).toFixed(3)} per over</b>}
           </p>
