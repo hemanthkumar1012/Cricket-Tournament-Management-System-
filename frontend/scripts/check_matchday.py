@@ -451,6 +451,8 @@ def exercise(browser, width):
     page.locator("#team-form").select_option(index=1)
     page.get_by_label("Compare with").select_option("2")
     expect(page.locator(".form-comparison")).to_contain_text("Coastal Kings")
+    expect(page.locator(".league-duel tbody tr")).to_have_count(6)
+    check("duel", ".league-duel")
     expect(page.locator(".rate-check")).to_contain_text("Batting first · Won 1 of 1")
     expect(page.locator(".rate-check")).to_contain_text("After winning the toss · Won 1 of 1")
     expect(page.locator(".rate-check")).to_contain_text("Extras received")

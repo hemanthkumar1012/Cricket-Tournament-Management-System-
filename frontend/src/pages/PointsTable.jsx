@@ -275,6 +275,22 @@ export default function PointsTable() {
             <p>{selected.team} · {selected.points === rival.points ? "Level on points" :
               Math.abs(selected.points - rival.points) + (Math.abs(selected.points - rival.points) === 1 ? " point" : " points")
               + (selected.points > rival.points ? " ahead" : " behind")}</p>
+            <table className="league-duel">
+              <caption>Completed league matches</caption>
+              <thead><tr><th scope="col">Record</th>{[selected, rival].map(row =>
+                <th scope="col" key={row.teamId}>{row.shortName || row.team}</th>)}</tr></thead>
+              <tbody>{[
+                ["Won", row => row.won],
+                ["Lost", row => row.lost],
+                ["Tied", row => row.tied],
+                ["Wickets taken", row => row.wicketsTaken],
+                ["Extras given", row => row.extrasGiven],
+                ["Run rate", row => row.faced ? (6 * row.scored / row.faced).toFixed(2) : null],
+              ].map(([label, read]) => <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>{read(selected) ?? "—"}</td><td>{read(rival) ?? "—"}</td>
+              </tr>)}</tbody>
+            </table>
             <Link className="button button-soft" to={"/fixtures?competition=league&team=" + selected.teamId + "&opponent=" + rival.teamId}>
               Head-to-head fixtures
             </Link>
