@@ -10,7 +10,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import "./scorecard.css";
 import { api } from "../lib/api";
-import { ballTone, describeBall, formatRate } from "../lib/scoreFormat";
+import { ballTone, describeBall, formatOvers, formatRate } from "../lib/scoreFormat";
 import { useAuth } from "../context/AuthContext";
 
 const teamName = (team) => team?.name || "TBC";
@@ -333,7 +333,7 @@ function MatchView({ id, isAdmin }) {
             focusOverReview();
           }}>Over {over.number}</button>
           <span aria-hidden="true"><i style={{ width: 100 * over.runs / peak + "%" }} /></span>
-          <b>{over.runs}/{over.wickets} · {over.legalBalls} of 6 balls</b>
+          <b>{over.runs}/{over.wickets} · {cumulative ? formatOvers((over.number - 1) * 6 + over.legalBalls) + " overs" : over.legalBalls + " of 6 balls"}</b>
           {over.bowler && <small>{over.bowler} · Dots {over.dots} · Boundaries {over.boundaries} · Extras {over.extras}</small>}
         </li>)}</ol>
       </details>}
