@@ -306,6 +306,11 @@ SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON m.id = i.match_
 WHERE i.completed AND i.wickets < i.wicket_limit AND i.legal_balls < 6 * m.overs_per_innings
   AND (i.target IS NULL OR i.runs < i.target);
 
+-- Check the innings pointer during the interval and after a league result.
+SELECT id FROM cricpulse.matches
+WHERE (status = 'INNINGS_BREAK' OR (status = 'COMPLETED' AND cup_name IS NULL))
+  AND current_innings <> 2;
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at
