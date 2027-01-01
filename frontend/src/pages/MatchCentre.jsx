@@ -42,7 +42,6 @@ function MatchView({ id, isAdmin }) {
   const [facing, setFacing] = useState("");
   const [bowler, setBowler] = useState("");
   const [query, setQuery] = useState("");
-  const [review, setReview] = useState(null);
   const [span, setSpan] = useState(5);
   const [cumulative, setCumulative] = useState(false);
   const [filter, setFilter] = useState("All");
@@ -58,6 +57,7 @@ function MatchView({ id, isAdmin }) {
   const pinnedInnings = match?.innings?.some(item => item.number === requested) ? requested : null;
   const setPinnedInnings = number => {
     const next = new URLSearchParams(params);
+    next.delete("over");
     if (number) next.set("innings", String(number));
     else next.delete("innings");
     setParams(next, { replace: true });
@@ -157,16 +157,27 @@ function MatchView({ id, isAdmin }) {
       document.querySelector(".selected-wicket")?.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
   }, [commentary, dismissalBall, filter]);
-  const over = review?.innings === current?.number &&
-    current?.overScores?.some(item => item.number === review?.number) ? String(review.number) : "";
+  const requestedOver = params.get("over");
+  const over = current?.overScores?.some(item => String(item.number) === requestedOver) ? requestedOver : "";
   const setOver = (value, sequence = null) => {
     setDismissalBall(sequence);
-    setReview(value ? { innings: current.number, number: Number(value) } : null);
+    const next = new URLSearchParams(params);
+    if (value) {
+      next.set("innings", String(current.number));
+      next.set("over", String(value));
+    } else {
+      next.delete("over");
+    }
+    setParams(next, { replace: true });
   };
 
   useEffect(() => {
-    if (review && !over) setReview(null);
-  }, [review, over]);
+    if (match && requestedOver && !over) {
+      const next = new URLSearchParams(params);
+      next.delete("over");
+      setParams(next, { replace: true });
+    }
+  }, [match, requestedOver, over, params, setParams]);
 
   useEffect(() => {
     if (!current || String(match.id) !== id) return;
