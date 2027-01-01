@@ -9,6 +9,11 @@ export function dismissalScore(type, delivery, runs) {
   return { extraType, runsOffBat, extraRuns: completed - runsOffBat + penalty };
 }
 
+export function validCompletedRuns(delivery, runs) {
+  const minimum = ["BYE", "LEG_BYE"].includes(delivery) ? 1 : 0;
+  return runs !== "" && Number.isInteger(Number(runs)) && Number(runs) >= minimum && Number(runs) <= 6;
+}
+
 export default function DismissalRuns({ type, delivery, runs, onDelivery, onRuns }) {
   const runOut = type === "RUN_OUT";
   if (!runOut && !["STUMPED", "HIT_WICKET"].includes(type)) return null;
@@ -35,6 +40,7 @@ export default function DismissalRuns({ type, delivery, runs, onDelivery, onRuns
           Runs completed before the run-out
           <input
             type="number"
+            aria-invalid={!validCompletedRuns(delivery, runs)}
             required
             min={["BYE", "LEG_BYE"].includes(delivery) ? 1 : 0}
             max="6"
@@ -44,10 +50,10 @@ export default function DismissalRuns({ type, delivery, runs, onDelivery, onRuns
           />
         </label>
       )}
-      <p aria-live="polite">
+      {(!runOut || validCompletedRuns(delivery, runs)) && <p aria-live="polite">
         Bat runs {runsOffBat} · Extras {extraRuns}. Any wide or no-ball penalty is included
         automatically.
-      </p>
+      </p>}
     </>
   );
 }

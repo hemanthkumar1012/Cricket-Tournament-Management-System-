@@ -292,6 +292,8 @@ def exercise(browser, width):
         completed.fill(invalid)
         expect(page.get_by_role("button", name="Confirm wicket")).to_be_disabled()
         expect(page.locator(".dismissal-preview")).to_have_count(0)
+        expect(completed).to_have_attribute("aria-invalid", "true")
+        expect(page.locator(".wicket-modal")).not_to_contain_text("Bat runs")
     completed.fill("0")
     expect(page.locator(".dismissal-preview")).to_contain_text("7/1")
     button("Confirm wicket")

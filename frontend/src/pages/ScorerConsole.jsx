@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom";
 import { chaseSummary } from "../matchday/chase";
 import "./scorer.css";
-import DismissalRuns, { dismissalScore } from "./DismissalRuns";
+import DismissalRuns, { dismissalScore, validCompletedRuns } from "./DismissalRuns";
 import { source } from "../lib/source";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
@@ -204,6 +204,7 @@ function ScoringSession({ id, isAdmin }) {
 
   const submitWicket = async (event) => {
     event.preventDefault();
+    if (invalidRunOut || reachesTarget || saving) return;
     if (!playerOutId) { setError("Choose the batter who is out."); return; }
     const score = dismissalScore(dismissalType, delivery, completed);
     await submitBall(score.runsOffBat, score.extraType, true, score.extraRuns);
@@ -252,9 +253,7 @@ function ScoringSession({ id, isAdmin }) {
   const openingLimit = Math.min(10, (battingTeam?.players?.length ?? 0) - 1);
   const dismissal = dismissalScore(dismissalType, delivery, completed);
   const minCompleted = ["BYE", "LEG_BYE"].includes(delivery) ? 1 : 0;
-  const invalidRunOut = dismissalType === "RUN_OUT" && (
-    completed === "" || !Number.isInteger(Number(completed)) || Number(completed) < minCompleted || Number(completed) > 6
-  );
+  const invalidRunOut = dismissalType === "RUN_OUT" && !validCompletedRuns(delivery, completed);
   const reachesTarget = !invalidRunOut && current?.target != null &&
     current.runs + dismissal.extraRuns + dismissal.runsOffBat >= current.target;
   const validExtras = Number.isInteger(Number(extraRuns)) && Number(extraRuns) >= 1 && Number(extraRuns) <= 100;
