@@ -13,6 +13,7 @@ import java.util.*;
 public class StandingsService {
     private static final class Totals {
         int played, won, lost, tiedNoResult, points, noResult;
+        int battedFirst, defended, chased, chaseWins;
         final List<LeagueResult> form = new ArrayList<>(5);
 
         void recordResult(Match match, Team side) {
@@ -82,6 +83,14 @@ public class StandingsService {
             Totals batting = totals.get(inn.getBattingTeam().getId());
             Totals bowling = totals.get(inn.getBowlingTeam().getId());
             if (batting != null) {
+                boolean won = match.getWinner() != null && match.getWinner().getId().equals(inn.getBattingTeam().getId());
+                if (inn.getNumber() == 1) {
+                    batting.battedFirst++;
+                    if (won) batting.defended++;
+                } else {
+                    batting.chased++;
+                    if (won) batting.chaseWins++;
+                }
                 batting.unusedBalls += legalBalls - inn.getLegalBalls();
                 batting.runsScored += inn.getRuns();
                 batting.ballsFaced += legalBalls;
@@ -100,7 +109,8 @@ public class StandingsService {
                     return new StandingsRow(team.getId(), team.getName(), t.played, t.won,
                             t.lost, t.tiedNoResult, t.points, nrr,
                             t.runsScored, t.ballsFaced, t.runsConceded, t.ballsBowled,
-                            t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form), team.getShortName(), t.unusedBalls);
+                            t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form), team.getShortName(), t.unusedBalls,
+                            t.battedFirst, t.defended, t.chased, t.chaseWins);
                 })
                 .sorted(Comparator.comparingInt(StandingsRow::points).reversed()
                         .thenComparing(StandingsRow::netRunRate, Comparator.reverseOrder())

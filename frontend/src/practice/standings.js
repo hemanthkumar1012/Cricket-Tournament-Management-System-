@@ -7,6 +7,7 @@ export function standings(teams, matches) {
         team: team.name,
         shortName: team.shortName,
         form: [],
+        battedFirst: 0, defended: 0, chased: 0, chaseWins: 0,
         played: 0,
         won: 0,
         lost: 0,
@@ -54,12 +55,17 @@ export function standings(teams, matches) {
       const batting = rows.get(innings.battingTeam.id);
       const bowling = rows.get(innings.bowlingTeam.id);
       batting.played++;
+      const first = innings.number === 1;
+      if (first) batting.battedFirst++;
+      else batting.chased++;
       if (!match.winner) {
         batting.tiedNoResult++;
         batting.tied++;
         batting.points++;
       } else if (match.winner.id === batting.teamId) {
         batting.won++;
+        if (first) batting.defended++;
+        else batting.chaseWins++;
         batting.points += 2;
       } else batting.lost++;
       const balls =

@@ -280,6 +280,8 @@ export default function PointsTable() {
             </Link>
           </div>}
           <RecentForm {...selected} />
+          {selected.battedFirst > 0 && <p>Batting first · Won {selected.defended} of {selected.battedFirst}</p>}
+          {selected.chased > 0 && <p>Chasing · Won {selected.chaseWins} of {selected.chased}</p>}
           {selected.noResult != null && <p>Tied {selected.tied} · No result {selected.noResult}</p>}
           {selected.played > selected.noResult && <p>
             Win percentage · {(selected.won * 100 / (selected.played - selected.noResult)).toFixed(1)}% excluding washouts
