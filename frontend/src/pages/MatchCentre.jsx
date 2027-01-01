@@ -343,6 +343,7 @@ function MatchView({ id, isAdmin }) {
           }}>Over {over.number}</button>
           <span aria-hidden="true"><i style={{ width: 100 * over.runs / peak + "%" }} /></span>
           <b>{over.runs}/{over.wickets} · {over.legalBalls} of 6 balls</b>
+          {over.bowler && <small>{over.bowler} · Dots {over.dots} · Boundaries {over.boundaries} · Extras {over.extras}</small>}
         </li>)}</ol>
       </details>}
 

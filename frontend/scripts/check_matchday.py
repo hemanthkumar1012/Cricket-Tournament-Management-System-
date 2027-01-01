@@ -328,6 +328,7 @@ def exercise(browser, width):
     expect(page.locator(".comparison tbody tr")).to_have_count(1)
     check("comparison", ".comparison")
     page.locator(".over-chart:not(.comparison) summary").press("Enter")
+    expect(page.locator(".over-chart li small").first).to_contain_text("Dots")
     button("Cumulative score")
     button("Highest scoring overs only")
     expect(page.locator(".over-chart ol li")).to_have_count(1)

@@ -13,7 +13,8 @@ public class ScoringEngine {
 
     public record MatchResult(Team winner, String result) {}
 
-    public record OverScore(int number, int runs, int wickets, int legalBalls, int extras) {}
+    public record OverScore(int number, int runs, int wickets, int legalBalls, int extras,
+                            String bowler, int dots, int boundaries) {}
 
     public record Partnership(String first, String second, int runs, int balls, boolean broken, int firstRuns, int secondRuns) {
         static Partnership from(BallEvent opening, int runs, int balls, boolean broken, int firstRuns, int secondRuns) {
@@ -75,11 +76,13 @@ public class ScoringEngine {
             if (legal) legalBalls++;
             int number = event.getOverNumber();
             if (overScores.isEmpty() || overScores.getLast().number() != number)
-                overScores.add(new OverScore(number, 0, 0, 0, 0));
+                overScores.add(new OverScore(number, 0, 0, 0, 0, event.getBowler().getName(), 0, 0));
             OverScore current = overScores.getLast();
             overScores.set(overScores.size() - 1, new OverScore(number, current.runs() + total,
                     current.wickets() + (event.isWicket() ? 1 : 0), current.legalBalls() + (legal ? 1 : 0),
-                    current.extras() + event.getExtraRuns()));
+                    current.extras() + event.getExtraRuns(), current.bowler(),
+                    current.dots() + (legal && total == 0 ? 1 : 0),
+                    current.boundaries() + (event.getRunsOffBat() == 4 || event.getRunsOffBat() == 6 ? 1 : 0)));
 
             Batter striker = batters.computeIfAbsent(event.getStriker().getId(), id -> new Batter(event.getStriker()));
             Player partner = event.getNonStriker();

@@ -26,6 +26,7 @@ class ScoringEngineTest {
         var figures = score.bowlingCard().getFirst();
         assertEquals(1, score.battingCard().getFirst().dotsFaced());
         assertEquals(1, figures.dotBalls());
+        assertEquals(1, score.overScores().getFirst().dots());
         assertEquals(1, figures.wides());
         assertEquals(1, figures.noBalls());
         assertEquals(3, figures.wideRuns());
@@ -67,7 +68,7 @@ class ScoringEngineTest {
 
         assertEquals(6, score.runs());
         assertEquals(List.of("Wd", "Nb+4"), score.lastBalls());
-        assertEquals(new ScoringEngine.OverScore(1, 6, 0, 0, 2), score.overScores().getFirst());
+        assertEquals(new ScoringEngine.OverScore(1, 6, 0, 0, 2, "Opening bowler", 0, 1), score.overScores().getFirst());
         assertEquals(java.util.Map.of(ExtraType.WIDE, 1, ExtraType.NO_BALL, 1), score.extrasByType());
         assertEquals(2, score.extras());
         assertEquals(0, score.legalBalls());
