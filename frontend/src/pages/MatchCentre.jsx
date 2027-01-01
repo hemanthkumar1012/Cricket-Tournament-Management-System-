@@ -301,7 +301,17 @@ function MatchView({ id, isAdmin }) {
           <thead><tr><th>Over</th><th>{teamName(match.innings[0].battingTeam)}</th>
             <th>{teamName(match.innings[1].battingTeam)}</th><th>Chase</th></tr></thead>
           <tbody>{comparison.map(row => <tr key={row.number}>
-            <th scope="row">{row.number}</th>
+            <th scope="row">
+              <button aria-label={"Review over " + row.number + " in innings " + current.number}
+                onClick={() => {
+                  setQuery("");
+                  setFacing("");
+                  setBowler("");
+                  setFilter("All");
+                  setOver(row.number);
+                  focusOverReview();
+                }}>{row.number}</button>
+            </th>
             <td>{row.first.runs}/{row.first.wickets}</td>
             <td>{row.second.runs}/{row.second.wickets}</td>
             <td>{row.difference === 0 ? "Level" : (row.difference > 0 ? "+" : "") + row.difference}</td>

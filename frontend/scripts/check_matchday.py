@@ -327,6 +327,8 @@ def exercise(browser, width):
     page.locator(".comparison summary").press("Enter")
     expect(page.locator(".comparison tbody tr")).to_have_count(1)
     check("comparison", ".comparison")
+    button("Review over 1 in innings 2")
+    expect(page.locator("#review-over")).to_have_value("1")
     button("Overs")
     expect(page.locator("#over-chart summary")).to_be_focused()
     expect(page.locator(".over-chart li small").first).to_contain_text("Dots")
