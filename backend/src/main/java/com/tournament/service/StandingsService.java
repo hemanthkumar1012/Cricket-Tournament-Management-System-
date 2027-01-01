@@ -13,9 +13,17 @@ import java.util.*;
 public class StandingsService {
     private static final class Totals {
         int played, won, lost, tiedNoResult, points, noResult;
+        long extrasReceived, extrasGiven, wicketsLost, wicketsTaken;
+        int tossWins, winsAfterToss;
+        int battedFirst, defended, chased, chaseWins;
         final List<LeagueResult> form = new ArrayList<>(5);
 
         void recordResult(Match match, Team side) {
+            if (match.getStatus() == MatchStatus.COMPLETED && match.getTossWinner() != null
+                    && match.getTossWinner().getId().equals(side.getId())) {
+                tossWins++;
+                if (match.getWinner() != null && match.getWinner().getId().equals(side.getId())) winsAfterToss++;
+            }
             if (form.size() == 5) return;
             String outcome = match.getStatus() == MatchStatus.ABANDONED ? "NR"
                     : match.getWinner() == null ? "T"
@@ -24,7 +32,7 @@ public class StandingsService {
             form.add(new LeagueResult(match.getId(), outcome, opponent.getId(), opponent.getName(), match.getResult()));
         }
 
-        long runsScored, ballsFaced, runsConceded, ballsBowled, unusedBalls;
+        long unusedBowlingBalls, runsScored, ballsFaced, runsConceded, ballsBowled, unusedBalls;
     }
 
     private final TeamRepository teams;
@@ -82,12 +90,25 @@ public class StandingsService {
             Totals batting = totals.get(inn.getBattingTeam().getId());
             Totals bowling = totals.get(inn.getBowlingTeam().getId());
             if (batting != null) {
+                boolean won = match.getWinner() != null && match.getWinner().getId().equals(inn.getBattingTeam().getId());
+                if (inn.getNumber() == 1) {
+                    batting.battedFirst++;
+                    if (won) batting.defended++;
+                } else {
+                    batting.chased++;
+                    if (won) batting.chaseWins++;
+                }
                 batting.unusedBalls += legalBalls - inn.getLegalBalls();
+                batting.extrasReceived += inn.getExtras();
+                batting.wicketsLost += inn.getWickets();
                 batting.runsScored += inn.getRuns();
                 batting.ballsFaced += legalBalls;
             }
             if (bowling != null) {
+                bowling.extrasGiven += inn.getExtras();
+                bowling.wicketsTaken += inn.getWickets();
                 bowling.runsConceded += inn.getRuns();
+                bowling.unusedBowlingBalls += legalBalls - inn.getLegalBalls();
                 bowling.ballsBowled += legalBalls;
             }
         }
@@ -100,7 +121,10 @@ public class StandingsService {
                     return new StandingsRow(team.getId(), team.getName(), t.played, t.won,
                             t.lost, t.tiedNoResult, t.points, nrr,
                             t.runsScored, t.ballsFaced, t.runsConceded, t.ballsBowled,
-                            t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form), team.getShortName(), t.unusedBalls);
+                            t.tiedNoResult - t.noResult, t.noResult, List.copyOf(t.form), team.getShortName(), t.unusedBalls,
+                            t.battedFirst, t.defended, t.chased, t.chaseWins,
+                            t.extrasReceived, t.extrasGiven, t.wicketsLost, t.wicketsTaken,
+                            t.tossWins, t.winsAfterToss, t.unusedBowlingBalls);
                 })
                 .sorted(Comparator.comparingInt(StandingsRow::points).reversed()
                         .thenComparing(StandingsRow::netRunRate, Comparator.reverseOrder())

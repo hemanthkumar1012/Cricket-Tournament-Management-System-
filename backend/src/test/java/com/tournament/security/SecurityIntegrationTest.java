@@ -51,6 +51,19 @@ class SecurityIntegrationTest {
 
     @Test
     @Transactional
+    void scorerCanCheckTheLatestRevisionWithoutFetchingScorecards() throws Exception {
+        Long a = teams.create(new TeamRequest("Harbour", "HA", "Manu")).id();
+        Long b = teams.create(new TeamRequest("Hills", "HI", "Usha")).id();
+        var game = matches.create(new MatchRequest(a, b, null, null, 10));
+        var toss = matches.saveToss(game.id(), new TossRequest(a, TossDecision.BAT));
+        mockMvc.perform(get("/api/matches/" + game.id() + "/revision"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.nextSequence").value(toss.nextSequence()))
+                .andExpect(jsonPath("$.innings").doesNotExist());
+    }
+
+    @Test
+    @Transactional
     void reschedulingKeepsTheMatchLinkAndStopsAtTheToss() {
         Long a = teams.create(new TeamRequest("Town", "TW", "Manu")).id();
         Long b = teams.create(new TeamRequest("City", "CT", "Usha")).id();

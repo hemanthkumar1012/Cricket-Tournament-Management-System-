@@ -19,10 +19,30 @@ export function compareOvers(first, chase) {
   });
 }
 
-export function recentOvers(overs) {
-  const recent = overs.slice(-5);
+export function recentOvers(overs, span = 5) {
+  const recent = overs.slice(-span);
   const runs = recent.reduce((total, over) => total + over.runs, 0);
   const wickets = recent.reduce((total, over) => total + over.wickets, 0);
   const balls = recent.reduce((total, over) => total + over.legalBalls, 0);
   return { runs, wickets, balls, count: recent.length };
+}
+
+// The over feed arrives newest first. Reconstruct totals before applying any player filters.
+export function deliveryScores(events, end, over) {
+  const scores = new Map();
+  if (!end) return scores;
+  if (over) {
+    const runs = events.reduce((sum, ball) => sum + ball.runsOffBat + ball.extraRuns, 0);
+    const wickets = events.filter(ball => ball.wicket).length;
+    const legal = events.filter(ball => !["NO_BALL", "WIDE"].includes(ball.extraType)).length;
+    if (runs !== over.runs || wickets !== over.wickets || legal !== over.legalBalls ||
+        events.some(ball => ball.overNumber !== over.number)) return scores;
+  }
+  let { runs, wickets } = end;
+  for (const event of events) {
+    scores.set(event.sequence, { runs, wickets });
+    runs -= event.runsOffBat + event.extraRuns;
+    if (event.wicket) wickets--;
+  }
+  return scores;
 }

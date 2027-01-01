@@ -2,6 +2,8 @@ import { describeBall } from "../lib/scoreFormat";
 
 const outcomes = {
   All: () => true,
+  "Running": event => [1, 2, 3, 5].includes(event.runsOffBat),
+  "Threes": event => event.runsOffBat === 3,
   "Singles": event => event.runsOffBat === 1,
   "Twos": event => event.runsOffBat === 2,
   "Notes": event => Boolean(event.commentary?.trim()),
@@ -20,12 +22,15 @@ const outcomes = {
 
 export const deliveryFilters = Object.keys(outcomes);
 
-export function matchingDeliveries(commentary, { facing, bowler, query, over, filter }) {
+export function matchingDeliveries(commentary, { partner, facing, bowler, query, over, filter }) {
   const term = query.trim().toLowerCase();
+  const position = /^([0-9]+)[.]([1-6])$/.exec(term);
   return commentary.filter(event => {
+    if (partner && String(event.nonStrikerId) !== partner) return false;
     if (facing && String(event.strikerId) !== facing) return false;
     if (bowler && String(event.bowlerId) !== bowler) return false;
-    if (term && ![event.striker, event.nonStriker, event.bowler, event.playerOut, event.commentary,
+    if (position && (event.overNumber !== Number(position[1]) + 1 || event.ballInOver !== Number(position[2]))) return false;
+    if (!position && term && ![event.striker, event.nonStriker, event.bowler, event.playerOut, event.commentary,
       describeBall(event), event.dismissalType?.replaceAll("_", " "), event.label]
       .some(value => value?.toLowerCase().includes(term))) return false;
     if (over && String(event.overNumber) !== over) return false;

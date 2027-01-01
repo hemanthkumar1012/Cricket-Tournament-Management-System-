@@ -133,3 +133,8 @@
 .fixture-form .quota-options { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
 .fixture-form .quota-options button { flex: 1 1 76px; width: auto; padding-inline: 5px; }
 .fixture-form .quota-options [aria-pressed="true"] { color: white; background: #14543b; }
+
+.league-duel { width: 100%; max-width: 520px; table-layout: fixed; margin-block: 12px; border-collapse: collapse; }
+.league-duel :is(th, td) { text-align: right; padding: 8px 4px; font-size: 14px; border-bottom: 1px solid #cbded6; white-space: normal; overflow-wrap: anywhere; }
+.league-duel th:first-child { width: 45%; text-align: left; }
+.league-duel caption { text-align: left; font-weight: 700; padding-bottom: 6px; }

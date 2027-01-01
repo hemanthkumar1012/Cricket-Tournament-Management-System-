@@ -37,7 +37,7 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(21, flyway.migrate().migrationsExecuted);
+            assertEquals(23, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
@@ -65,11 +65,12 @@ class PostgresMigrationTest {
                 assertEquals("23514", assertThrows(SQLException.class, () ->
                         sql.execute("UPDATE matches SET " + invalid + " WHERE id = 1")).getSQLState());
             }
-            try (var index = sql.executeQuery("SELECT to_regclass('idx_fixture_start'), to_regclass('idx_league_results'), to_regclass('idx_review_over')")) {
+            try (var index = sql.executeQuery("SELECT to_regclass('idx_fixture_start'), to_regclass('idx_league_results'), to_regclass('idx_review_over'), to_regclass('idx_cup_lookup')")) {
                 assertTrue(index.next());
                 assertNotNull(index.getString(1));
                 assertNotNull(index.getString(2));
                 assertNotNull(index.getString(3));
+                assertNotNull(index.getString(4));
             }
             String draw = "INSERT INTO matches (team1_id, team2_id, cup_name, cup_slot, cup_attempt) "
                     + "VALUES (1, 2, 'College Cup', 2, 1)";
@@ -81,7 +82,7 @@ class PostgresMigrationTest {
             }
             assertEquals("23505", assertThrows(SQLException.class, () -> sql.execute(draw)).getSQLState());
             assertEquals("23503", assertThrows(SQLException.class, () ->
-                    sql.execute("UPDATE matches SET advanced_to = -1 WHERE cup_slot = 2")).getSQLState());
+                    sql.execute("UPDATE matches SET status = 'COMPLETED', advanced_to = -1 WHERE cup_slot = 2")).getSQLState());
             sql.execute("INSERT INTO matches (team1_id, team2_id, cup_name, cup_slot, cup_attempt) "
                     + "VALUES (1, 2, 'College Cup', 2, 2)");
 
@@ -89,6 +90,10 @@ class PostgresMigrationTest {
                     sql.execute("INSERT INTO matches (team1_id, team2_id) VALUES (1, 1)")).getSQLState());
             assertEquals("23514", assertThrows(SQLException.class, () ->
                     sql.execute("UPDATE matches SET toss_decision = 'BAT' WHERE id = 1")).getSQLState());
+
+            assertEquals("23514", assertThrows(SQLException.class, () ->
+                    sql.execute("UPDATE matches SET advanced_to = (SELECT id FROM matches WHERE cup_attempt = 2) "
+                            + "WHERE cup_attempt = 1")).getSQLState());
 
             String audit = Files.readString(Path.of("verify-postgres.sql")).replace("cricpulse.", schema + ".");
             int linkStart = audit.indexOf("SELECT m.id FROM " + schema + ".matches");
@@ -184,6 +189,14 @@ class PostgresMigrationTest {
                     "UPDATE matches SET status = 'LIVE', current_innings = 1 WHERE id = 1");
             checkAudit(sql, audit, "Check that both ends are occupied after a live delivery without a wicket.",
                     "UPDATE matches SET status = 'LIVE', current_innings = 1 WHERE id = 1; UPDATE ball_events SET is_wicket = false, player_out_id = NULL, dismissal_type = NULL");
+            checkAudit(sql, audit, "Check for cup names that differ only in case or outer spaces.",
+                    "UPDATE matches SET cup_name = 'college cup' WHERE cup_attempt = 2");
+            checkAudit(sql, audit, "Check that both teams have enough players for the saved wicket limit.",
+                    "UPDATE innings SET wicket_limit = 2 WHERE id = 1");
+            checkAudit(sql, audit, "Check for innings closed before the target, last wicket or final ball.",
+                    "UPDATE innings SET wicket_limit = 2, completed = true WHERE id = 1");
+            checkAudit(sql, audit, "Check the innings pointer during the interval and after a league result.",
+                    "UPDATE matches SET status = 'INNINGS_BREAK', current_innings = 1 WHERE id = 1");
             String departures = audit.substring(audit.indexOf("WITH departures AS"));
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");

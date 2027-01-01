@@ -7,6 +7,9 @@ export function standings(teams, matches) {
         team: team.name,
         shortName: team.shortName,
         form: [],
+        battedFirst: 0, defended: 0, chased: 0, chaseWins: 0,
+        extrasReceived: 0, extrasGiven: 0, wicketsLost: 0, wicketsTaken: 0,
+        tossWins: 0, winsAfterToss: 0,
         played: 0,
         won: 0,
         lost: 0,
@@ -17,6 +20,7 @@ export function standings(teams, matches) {
         scored: 0,
         faced: 0,
         unusedBalls: 0,
+        unusedBowlingBalls: 0,
         conceded: 0,
         bowled: 0,
       },
@@ -54,20 +58,34 @@ export function standings(teams, matches) {
       const batting = rows.get(innings.battingTeam.id);
       const bowling = rows.get(innings.bowlingTeam.id);
       batting.played++;
+      if (match.tossWinner?.id === batting.teamId) {
+        batting.tossWins++;
+        if (match.winner?.id === batting.teamId) batting.winsAfterToss++;
+      }
+      const first = innings.number === 1;
+      if (first) batting.battedFirst++;
+      else batting.chased++;
       if (!match.winner) {
         batting.tiedNoResult++;
         batting.tied++;
         batting.points++;
       } else if (match.winner.id === batting.teamId) {
         batting.won++;
+        if (first) batting.defended++;
+        else batting.chaseWins++;
         batting.points += 2;
       } else batting.lost++;
       const balls =
         innings.wickets >= innings.wicketLimit ? match.oversPerInnings * 6 : innings.legalBalls;
+      batting.extrasReceived += innings.extras || 0;
+      batting.wicketsLost += innings.wickets || 0;
+      bowling.extrasGiven += innings.extras || 0;
+      bowling.wicketsTaken += innings.wickets || 0;
       batting.scored += innings.runs;
       batting.faced += balls;
       batting.unusedBalls += balls - innings.legalBalls;
       bowling.conceded += innings.runs;
+      bowling.unusedBowlingBalls += balls - innings.legalBalls;
       bowling.bowled += balls;
     }
   }

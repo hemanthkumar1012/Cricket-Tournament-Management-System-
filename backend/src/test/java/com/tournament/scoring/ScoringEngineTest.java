@@ -26,6 +26,7 @@ class ScoringEngineTest {
         var figures = score.bowlingCard().getFirst();
         assertEquals(1, score.battingCard().getFirst().dotsFaced());
         assertEquals(1, figures.dotBalls());
+        assertEquals(1, score.overScores().getFirst().dots());
         assertEquals(1, figures.wides());
         assertEquals(1, figures.noBalls());
         assertEquals(3, figures.wideRuns());
@@ -46,12 +47,12 @@ class ScoringEngineTest {
         next.setStriker(player(4, "New batter", batting));
         next.setNonStriker(striker);
 
-        var closed = new ScoringEngine.Partnership("Opening batter", "Partner", 2, 1, true);
+        var closed = new ScoringEngine.Partnership("Opening batter", "Partner", 2, 1, true, 1, 0);
         assertEquals(List.of(closed), engine.calculate(innings, List.of(wide, runOut), 20, 10).partnerships());
         var score = engine.calculate(innings, List.of(wide, runOut, next), 20, 10);
-        assertEquals(List.of(closed, new ScoringEngine.Partnership("New batter", "Opening batter", 0, 1, false)),
+        assertEquals(List.of(closed, new ScoringEngine.Partnership("New batter", "Opening batter", 0, 1, false, 0, 0)),
                 score.partnerships());
-        assertEquals(List.of(new ScoringEngine.Partnership("Opening batter", "Partner", 1, 0, false)),
+        assertEquals(List.of(new ScoringEngine.Partnership("Opening batter", "Partner", 1, 0, false, 0, 0)),
                 engine.calculate(innings, List.of(wide), 20, 10).partnerships());
         assertTrue(engine.calculate(innings, List.of(), 20, 10).partnerships().isEmpty());
     }
@@ -67,7 +68,7 @@ class ScoringEngineTest {
 
         assertEquals(6, score.runs());
         assertEquals(List.of("Wd", "Nb+4"), score.lastBalls());
-        assertEquals(new ScoringEngine.OverScore(1, 6, 0, 0, 2), score.overScores().getFirst());
+        assertEquals(new ScoringEngine.OverScore(1, 6, 0, 0, 2, "Opening bowler", 0, 1), score.overScores().getFirst());
         assertEquals(java.util.Map.of(ExtraType.WIDE, 1, ExtraType.NO_BALL, 1), score.extrasByType());
         assertEquals(2, score.extras());
         assertEquals(0, score.legalBalls());

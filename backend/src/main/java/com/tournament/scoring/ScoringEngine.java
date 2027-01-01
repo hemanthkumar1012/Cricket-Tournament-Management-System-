@@ -13,12 +13,13 @@ public class ScoringEngine {
 
     public record MatchResult(Team winner, String result) {}
 
-    public record OverScore(int number, int runs, int wickets, int legalBalls, int extras) {}
+    public record OverScore(int number, int runs, int wickets, int legalBalls, int extras,
+                            String bowler, int dots, int boundaries) {}
 
-    public record Partnership(String first, String second, int runs, int balls, boolean broken) {
-        static Partnership from(BallEvent opening, int runs, int balls, boolean broken) {
+    public record Partnership(String first, String second, int runs, int balls, boolean broken, int firstRuns, int secondRuns) {
+        static Partnership from(BallEvent opening, int runs, int balls, boolean broken, int firstRuns, int secondRuns) {
             return new Partnership(opening.getStriker().getName(), opening.getNonStriker().getName(),
-                    runs, balls, broken);
+                    runs, balls, broken, firstRuns, secondRuns);
         }
     }
 
@@ -60,7 +61,7 @@ public class ScoringEngine {
         Map<ExtraType, Integer> extrasByType = new EnumMap<>(ExtraType.class);
         List<Partnership> partnerships = new ArrayList<>();
         BallEvent opening = null;
-        int partnershipRuns = 0, partnershipBalls = 0;
+        int partnershipRuns = 0, partnershipBalls = 0, firstRuns = 0, secondRuns = 0;
         Map<Long, Batter> batters = new LinkedHashMap<>();
         Map<Long, Bowler> bowlers = new LinkedHashMap<>();
         List<FallOfWicket> fallOfWickets = new ArrayList<>();
@@ -75,11 +76,13 @@ public class ScoringEngine {
             if (legal) legalBalls++;
             int number = event.getOverNumber();
             if (overScores.isEmpty() || overScores.getLast().number() != number)
-                overScores.add(new OverScore(number, 0, 0, 0, 0));
+                overScores.add(new OverScore(number, 0, 0, 0, 0, event.getBowler().getName(), 0, 0));
             OverScore current = overScores.getLast();
             overScores.set(overScores.size() - 1, new OverScore(number, current.runs() + total,
                     current.wickets() + (event.isWicket() ? 1 : 0), current.legalBalls() + (legal ? 1 : 0),
-                    current.extras() + event.getExtraRuns()));
+                    current.extras() + event.getExtraRuns(), current.bowler(),
+                    current.dots() + (legal && total == 0 ? 1 : 0),
+                    current.boundaries() + (event.getRunsOffBat() == 4 || event.getRunsOffBat() == 6 ? 1 : 0)));
 
             Batter striker = batters.computeIfAbsent(event.getStriker().getId(), id -> new Batter(event.getStriker()));
             Player partner = event.getNonStriker();
@@ -128,6 +131,8 @@ public class ScoringEngine {
             }
 
             if (opening == null) opening = event;
+            if (opening.getStriker().getId().equals(event.getStriker().getId())) firstRuns += event.getRunsOffBat();
+            else secondRuns += event.getRunsOffBat();
             partnershipRuns += total;
             if (legal) partnershipBalls++;
             String label = label(event);
@@ -137,15 +142,16 @@ public class ScoringEngine {
             if (event.isWicket()) {
                 String batterName = event.getPlayerOut() == null ? "Wicket" : event.getPlayerOut().getName();
                 fallOfWickets.add(new FallOfWicket(wickets, runs, overs(legalBalls), batterName, event.getOverNumber(), event.getSequence()));
-                partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, true));
+                partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, true, firstRuns, secondRuns));
                 opening = null;
+                firstRuns = secondRuns = 0;
                 partnershipRuns = 0;
                 partnershipBalls = 0;
             }
         }
 
         if (opening != null) {
-            partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, false));
+            partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, false, firstRuns, secondRuns));
         }
 
         boolean allOut = wickets >= wicketsLimit;

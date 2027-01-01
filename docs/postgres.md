@@ -92,3 +92,9 @@ V19 links each delivery to its own innings and fixture together. Run the totals 
 ### Verify the current innings after importing fixtures
 
 V21 checks new writes while leaving existing rows for review. A scheduled fixture or a washout before play has no current innings. A live game must point to the first or second innings. Run the pointer and live fixture queries together on the isolated copy. Compare each flagged game with the last saved delivery before validating the constraint. If scoring or undo fails, pause the rehearsal and restore the development snapshot from before V21. Keep the MySQL service unchanged.
+
+### Check cup bookings on the isolated copy
+
+V22 indexes the case-insensitive cup lookup. Compare the query plan for an existing cup name before and after migration. Try booking the same cup in a different case and confirm that no fixture is added. Small development tables may still use a sequential scan. If a rehearsal fails, stop writes and restore the pre-migration development snapshot and its matching build.
+
+V23 protects the link to a replay or the next round. The source fixture must be complete. Run the cup link and predecessor checks in the import audit before validating ck_cup_progress. Rehearse both a tie and a win. If the next round is missing or appears twice, keep MySQL active and restore the isolated snapshot from before V23.

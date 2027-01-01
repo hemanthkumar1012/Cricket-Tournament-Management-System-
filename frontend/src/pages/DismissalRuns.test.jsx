@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dismissalScore } from "./DismissalRuns";
+import { dismissalScore, incomingEnd } from "./DismissalRuns";
 import { practiceApi } from "../practice/tournament";
 
 it.each([
@@ -40,4 +40,17 @@ it("rejects a run-out once the winning runs have been completed", async () => {
     playerOutId: strikerId, dismissalType: "RUN_OUT", ...dismissalScore("RUN_OUT", "NONE", 4),
   })).rejects.toThrow("winning run");
   expect((await api.match(4)).innings[1].wickets).toBe(0);
+});
+
+it("records the no-ball penalty and completed extras when the bat misses", () => {
+  expect(dismissalScore("RUN_OUT", "NO_BALL_EXTRAS", 2)).toEqual({
+    extraType: "NO_BALL", runsOffBat: 0, extraRuns: 3,
+  });
+});
+
+it("accounts for a change of ends on the last legal ball", () => {
+  expect(incomingEnd(true, 0, false)).toBe("striker");
+  expect(incomingEnd(true, 1, false)).toBe("non-striker");
+  expect(incomingEnd(false, 0, true)).toBe("striker");
+  expect(incomingEnd(false, 1, true)).toBe("non-striker");
 });

@@ -27,6 +27,7 @@ export default function PointsTable() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
   const playedOnly = params.get("played") === "1";
+  const unbeaten = params.get("unbeaten") === "1";
   const last = params.get("last") || "";
   const inspect = params.get("side") || "";
   function filter(key, value) {
@@ -138,8 +139,10 @@ export default function PointsTable() {
   const ranked = rows.map((row, index) => ({ ...row, position: index + 1 }));
   const selected = ranked.find(row => String(row.teamId) === inspect);
   const rival = ranked.find(row => String(row.teamId) === params.get("against") && row !== selected);
+  const nextSide = selected && ranked[selected.position - 2];
   const visible = ranked
     .filter(row => !last || row.form?.[0]?.outcome === last)
+    .filter(row => !unbeaten || (row.played > row.noResult && row.lost === 0))
     .filter(row => !playedOnly || row.played > 0)
     .filter(row => [row.team, row.shortName].some(name => name?.toLowerCase().includes(query.trim().toLowerCase())));
   return (
@@ -174,16 +177,21 @@ export default function PointsTable() {
           <input type="checkbox" checked={playedOnly} onChange={event => filter("played", event.target.checked ? "1" : "")} />
           Only teams with a result
         </label>
+        <label className="played-filter">
+          <input type="checkbox" checked={unbeaten} onChange={event => filter("unbeaten", event.target.checked ? "1" : "")} />
+          Unbeaten in completed games
+        </label>
         <label className="form-filter">Latest result
           <select value={last} onChange={event => filter("last", event.target.value)}>
             <option value="">All teams</option>
             {Object.entries(outcomes).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
           </select>
         </label>
-        {(query || playedOnly || last) && (
+        {(query || unbeaten || playedOnly || last) && (
           <button className="button button-soft" onClick={() => {
             const next = new URLSearchParams(params);
             next.delete("last");
+            next.delete("unbeaten");
             next.delete("played");
             next.delete("q");
             setParams(next, { replace: true });
@@ -270,19 +278,62 @@ export default function PointsTable() {
                 <option key={row.teamId} value={row.teamId}>{row.team}</option>)}
             </select>
           </label>
+          {nextSide && <p>
+            {nextSide.team} are one place above · {nextSide.points === selected.points
+              ? "Level on points" : "Points gap " + (nextSide.points - selected.points)}
+            {" "}<button className="button button-soft" onClick={() => filter("against", String(nextSide.teamId))}>
+              Compare with rank {nextSide.position}
+            </button>
+          </p>}
           {rival && <div className="form-comparison">
             <p>{rival.team} · Rank {rival.position} · {rival.points} points · NRR {Number(rival.netRunRate).toFixed(3)}</p>
             <p>{selected.team} · {selected.points === rival.points ? "Level on points" :
               Math.abs(selected.points - rival.points) + (Math.abs(selected.points - rival.points) === 1 ? " point" : " points")
               + (selected.points > rival.points ? " ahead" : " behind")}</p>
+            <button className="button button-soft" onClick={() => {
+              const next = new URLSearchParams(params);
+              next.set("side", String(rival.teamId));
+              next.set("against", String(selected.teamId));
+              setParams(next, { replace: true });
+            }}>Reverse comparison</button>
+            <table className="league-duel">
+              <caption>Completed league matches</caption>
+              <thead><tr><th scope="col">Record</th>{[selected, rival].map(row =>
+                <th scope="col" key={row.teamId}>{row.shortName || row.team}</th>)}</tr></thead>
+              <tbody>{[
+                ["Won", row => row.won],
+                ["Lost", row => row.lost],
+                ["Tied", row => row.tied],
+                ["Wickets taken", row => row.wicketsTaken],
+                ["Extras given", row => row.extrasGiven],
+                ["Run rate", row => row.faced ? (6 * row.scored / row.faced).toFixed(2) : null],
+              ].map(([label, read]) => <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>{read(selected) ?? "—"}</td><td>{read(rival) ?? "—"}</td>
+              </tr>)}</tbody>
+            </table>
             <Link className="button button-soft" to={"/fixtures?competition=league&team=" + selected.teamId + "&opponent=" + rival.teamId}>
               Head-to-head fixtures
             </Link>
           </div>}
+          {rival && <Link className="button button-soft" to={"/stats?" + new URLSearchParams({
+            team: selected.teamId, opponent: rival.teamId, competition: "league", completed: "1",
+          })}>Players in completed head-to-head matches</Link>}
           <RecentForm {...selected} />
+          {selected.battedFirst > 0 && <p>Batting first · Won {selected.defended} of {selected.battedFirst}</p>}
+          {selected.tossWins > 0 && <p>After winning the toss · Won {selected.winsAfterToss} of {selected.tossWins}</p>}
+          {selected.chased > 0 && <p>Chasing · Won {selected.chaseWins} of {selected.chased}</p>}
           {selected.noResult != null && <p>Tied {selected.tied} · No result {selected.noResult}</p>}
           {selected.played > selected.noResult && <p>
             Win percentage · {(selected.won * 100 / (selected.played - selected.noResult)).toFixed(1)}% excluding washouts
+          </p>}
+          {selected.extrasGiven != null && selected.played > selected.noResult && <>
+            <p>Wickets taken {selected.wicketsTaken} · Lost {selected.wicketsLost}</p>
+            <p>Extras received {selected.extrasReceived} · Conceded {selected.extrasGiven}</p>
+          </>}
+          {selected.wicketsLost != null && selected.played > selected.noResult && <p>
+            Runs per wicket lost · {selected.wicketsLost ? (selected.scored / selected.wicketsLost).toFixed(2) : "No wickets lost"}
+            {" · Runs per wicket taken · "}{selected.wicketsTaken ? (selected.conceded / selected.wicketsTaken).toFixed(2) : "No wickets taken"}
           </p>}
           <p>Scored {selected.scored} in {formatOvers(selected.faced)} overs
             {selected.faced > 0 && <b> · {(selected.scored * 6 / selected.faced).toFixed(3)} per over</b>}
@@ -290,6 +341,8 @@ export default function PointsTable() {
           <p>Conceded {selected.conceded} in {formatOvers(selected.bowled)} overs
             {selected.bowled > 0 && <b> · {(selected.conceded * 6 / selected.bowled).toFixed(3)} per over</b>}
           </p>
+          {selected.unusedBowlingBalls > 0 && <p>Actual overs bowled · {formatOvers(selected.bowled - selected.unusedBowlingBalls)}.
+            The full quota includes {selected.unusedBowlingBalls} unused {selected.unusedBowlingBalls === 1 ? "ball" : "balls"} after bowling out the opposition.</p>}
           <strong>Net run rate {Number(selected.netRunRate).toFixed(3)}</strong>
           {selected.unusedBalls > 0 && <p>Actual overs faced · {formatOvers(selected.faced - selected.unusedBalls)}.
             The full quota adds {selected.unusedBalls} unused {selected.unusedBalls === 1 ? "ball" : "balls"} for all-out innings.</p>}

@@ -74,6 +74,7 @@ public final class ApiDtos {
                            int extraRuns, boolean wicket, DismissalType dismissalType,
                            String playerOut, String commentary, Instant createdAt, String label,
                            Long strikerId, Long nonStrikerId, Long bowlerId) {}
+    public record ScoreRevision(long nextSequence, Long advancedTo) {}
     public record MatchView(Long id, TeamView team1, TeamView team2, String venue,
                             LocalDateTime scheduledAt, int oversPerInnings, TeamView tossWinner,
                             TossDecision tossDecision, MatchStatus status, Integer currentInnings,
@@ -85,5 +86,8 @@ public final class ApiDtos {
     public record StandingsRow(Long teamId, String team, int played, int won, int lost,
                                int tiedNoResult, int points, double netRunRate,
                                long scored, long faced, long conceded, long bowled, int tied, int noResult,
-                               List<LeagueResult> form, String shortName, long unusedBalls) {}
+                               List<LeagueResult> form, String shortName, long unusedBalls,
+                               int battedFirst, int defended, int chased, int chaseWins,
+                               long extrasReceived, long extrasGiven, long wicketsLost, long wicketsTaken,
+                               int tossWins, int winsAfterToss, long unusedBowlingBalls) {}
 }

@@ -289,6 +289,28 @@ JOIN LATERAL (
 WHERE m.status = 'LIVE' AND NOT i.completed AND NOT last_ball.is_wicket
   AND (i.current_striker_id IS NULL OR i.current_non_striker_id IS NULL);
 
+-- Check for cup names that differ only in case or outer spaces.
+SELECT upper(btrim(cup_name)) AS cup, count(DISTINCT cup_name)
+FROM cricpulse.matches WHERE cup_name IS NOT NULL
+GROUP BY upper(btrim(cup_name)) HAVING count(DISTINCT cup_name) > 1;
+
+-- Check that both teams have enough players for the saved wicket limit.
+SELECT i.id FROM cricpulse.innings i
+WHERE i.wicket_limit IS NOT NULL AND (
+    i.wicket_limit >= (SELECT count(*) FROM cricpulse.players p WHERE p.team_id = i.batting_team_id)
+    OR NOT EXISTS (SELECT 1 FROM cricpulse.players p WHERE p.team_id = i.bowling_team_id)
+);
+
+-- Check for innings closed before the target, last wicket or final ball.
+SELECT i.id FROM cricpulse.innings i JOIN cricpulse.matches m ON m.id = i.match_id
+WHERE i.completed AND i.wickets < i.wicket_limit AND i.legal_balls < 6 * m.overs_per_innings
+  AND (i.target IS NULL OR i.runs < i.target);
+
+-- Check the innings pointer during the interval and after a league result.
+SELECT id FROM cricpulse.matches
+WHERE (status = 'INNINGS_BREAK' OR (status = 'COMPLETED' AND cup_name IS NULL))
+  AND current_innings <> 2;
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at

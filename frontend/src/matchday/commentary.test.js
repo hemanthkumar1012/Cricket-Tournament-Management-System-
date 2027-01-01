@@ -16,3 +16,23 @@ it("finds a four off a no-ball in both categories", () => {
   for (const filter of ["Fours", "Boundaries", "Extras", "No-balls"]) expect(pick(filter)).toEqual([ball]);
   for (const filter of ["Singles", "Twos", "Sixes", "Byes", "Leg byes"]) expect(pick(filter)).toEqual([]);
 });
+
+it("keeps completed bat runs separate from running byes", () => {
+  const three = { runsOffBat: 3, extraRuns: 0 };
+  const bye = { runsOffBat: 0, extraRuns: 3 };
+  for (const filter of ["Running", "Threes"]) {
+    expect(matchingDeliveries([three, bye, ball], { query: "", filter })).toEqual([three]);
+  }
+});
+
+it("finds every attempt at a ball, including an illegal delivery", () => {
+  const wide = { overNumber: 2, ballInOver: 3, extraType: "WIDE" };
+  const legal = { ...wide, extraType: "NONE" };
+  expect(matchingDeliveries([wide, legal, ball], { query: "1.3", filter: "All" })).toEqual([wide, legal]);
+});
+
+it("distinguishes partners with the same name by squad ID", () => {
+  const options = { partner: "8", query: "", filter: "All" };
+  const first = { nonStriker: "Raj", nonStrikerId: 8 };
+  expect(matchingDeliveries([first, { ...first, nonStrikerId: 9 }], options)).toEqual([first]);
+});

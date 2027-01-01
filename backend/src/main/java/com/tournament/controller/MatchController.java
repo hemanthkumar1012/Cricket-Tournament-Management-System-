@@ -28,6 +28,12 @@ public class MatchController {
     @GetMapping("/{id}")
     public MatchView getMatch(@PathVariable Long id) { return matches.findById(id); }
 
+    @GetMapping("/{id}/revision")
+    public org.springframework.http.ResponseEntity<ScoreRevision> revision(@PathVariable Long id) {
+        return org.springframework.http.ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore()).body(matches.revision(id));
+    }
+
     @PostMapping
     public MatchView createMatch(@Valid @RequestBody MatchRequest request) { return matches.create(request); }
 
