@@ -475,14 +475,14 @@ function MatchView({ id, isAdmin }) {
               onChange={event => setFacing(event.target.value)}>
               <option value="">All strikers</option>
               {current.battingCard.map(line => (
-                <option key={line.playerId} value={line.playerId}>{line.player} · #{line.playerId}</option>
+                <option disabled={String(line.playerId) === partner} key={line.playerId} value={line.playerId}>{line.player} · #{line.playerId}</option>
               ))}
             </select>
             {(showAllFilters || partner) && <select className="button button-soft" aria-label="Commentary by non-striker"
               value={partner} onChange={event => setPartner(event.target.value)}>
               <option value="">All non-strikers</option>
               {current.battingCard.map(line => (
-                <option key={line.playerId} value={line.playerId}>{line.player} · #{line.playerId}</option>
+                <option disabled={String(line.playerId) === facing} key={line.playerId} value={line.playerId}>{line.player} · #{line.playerId}</option>
               ))}
             </select>}
             {current.strikerId && current.bowlerId && !current.completed && (
@@ -510,6 +510,10 @@ function MatchView({ id, isAdmin }) {
               <button onClick={() => { setQuery(""); setPartner(""); setFacing(""); setBowler(""); setFilter("All"); }}>Clear filters</button>
             )}
             {over && <button onClick={() => setOver("")}>All recent overs</button>}
+            {facing && partner && <button onClick={() => {
+              setFacing(partner);
+              setPartner(facing);
+            }}>Swap batting ends</button>}
             {reviewed && <div className="over-review">
               <strong>Over {over} · {reviewed.runs}/{reviewed.wickets} · {reviewed.legalBalls} of 6 balls</strong>
               {reviewed.extras != null && <span>Off the bat {reviewed.runs - reviewed.extras} · Extras {reviewed.extras}</span>}
