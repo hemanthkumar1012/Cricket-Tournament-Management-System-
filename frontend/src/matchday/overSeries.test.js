@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { overSeries, compareOvers, recentOvers } from "./overSeries";
+import { deliveryScores, overSeries, compareOvers, recentOvers } from "./overSeries";
 
 it("keeps the balls in a partial over separate from the running score", () => {
   const overs = [
@@ -28,4 +28,15 @@ it("includes a new over starting with a wide in the five most recent overs", () 
 it("limits recent form to the selected overs, including an unfinished one", () => {
   expect(recentOvers([{ runs: 8 }, { runs: 2, wickets: 1, legalBalls: 1 }], 1))
     .toEqual({ runs: 2, wickets: 1, balls: 1, count: 1 });
+});
+
+it("uses delivery sequences for two attempts at the same position after undo", () => {
+  const events = [
+    { sequence: 8, runsOffBat: 0, extraRuns: 0, wicket: true },
+    { sequence: 6, runsOffBat: 0, extraRuns: 1, wicket: false },
+    { sequence: 5, runsOffBat: 2, extraRuns: 0, wicket: false },
+  ];
+  expect([...deliveryScores(events, { runs: 31, wickets: 2 }).values()]).toEqual([
+    { runs: 31, wickets: 2 }, { runs: 31, wickets: 1 }, { runs: 30, wickets: 1 },
+  ]);
 });

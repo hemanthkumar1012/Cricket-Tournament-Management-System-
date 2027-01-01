@@ -5,7 +5,7 @@ import { downloadScorebook } from "../matchday/scorebook";
 import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import Partnerships from "./Partnerships";
-import { overSeries, compareOvers, recentOvers } from "../matchday/overSeries";
+import { deliveryScores, overSeries, compareOvers, recentOvers } from "../matchday/overSeries";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -235,6 +235,7 @@ function MatchView({ id, isAdmin }) {
   const comparison = compareOvers(match.innings?.[0]?.overScores, match.innings?.[1]?.overScores);
   const recent = recentOvers(current?.overScores || [], span);
   const atOver = reviewed && overSeries(current.overScores, true).find(item => item.number === reviewed.number);
+  const scores = deliveryScores(commentary, !feedLoading && !feedError && atOver);
   const bestOver = Math.max(0, ...(current?.overScores || []).map(item => item.runs));
   const overFilters = [
     ["Highest scoring overs only", row => row.runs === bestOver],
@@ -540,6 +541,9 @@ function MatchView({ id, isAdmin }) {
             {highlights.map((event, index) => <article key={event.sequence} className={"commentary-row " + (!oldestFirst && index === 0 ? "commentary-new" : "")}>
               <span className={"commentary-chip " + ballTone(event.label)}>{event.label}</span>
               <div>
+                {scores.has(event.sequence) && <small className="delivery-score">
+                  Score {scores.get(event.sequence).runs}/{scores.get(event.sequence).wickets}
+                </small>}
                 {over && event.sequence === dismissalBall && <strong className="selected-wicket">Selected wicket</strong>}
                 <strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} facing {event.bowler}{event.nonStriker && " · Non-striker " + event.nonStriker}</small></div>
             </article>)}

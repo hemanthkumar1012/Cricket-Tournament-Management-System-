@@ -26,3 +26,16 @@ export function recentOvers(overs, span = 5) {
   const balls = recent.reduce((total, over) => total + over.legalBalls, 0);
   return { runs, wickets, balls, count: recent.length };
 }
+
+// The over feed arrives newest first. Reconstruct totals before applying any player filters.
+export function deliveryScores(events, end) {
+  const scores = new Map();
+  if (!end) return scores;
+  let { runs, wickets } = end;
+  for (const event of events) {
+    scores.set(event.sequence, { runs, wickets });
+    runs -= event.runsOffBat + event.extraRuns;
+    if (event.wicket) wickets--;
+  }
+  return scores;
+}
