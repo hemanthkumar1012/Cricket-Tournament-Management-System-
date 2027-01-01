@@ -16,3 +16,11 @@ it("finds a four off a no-ball in both categories", () => {
   for (const filter of ["Fours", "Boundaries", "Extras", "No-balls"]) expect(pick(filter)).toEqual([ball]);
   for (const filter of ["Singles", "Twos", "Sixes", "Byes", "Leg byes"]) expect(pick(filter)).toEqual([]);
 });
+
+it("keeps completed bat runs separate from running byes", () => {
+  const three = { runsOffBat: 3, extraRuns: 0 };
+  const bye = { runsOffBat: 0, extraRuns: 3 };
+  for (const filter of ["Running", "Threes"]) {
+    expect(matchingDeliveries([three, bye, ball], { query: "", filter })).toEqual([three]);
+  }
+});

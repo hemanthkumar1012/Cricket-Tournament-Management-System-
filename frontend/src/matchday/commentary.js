@@ -2,6 +2,8 @@ import { describeBall } from "../lib/scoreFormat";
 
 const outcomes = {
   All: () => true,
+  "Running": event => [1, 2, 3, 5].includes(event.runsOffBat),
+  "Threes": event => event.runsOffBat === 3,
   "Singles": event => event.runsOffBat === 1,
   "Twos": event => event.runsOffBat === 2,
   "Notes": event => Boolean(event.commentary?.trim()),
