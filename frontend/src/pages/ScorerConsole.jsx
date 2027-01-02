@@ -521,7 +521,11 @@ function ScoringSession({ id, isAdmin }) {
           <div className="scoring-extras">
             <label>Extra runs (including penalty)<input disabled={saving} type="number" aria-invalid={!validExtras} inputMode="numeric" min="1" max="100" value={extraRuns} onChange={(e) => setExtraRuns(e.target.value)} /></label>
             <label>No-ball bat runs<select disabled={saving} value={noBallRuns} onChange={(e) => setNoBallRuns(e.target.value)}>{[0, 1, 2, 3, 4, 5, 6].map((runs) => <option key={runs} value={runs}>{runs}</option>)}</select></label>
-            <label>Commentary (optional)<input disabled={saving} maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" /></label>
+            <label>Commentary (optional)<input disabled={saving} aria-describedby="note-room" maxLength="240" value={commentary} onChange={(e) => setCommentary(e.target.value)} placeholder="Describe the delivery…" />
+              <small id="note-room" role="status">{commentary.length >= 210 && (
+                commentary.length === 240 ? "Character limit reached." : (240 - commentary.length) + (commentary.length === 239 ? " character left" : " characters left")
+              )}</small>
+            </label>
           </div>
           {commentary && <div className="note-review">
             <span role="status">{240 - commentary.length} characters left</span>
