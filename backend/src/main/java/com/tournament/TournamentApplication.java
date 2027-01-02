@@ -41,6 +41,10 @@ public class TournamentApplication {
         if (!url.isEmpty() && !url.startsWith("jdbc:mysql://") && !url.startsWith("jdbc:postgresql://")) {
             throw new IllegalStateException("Use a MySQL or PostgreSQL JDBC address with an external host on Render.");
         }
+        if (url.matches("(?i)jdbc:(mysql|postgresql)://[^/?]*@.*")
+                || url.matches("(?i).*[?&](user|password)=[^&]*.*")) {
+            throw new IllegalStateException("Remove credentials from DATABASE_URL. Set DATABASE_USERNAME and DATABASE_PASSWORD separately.");
+        }
         boolean postgres = environment.matchesProfiles("postgres");
         if ((postgres && url.startsWith("jdbc:mysql:")) || (!postgres && url.startsWith("jdbc:postgresql:"))) {
             throw new IllegalStateException("The JDBC address does not match the active database profile. "

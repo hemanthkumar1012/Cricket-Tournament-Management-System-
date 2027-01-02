@@ -18,6 +18,16 @@ class RenderDatabaseTest {
     }
 
     @Test
+    void keepsCredentialsOutOfRenderJdbcAddresses() {
+        var env = new MockEnvironment().withProperty("RENDER_SERVICE_ID", "test");
+        for (String address : java.util.List.of("user:sample@db/cup", "db/cup?user=sample", "db/cup?ssl=true&PASSWORD=sample")) {
+            env.setProperty("spring.datasource.url", "jdbc:mysql://" + address);
+            var failure = assertThrows(IllegalStateException.class, () -> TournamentApplication.checkDatabase(env));
+            assertFalse(failure.getMessage().contains("sample"));
+        }
+    }
+
+    @Test
     void explainsTheJdbcFormatWithoutLoggingTheAddress() {
         var env = new MockEnvironment().withProperty("RENDER_SERVICE_ID", "test");
         for (String scheme : java.util.List.of("postgres", "postgresql", "mysql")) {
