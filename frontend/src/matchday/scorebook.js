@@ -1,3 +1,5 @@
+import { chaseSummary } from "./chase";
+
 export function scorebook(match) {
   const lines = [
     "CricPulse · Match #" + match.id + " · " + match.status.replaceAll("_", " "),
@@ -8,9 +10,9 @@ export function scorebook(match) {
   if (match.tossWinner) lines.push(match.tossWinner.name + " won the toss and chose to " +
     (match.tossDecision === "BAT" ? "bat" : "bowl") + " first.");
   for (const inn of match.innings) {
-    if (match.status === "INNINGS_BREAK" && inn.number === 2) {
-      lines.push("", "Target " + inn.target);
-      break;
+    if (inn.number === 2) {
+      lines.push("", "Target " + (inn.target ?? match.innings[0].runs + 1));
+      if (match.status === "INNINGS_BREAK") break;
     }
     lines.push("", "Innings " + inn.number + " · " + inn.battingTeam.name + " " +
       inn.runs + "/" + inn.wickets + " (" + inn.overs + " overs)", "Batting");
@@ -26,6 +28,8 @@ export function scorebook(match) {
       lines.push(w.score + "/" + w.wicket + " · " + w.batter + " · " + w.overs + " overs");
     }
   }
+  const chase = chaseSummary(match);
+  if (match.status === "LIVE" && chase) lines.push("", chase);
   if (match.result) lines.push("", match.result);
   return lines.join("\n") + "\n";
 }

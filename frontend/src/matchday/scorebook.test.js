@@ -17,3 +17,10 @@ it("leaves the empty chase out of the innings break", async () => {
   expect(text).toContain("Target 23");
   expect(text).not.toContain("Innings 2");
 });
+
+it("keeps the target and remaining equation in a downloaded chase", async () => {
+  const game = await practiceApi().match(4);
+  const text = scorebook(game);
+  expect(text).toContain("Target " + (game.innings[0].runs + 1));
+  expect(text).toContain("Required rate");
+});

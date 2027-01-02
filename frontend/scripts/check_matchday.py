@@ -349,6 +349,7 @@ def exercise(browser, width):
         button("Download scorecard")
     assert saved.value.suggested_filename == "CricPulse-4-scorecard.txt"
     assert "Innings 2 · Vizag Waves 19/0" in saved.value.path().read_text()
+    assert "Required rate" in saved.value.path().read_text()
     check("bowling", ".bowling-table")
     tap(page.locator("#batting-card .review-player").first)
     expect(page.get_by_label("Commentary by striker")).not_to_have_value("")
