@@ -29,6 +29,17 @@ class MatchReplayTest {
         verify(streams).sendReplay(emitter, "snapshot", 111L, current);
     }
 
+    @Test
+    void resumesFromASnapshotWhenAnUndoLeavesAGap() {
+        reconnectDuringDelivery();
+        var current = mock(MatchView.class);
+        when(current.nextSequence()).thenReturn(7L);
+        when(matches.findById(2L)).thenReturn(current);
+        controller.stream(2L, "4");
+        verify(streams).sendReplay(emitter, "snapshot", 6L, current);
+        verify(streams, never()).sendReplay(eq(emitter), eq("ball"), anyLong(), any());
+    }
+
     private void reconnectDuringDelivery() {
         when(streams.openMatchStream(2L)).thenReturn(emitter);
         var ball = mock(BallEvent.class);

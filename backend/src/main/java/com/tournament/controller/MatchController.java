@@ -114,6 +114,11 @@ public class MatchController {
                 realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
                 return emitter;
             }
+            // An undo or a change in the match setup can leave a gap in delivery numbers.
+            if (missed.size() != snapshot.nextSequence() - 1 - lastSequence) {
+                realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
+                return emitter;
+            }
             for (BallEvent ball : missed) {
                 String type = snapshot.status() == com.tournament.entity.MatchStatus.COMPLETED ? "match_complete"
                         : snapshot.status() == com.tournament.entity.MatchStatus.INNINGS_BREAK ? "innings_complete"
@@ -122,7 +127,7 @@ public class MatchController {
                             ? "over_complete" : "ball";
                 realtime.sendReplay(emitter, type, ball.getSequence(), snapshot);
             }
-            if (missed.isEmpty() || missed.get(missed.size() - 1).getSequence() < snapshot.nextSequence() - 1) {
+            if (missed.isEmpty()) {
                 realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
             }
         } else {
