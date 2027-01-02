@@ -8,7 +8,7 @@ function deliveries(line) {
 export const isBowlingMetric = metric =>
   ["economy", "wickets", "maidens", "bestWickets", "dotBalls", "hauls"].includes(metric);
 
-export function rankings(matches, metric, teamId = "", opponentId = "", inningsNumber = "", minimum = 0, minInnings = 0) {
+export function rankings(matches, metric, teamId = "", opponentId = "", inningsNumber = "", minimum = 0, minInnings = 0, result = "") {
   const bowling = isBowlingMetric(metric);
   const totals = new Map();
   for (const match of matches) {
@@ -19,6 +19,9 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
       if (!team || (teamId && String(team.id) !== teamId)) continue;
       const opponent = bowling ? innings.battingTeam : innings.bowlingTeam;
       if (opponentId && String(opponent?.id) !== opponentId) continue;
+      const outcome = match.status !== "COMPLETED" ? null
+        : !match.winner ? "Tied" : match.winner.id === team.id ? "Won" : "Lost";
+      if (result && result !== outcome) continue;
       const card = bowling ? innings.bowlingCard : innings.battingCard;
       for (const line of card || []) {
         if (metric === "dotBalls" && line.dotBalls == null) continue;
@@ -49,8 +52,7 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
           matchId: match.id,
           innings: innings.number,
           opponent,
-          result: match.status !== "COMPLETED" ? null
-            : !match.winner ? "Tied" : match.winner.id === team.id ? "Won" : "Lost",
+          result: outcome,
           value,
           runs: line.runs,
           balls: bowling ? deliveries(line) : line.balls,

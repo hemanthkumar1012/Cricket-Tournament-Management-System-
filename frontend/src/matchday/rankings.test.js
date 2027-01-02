@@ -184,3 +184,15 @@ it("ranks aggregate rates and includes a maiden but excludes a spell without a l
   expect(rankings(matches, "strikeRate").map(row => row.rate)).toEqual(["100.00", "0.00"]);
   expect(rankings(matches, "economy").map(row => row.rate)).toEqual(["0.00", "6.00"]);
 });
+
+it("filters results from the bowler’s side and leaves live games out of ties", () => {
+  const game = { status: "COMPLETED", winner: { id: 1 }, innings: [{
+    battingTeam: { id: 1 }, bowlingTeam: { id: 2 },
+    bowlingCard: [{ player: "Raj", playerId: 2, wickets: 2, runs: 8, overs: "1.3" }],
+  }] };
+  const filter = result => rankings([game, { ...game, status: "LIVE", winner: null }],
+    "wickets", "", "", "", 0, 0, result);
+  expect(filter("Lost")[0].value).toBe(2);
+  expect(filter("Won")).toHaveLength(0);
+  expect(filter("Tied")).toHaveLength(0);
+});

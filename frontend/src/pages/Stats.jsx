@@ -55,6 +55,7 @@ export default function Stats() {
   const [overs, setOvers] = useState(params.get("overs") || "");
   const formats = [...new Set((matches || []).map(game => game.oversPerInnings))].sort((a, b) => a - b);
   const [appearances, setAppearances] = useState(["2", "3", "5", "10"].includes(params.get("played")) ? params.get("played") : "");
+  const [result, setResult] = useState(["Won", "Lost", "Tied"].includes(params.get("result")) ? params.get("result") : "");
   const [podium, setPodium] = useState(params.get("podium") === "1");
   const [minimum, setMinimum] = useState(["6", "12", "30", "60"].includes(params.get("min")) ? params.get("min") : "");
   const [innings, setInnings] = useState(["1", "2"].includes(params.get("innings")) ? params.get("innings") : "");
@@ -68,6 +69,7 @@ export default function Stats() {
     if (metric !== "runs") next.set("metric", metric);
     if (overs) next.set("overs", overs);
     if (appearances) next.set("played", appearances);
+    if (result) next.set("result", result);
     if (podium) next.set("podium", "1");
     if (minimum) next.set("min", minimum);
     if (innings) next.set("innings", innings);
@@ -79,16 +81,23 @@ export default function Stats() {
     if (finalOnly) next.set("completed", "1");
     if (query) next.set("q", query);
     if (params.toString() !== next.toString()) setParams(next, { replace: true });
-  }, [metric, podium, team, opponent, day, venue, innings, appearances, minimum, overs, competition, finalOnly, query, params, setParams]);
+  }, [metric, result, podium, team, opponent, day, venue, innings, appearances, minimum, overs, competition, finalOnly, query, params, setParams]);
   const leaders = React.useMemo(() => {
     const fixtures = games.filter(game =>
       (!day || fixtureDay(game) === day) && (!venue || game.venue?.trim() === venue) && (!overs || String(game.oversPerInnings) === overs));
-    return rankings(fixtures, metric, team, opponent, innings, Number(minimum), Number(appearances));
-  }, [games, metric, team, opponent, day, venue, innings, appearances, minimum, overs]);
+    return rankings(fixtures, metric, team, opponent, innings, Number(minimum), Number(appearances), result);
+  }, [games, metric, team, opponent, day, venue, innings, appearances, minimum, overs, result]);
   const ranked = podium ? leaders.filter(row => row.rank <= 3) : leaders;
   const rows = ranked.filter(row => query.trim().startsWith("#")
     ? "#" + row.playerId === query.trim()
     : row.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const titles = {
+    economy: "Lowest economy",
+    strikeRate: "Highest strike rate",
+    hauls: "Innings with three or more wickets",
+    bestWickets: "Most wickets in one innings",
+    highest: "Highest individual score",
+  };
   const byRate = metric === "economy" || metric === "strikeRate";
   const scale = byRate ? Math.max(1, ...leaders.map(row => row.balls)) : leaders[0]?.value;
   const ready = rows.length > 0;
@@ -142,6 +151,12 @@ export default function Stats() {
             ))}
           </select>
         )}
+        <select aria-label="Result for the player’s team" value={result} onChange={event => setResult(event.target.value)}>
+          <option value="">All results and live games</option>
+          <option value="Won">Wins</option>
+          <option value="Lost">Losses</option>
+          <option value="Tied">Ties</option>
+        </select>
         {(formats.length > 1 || overs) && (
           <select value={overs} aria-label="Overs per innings" onChange={event => setOvers(event.target.value)}>
             <option value="">All formats</option>
@@ -197,8 +212,9 @@ export default function Stats() {
           setQuery("");
           playerSearch.current?.focus();
         }}>Clear player search</button>}
-        {(query || podium || day || overs || appearances || minimum || innings || venue || competition || finalOnly || team || opponent) && (
+        {(query || result || podium || day || overs || appearances || minimum || innings || venue || competition || finalOnly || team || opponent) && (
           <button onClick={() => {
+            setResult("");
             setPodium(false);
             setTeam("");
             setOpponent("");
@@ -225,7 +241,7 @@ export default function Stats() {
       <p role="status">
         {matches
           ? ready
-            ? (metric === "economy" ? "Lowest economy" : metric === "strikeRate" ? "Highest strike rate" : metric === "hauls" ? "Innings with three or more wickets" : metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + measures[metric][0].toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
+            ? (titles[metric] ?? "Most " + measures[metric][0].toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
             : leaders.length ? podium ? "No player in the top three matches your search." : "No player matches your search."
             : appearances ? "No players qualify. Try fewer innings or balls."
             : minimum ? "No players qualify. Try fewer balls."
