@@ -547,9 +547,7 @@ public class MatchService {
     }
 
     private MatchView viewWithScore(Match match, Long changedId, List<BallEvent> deliveries, Score score) {
-        Map<Long, TeamView> sides = Map.of(
-                match.getTeam1().getId(), teamService.findById(match.getTeam1().getId()),
-                match.getTeam2().getId(), teamService.findById(match.getTeam2().getId()));
+        Map<Long, TeamView> sides = teamService.matchSquads(match.getTeam1(), match.getTeam2());
         return view(match, sides, innings.findByMatch_IdOrderByNumberAsc(match.getId()),
                 inn -> inn.getId().equals(changedId)
                         ? inningsView(inn, sides, deliveries, score)
