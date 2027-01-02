@@ -2,6 +2,7 @@ import { describeBall } from "../lib/scoreFormat";
 
 const outcomes = {
   All: () => true,
+  "Wides and no-balls": event => ["WIDE", "NO_BALL"].includes(event.extraType),
   "Running": event => [1, 2, 3, 5].includes(event.runsOffBat),
   "Threes": event => event.runsOffBat === 3,
   "Singles": event => event.runsOffBat === 1,

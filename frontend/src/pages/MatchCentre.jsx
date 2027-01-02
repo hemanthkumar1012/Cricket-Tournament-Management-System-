@@ -545,6 +545,8 @@ function MatchView({ id, isAdmin }) {
                 Selected deliveries · {highlights.reduce((sum, ball) => sum + (ball.runsOffBat || 0) + (ball.extraRuns || 0), 0)}/{highlights.filter(ball => ball.wicket).length}
                 {" off "}{selectedBalls} legal {selectedBalls === 1 ? "ball" : "balls"}
                 {" · Extras "}{highlights.reduce((sum, ball) => sum + (ball.extraRuns || 0), 0)}
+                {" · Off the bat "}{highlights.reduce((sum, ball) => sum + (ball.runsOffBat || 0), 0)}
+                {" · Wides and no-balls "}{deliveryCount(highlights, "Wides and no-balls")}
               </small>
             )}
             {!over && (hasMore || pages.length > 0) && <div className="over-review">

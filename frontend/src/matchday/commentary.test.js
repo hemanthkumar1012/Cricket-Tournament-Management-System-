@@ -42,3 +42,9 @@ it("separates wickets credited to the bowler from run-outs", () => {
   const events = [caught, { wicket: true, dismissalType: "RUN_OUT" }];
   expect(matchingDeliveries(events, { query: "", filter: "Bowler wickets" })).toEqual([caught]);
 });
+
+it("groups wides and no-balls without counting legal extras", () => {
+  const wide = { extraType: "WIDE" };
+  expect(matchingDeliveries([wide, ball, { extraType: "BYE" }],
+    { query: "", filter: "Wides and no-balls" })).toEqual([wide, ball]);
+});
