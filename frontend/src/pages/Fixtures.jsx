@@ -45,6 +45,7 @@ export default function Fixtures() {
   const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
   const status = params.get("status");
   const filter = ["LIVE", "SCHEDULED", "COMPLETED"].includes(status) ? status : "ALL";
+  const stage = filter === "LIVE" ? params.get("stage") : null;
   const toss = filter === "SCHEDULED" ? params.get("toss") : null;
   function changeFilter(key, value) {
     const next = new URLSearchParams(params);
@@ -53,6 +54,7 @@ export default function Fixtures() {
       next.delete("pending");
       next.delete("result");
       next.delete("toss");
+      next.delete("stage");
     }
     if (value) next.set(key, value);
     else next.delete(key);
@@ -104,6 +106,8 @@ export default function Fixtures() {
         match.status === "COMPLETED" && (result === "tie" ? !match.winner : Boolean(match.winner))))
     .filter(match => !savedOnly || saved.includes(match.id))
     .filter(match => !pending || (match.status === "SCHEDULED" && (!match.venue?.trim() || !match.scheduledAt)))
+    .filter(match => !stage || (stage === "break" ? match.status === "INNINGS_BREAK"
+      : match.status === "LIVE" && String(match.currentInnings) === stage))
     .filter(match => !toss || Boolean(match.tossWinner) === (toss === "done"))
     .filter(match => !format || String(match.oversPerInnings) === format)
     .filter(match => !ground || match.venue?.trim() === ground)
@@ -187,6 +191,13 @@ export default function Fixtures() {
             <option value="league">League only</option>
             {cups.map(name => <option key={name} value={"cup:" + name}>{name}</option>)}
           </select>}
+          {filter === "LIVE" && <select className="directory-search" aria-label="Stage of play"
+            value={stage || ""} onChange={event => changeFilter("stage", event.target.value)}>
+            <option value="">All live matches</option>
+            <option value="1">First innings</option>
+            <option value="break">Innings break</option>
+            <option value="2">Chase in progress</option>
+          </select>}
           {filter === "SCHEDULED" && <select className="directory-search" aria-label="Toss status"
             value={toss || ""} onChange={event => changeFilter("toss", event.target.value)}>
             <option value="">All tosses</option>
@@ -215,7 +226,8 @@ export default function Fixtures() {
               next.delete("ground");
               next.delete("status");
               next.delete("result");
-      next.delete("toss");
+              next.delete("toss");
+              next.delete("stage");
             }
             setParams(next, { replace: true });
           }}>{pending ? "Show all booking details" : "Missing time or ground"}</button>}
