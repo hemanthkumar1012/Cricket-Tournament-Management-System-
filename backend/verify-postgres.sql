@@ -311,6 +311,11 @@ SELECT id FROM cricpulse.matches
 WHERE (status = 'INNINGS_BREAK' OR (status = 'COMPLETED' AND cup_name IS NULL))
   AND current_innings <> 2;
 
+-- Check the innings that is open for scoring.
+SELECT m.id FROM cricpulse.matches m
+JOIN cricpulse.innings i ON i.match_id = m.id
+WHERE m.status = 'LIVE' AND i.innings_number <> m.current_innings AND NOT i.completed;
+
 -- A run-out can dismiss the non-striker. Check both ends on every subsequent delivery.
 WITH departures AS (
     SELECT innings_id, player_out_id, MIN(sequence_number) AS dismissed_at

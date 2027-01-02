@@ -37,7 +37,7 @@ class PostgresMigrationTest {
                 .locations("classpath:db/postgresql").schemas(schema).load();
         try (var connection = DriverManager.getConnection(url, "tester", password);
              var sql = connection.createStatement()) {
-            assertEquals(23, flyway.migrate().migrationsExecuted);
+            assertEquals(24, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             flyway.validate();
             sql.execute("SET search_path TO " + schema);
@@ -61,6 +61,7 @@ class PostgresMigrationTest {
                 assertNull(rows.getString("cup_name"));
             }
             for (String invalid : new String[]{"next_sequence = 0", "current_innings = 3", "current_innings = 1", "status = 'LIVE'",
+                    "status = 'INNINGS_BREAK', current_innings = 1",
                     "status = 'UNKNOWN'", "winner_id = 1"}) {
                 assertEquals("23514", assertThrows(SQLException.class, () ->
                         sql.execute("UPDATE matches SET " + invalid + " WHERE id = 1")).getSQLState());
@@ -175,7 +176,7 @@ class PostgresMigrationTest {
             checkAudit(sql, audit, "Check that a live fixture has an open current innings.",
                     "UPDATE matches SET status = 'LIVE', current_innings = 2 WHERE id = 1");
             checkAudit(sql, audit, "Check the innings break before opening the chase.",
-                    "UPDATE matches SET status = 'INNINGS_BREAK' WHERE id = 1");
+                    "UPDATE matches SET status = 'INNINGS_BREAK', current_innings = 2 WHERE id = 1");
             checkAudit(sql, audit, "Check that delivery sequences respect the innings order.",
                     "INSERT INTO innings (match_id, innings_number, batting_team_id, bowling_team_id, target) VALUES (1,2,2,1,6);"
                     + "UPDATE ball_events SET sequence_number = 3; "
@@ -196,7 +197,9 @@ class PostgresMigrationTest {
             checkAudit(sql, audit, "Check for innings closed before the target, last wicket or final ball.",
                     "UPDATE innings SET wicket_limit = 2, completed = true WHERE id = 1");
             checkAudit(sql, audit, "Check the innings pointer during the interval and after a league result.",
-                    "UPDATE matches SET status = 'INNINGS_BREAK', current_innings = 1 WHERE id = 1");
+                    "UPDATE matches SET status = 'COMPLETED', current_innings = 1 WHERE id = 1");
+            checkAudit(sql, audit, "Check the innings that is open for scoring.",
+                    "UPDATE matches SET status = 'LIVE', current_innings = 2 WHERE id = 1");
             String departures = audit.substring(audit.indexOf("WITH departures AS"));
             sql.execute("INSERT INTO ball_events (match_id, innings_id, sequence_number, over_number, "
                     + "ball_in_over, striker_id, non_striker_id, bowler_id) VALUES (1, 1, 4, 1, 1, 1, 2, 3)");
