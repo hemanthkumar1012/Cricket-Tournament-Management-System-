@@ -48,3 +48,10 @@ it("withholds a running score while the feed still includes an undone boundary",
   expect(deliveryScores([{ ...ball, runsOffBat: 0 }], { runs: 10, wickets: 1 }, over).get(9))
     .toEqual({ runs: 10, wickets: 1 });
 });
+
+it("withholds a stale feed after a single is corrected to a bye", () => {
+  const over = { number: 1, runs: 1, extras: 1, wickets: 0, legalBalls: 1 };
+  const old = { overNumber: 1, runsOffBat: 1, extraRuns: 0, sequence: 1 };
+  expect(deliveryScores([old], over, over).size).toBe(0);
+  expect(deliveryScores([{ ...old, runsOffBat: 0, extraRuns: 1 }], over, over).size).toBe(1);
+});

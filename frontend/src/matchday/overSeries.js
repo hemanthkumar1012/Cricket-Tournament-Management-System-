@@ -35,6 +35,8 @@ export function deliveryScores(events, end, over) {
     const runs = events.reduce((sum, ball) => sum + ball.runsOffBat + ball.extraRuns, 0);
     const wickets = events.filter(ball => ball.wicket).length;
     const legal = events.filter(ball => !["NO_BALL", "WIDE"].includes(ball.extraType)).length;
+    const extras = events.reduce((sum, ball) => sum + ball.extraRuns, 0);
+    if (over.extras != null && extras !== over.extras) return scores;
     if (runs !== over.runs || wickets !== over.wickets || legal !== over.legalBalls ||
         events.some(ball => ball.overNumber !== over.number)) return scores;
   }
