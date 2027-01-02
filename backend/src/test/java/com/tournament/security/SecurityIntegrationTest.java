@@ -308,6 +308,11 @@ class SecurityIntegrationTest {
                 .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isBadRequest());
         ball.put("bowlerId", bowler);
         create(first, ball);
+        mockMvc.perform(get(path))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.innings[0].partnerships[0].firstBalls").value(1))
+                .andExpect(jsonPath("$.innings[0].partnerships[0].secondBalls").value(0))
+                .andExpect(jsonPath("$.innings[0].overScores[0].conceded").value(2));
         mockMvc.perform(post(first).contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsBytes(ball))).andExpect(status().isConflict());
         mockMvc.perform(delete(path + "/balls/last?expected=3")).andExpect(status().isConflict());
@@ -317,6 +322,11 @@ class SecurityIntegrationTest {
         mockMvc.perform(get(path + "/commentary?innings=1&over=51")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?innings=1&over=1"))
                 .andExpect(jsonPath("$.events.length()").value(1));
+        mockMvc.perform(get(path + "/commentary?innings=1&before=3"))
+                .andExpect(jsonPath("$.events").isEmpty());
+        mockMvc.perform(get(path + "/commentary?innings=1&before=4"))
+                .andExpect(jsonPath("$.events[0].sequence").value(3))
+                .andExpect(jsonPath("$.hasMore").value(false));
         mockMvc.perform(get(path + "/commentary?innings=3")).andExpect(status().isBadRequest());
         mockMvc.perform(get(path + "/commentary?innings=1")).andExpect(jsonPath("$.events.length()").value(1));
         mockMvc.perform(get(path + "/commentary?innings=2")).andExpect(jsonPath("$.events.length()").value(0));
