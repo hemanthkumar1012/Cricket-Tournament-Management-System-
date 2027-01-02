@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { overMilestones, deliveryScores, overSeries, compareOvers, recentOvers } from "./overSeries";
+import { wicketComparison, overMilestones, deliveryScores, overSeries, compareOvers, recentOvers } from "./overSeries";
 
 it("keeps the balls in a partial over separate from the running score", () => {
   const overs = [
@@ -66,4 +66,11 @@ it("avoids a partial extras tally when an older over has no breakdown", () => {
   const mixed = [{ ...over, extras: undefined }, over];
   expect(recentOvers(mixed).extras).toBeUndefined();
   expect(recentOvers(mixed, 1)).toMatchObject({ dots: 1, boundaries: 0, extras: 2 });
+});
+
+it("compares wickets lost from the chasing side’s perspective", () => {
+  const first = { wickets: 2 };
+  const second = { wickets: 1 };
+  expect(wicketComparison({ first, second })).toContain("1 fewer wicket");
+  expect(wicketComparison({ first: second, second: first })).toContain("1 more wicket");
 });

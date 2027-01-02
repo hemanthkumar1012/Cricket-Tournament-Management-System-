@@ -5,7 +5,7 @@ import { downloadScorebook } from "../matchday/scorebook";
 import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import Partnerships from "./Partnerships";
-import { overMilestones, deliveryScores, overSeries, compareOvers, recentOvers } from "../matchday/overSeries";
+import { wicketComparison, overMilestones, deliveryScores, overSeries, compareOvers, recentOvers } from "../matchday/overSeries";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -330,11 +330,7 @@ function MatchView({ id, isAdmin }) {
       {comparison.length > 0 && <details className="over-chart comparison">
         <summary>Compare scores after each completed over</summary>
         <p>Chase shows the second side’s lead (+) or deficit (−) in runs.</p>
-        <p>After over {comparison.at(-1).number} · {comparison.at(-1).second.wickets === comparison.at(-1).first.wickets
-          ? "Both sides had lost the same number of wickets"
-          : "Chasing side had lost " + Math.abs(comparison.at(-1).second.wickets - comparison.at(-1).first.wickets)
-            + (comparison.at(-1).second.wickets > comparison.at(-1).first.wickets ? " more" : " fewer")
-            + (Math.abs(comparison.at(-1).second.wickets - comparison.at(-1).first.wickets) === 1 ? " wicket" : " wickets")}</p>
+        <p>After over {comparison.at(-1).number} · {wicketComparison(comparison.at(-1))}</p>
         <table>
           <thead><tr><th>Over</th><th>{teamName(match.innings[0].battingTeam)}</th>
             <th>{teamName(match.innings[1].battingTeam)}</th><th>Chase</th></tr></thead>
@@ -345,7 +341,7 @@ function MatchView({ id, isAdmin }) {
             </th>
             <td>{row.first.runs}/{row.first.wickets}</td>
             <td>{row.second.runs}/{row.second.wickets}</td>
-            <td>{row.difference === 0 ? "Level" : (row.difference > 0 ? "+" : "") + row.difference}</td>
+            <td title={wicketComparison(row)}><span className="sr-only">{wicketComparison(row)}. Run difference </span>{row.difference === 0 ? "Level" : (row.difference > 0 ? "+" : "") + row.difference}</td>
           </tr>)}</tbody>
         </table>
       </details>}

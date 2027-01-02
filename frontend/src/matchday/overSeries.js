@@ -68,3 +68,11 @@ export function overMilestones(overs) {
   }
   return reached;
 }
+
+export function wicketComparison({ first, second }) {
+  const difference = second.wickets - first.wickets;
+  if (!difference) return "Both sides had lost the same number of wickets";
+  const count = Math.abs(difference);
+  return "Chasing side had lost " + count + (difference > 0 ? " more" : " fewer")
+    + (count === 1 ? " wicket" : " wickets");
+}
