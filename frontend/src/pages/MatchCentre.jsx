@@ -263,6 +263,7 @@ function MatchView({ id, isAdmin }) {
   const overFilters = [
     ["Highest scoring overs only", row => row.runs === bestOver],
     ["Wicket overs only", row => row.wickets > 0],
+    ["Maiden overs only", row => row.legalBalls === 6 && row.conceded === 0],
     ["Scoreless overs only", row => row.runs === 0 && row.legalBalls === 6],
     ["Overs with extras", row => row.extras > 0],
     ["Overs with boundaries", row => row.boundaries > 0],
@@ -384,7 +385,7 @@ function MatchView({ id, isAdmin }) {
           <button aria-pressed={String(over.number) === String(reviewed?.number)} aria-label={"Review over " + over.number} onClick={() => reviewOver(over.number)}>Over {over.number}</button>
           <span aria-hidden="true"><i style={{ width: 100 * over.runs / peak + "%" }} /></span>
           <b>{over.runs}/{over.wickets} · {cumulative ? formatOvers((over.number - 1) * 6 + over.legalBalls) + " overs" : over.legalBalls + " of 6 balls"}</b>
-          {over.bowler && <small>{over.bowler} · Dots {over.dots} · Boundaries {over.boundaries} · Extras {over.extras}</small>}
+          {over.bowler && <small>{over.bowler}{over.legalBalls === 6 && over.conceded === 0 && " · Maiden"} · Dots {over.dots} · Boundaries {over.boundaries} · Extras {over.extras}</small>}
         </li>)}</ol>
       </details>}
 
