@@ -120,8 +120,9 @@ public class MatchController {
                 return emitter;
             }
             for (BallEvent ball : missed) {
-                String type = snapshot.status() == com.tournament.entity.MatchStatus.COMPLETED ? "match_complete"
-                        : snapshot.status() == com.tournament.entity.MatchStatus.INNINGS_BREAK ? "innings_complete"
+                boolean latest = ball.getSequence() == snapshot.nextSequence() - 1;
+                String type = latest && snapshot.status() == com.tournament.entity.MatchStatus.COMPLETED ? "match_complete"
+                        : latest && snapshot.status() == com.tournament.entity.MatchStatus.INNINGS_BREAK ? "innings_complete"
                         : ball.isWicket() ? "wicket"
                         : ball.getExtraType() != ExtraType.WIDE && ball.getExtraType() != ExtraType.NO_BALL && ball.getBallInOver() == 6
                             ? "over_complete" : "ball";

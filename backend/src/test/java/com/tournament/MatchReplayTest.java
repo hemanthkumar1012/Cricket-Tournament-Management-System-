@@ -40,6 +40,24 @@ class MatchReplayTest {
         verify(streams, never()).sendReplay(eq(emitter), eq("ball"), anyLong(), any());
     }
 
+    @Test
+    void marksOnlyTheFinalDeliveryAsMatchComplete() {
+        when(streams.openMatchStream(2L)).thenReturn(emitter);
+        var finalScore = mock(MatchView.class);
+        when(finalScore.nextSequence()).thenReturn(7L);
+        when(finalScore.status()).thenReturn(com.tournament.entity.MatchStatus.COMPLETED);
+        when(matches.findById(2L)).thenReturn(finalScore);
+        var first = mock(BallEvent.class);
+        var last = mock(BallEvent.class);
+        when(first.getSequence()).thenReturn(5L);
+        when(first.isWicket()).thenReturn(true);
+        when(last.getSequence()).thenReturn(6L);
+        when(matches.eventsAfter(2L, 4L)).thenReturn(List.of(first, last));
+        controller.stream(2L, "4");
+        verify(streams).sendReplay(emitter, "wicket", 5L, finalScore);
+        verify(streams).sendReplay(emitter, "match_complete", 6L, finalScore);
+    }
+
     private void reconnectDuringDelivery() {
         when(streams.openMatchStream(2L)).thenReturn(emitter);
         var ball = mock(BallEvent.class);
