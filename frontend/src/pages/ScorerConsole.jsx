@@ -401,8 +401,8 @@ function ScoringSession({ id, isAdmin }) {
               );
             })}
           </div>
-          {current.partnerships?.at(-1)?.broken ? (
-            <span>Last stand · {current.partnerships.at(-1).runs} off {current.partnerships.at(-1).balls}</span>
+          {stand?.broken ? (
+            <span>Last stand · {stand.runs} off {stand.balls} · {stand.first} and {stand.second}</span>
           ) : <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}
             {current.partnershipBalls > 0 && <> · {(current.partnershipRuns * 6 / current.partnershipBalls).toFixed(2)} per over</>}
           </span>}
@@ -414,6 +414,10 @@ function ScoringSession({ id, isAdmin }) {
             <span className="last-dismissal">
               Last wicket · {current.fallOfWickets.at(-1).batter} at {current.fallOfWickets.at(-1).score}/{current.wickets}
               {" in "}{current.fallOfWickets.at(-1).overs} overs
+              {current.fallOfWickets.at(-1).overNumber && <Link className="button button-soft"
+                to={"/matches/" + id + "?innings=" + current.number + "&over=" + current.fallOfWickets.at(-1).overNumber}>
+                Review the wicket over
+              </Link>}
             </span>
           )}
           {latestOver && <strong>
