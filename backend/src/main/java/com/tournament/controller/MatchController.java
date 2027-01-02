@@ -90,6 +90,11 @@ public class MatchController {
             throw error;
         }
         long lastSequence = parseSequence(lastEventId);
+        // A full scorecard is sent with every event. Resume from one snapshot after a long gap.
+        if (lastSequence > 0 && snapshot.nextSequence() - 1 - lastSequence > 6) {
+            realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
+            return emitter;
+        }
         if (lastSequence > 0) {
             List<BallEvent> missed;
             try {

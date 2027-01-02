@@ -18,6 +18,17 @@ class MatchReplayTest {
     private final SseEmitter emitter = new SseEmitter();
     private final MatchController controller = new MatchController(matches, streams);
 
+    @Test
+    void catchesUpAfterALongGapWithoutReadingEveryMissedBall() {
+        when(streams.openMatchStream(2L)).thenReturn(emitter);
+        var current = mock(MatchView.class);
+        when(current.nextSequence()).thenReturn(112L);
+        when(matches.findById(2L)).thenReturn(current);
+        controller.stream(2L, "4");
+        verify(matches, never()).eventsAfter(anyLong(), anyLong());
+        verify(streams).sendReplay(emitter, "snapshot", 111L, current);
+    }
+
     private void reconnectDuringDelivery() {
         when(streams.openMatchStream(2L)).thenReturn(emitter);
         var ball = mock(BallEvent.class);

@@ -54,7 +54,7 @@ flowchart LR
 1. The admin creates a fixture, records the toss and selects the opening striker, non-striker and bowler.
 2. Each ball is stored as a `BallEvent` with a match-wide sequence number and innings/over/batter/bowler context.
 3. The scoring engine recalculates innings figures from stored delivery rows. The summary columns on `Innings` are projections for queries and standings; ball events remain the source of truth.
-4. After the database transaction commits, the service publishes a typed SSE event with the updated `MatchView`. The match stream uses the ball sequence as its event ID and accepts `Last-Event-ID` on reconnect.
+4. After the database transaction commits, the service publishes a typed SSE event with the updated `MatchView`. The match stream uses the ball sequence as its event ID and accepts `Last-Event-ID` on reconnect. After more than six missed revisions, the server sends the latest scorecard once. Earlier deliveries remain available in commentary.
 5. The public Match Centre listens with `EventSource`. After repeated stream failures it falls back to polling the match endpoint every five seconds.
 6. When the match finishes, the points table is recalculated and a standings SSE event is broadcast. Undo deletes the most recent delivery, reconstructs the score and publishes an `undo` event.
 
