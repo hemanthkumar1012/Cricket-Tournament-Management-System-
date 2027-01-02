@@ -522,6 +522,11 @@ def exercise(browser, width):
     expect(page.locator("details[open] .player-totals")).to_contain_text("Balls per wicket")
     check("wickets", ".player-stats details[open]")
     open_page("stats")
+    for measure in ("Strike rate", "Economy"):
+        button(measure)
+        expect(page.locator(".rank-figures").first).to_contain_text("ball")
+        page.locator(".player-stats summary").first.press("Enter")
+        check(measure.lower().replace(" ", "-"), ".player-stats details[open]")
     button("Dot balls")
     page.locator(".player-stats summary").first.press("Enter")
     expect(page.locator(".rank-figures").first).to_contain_text("Econ")

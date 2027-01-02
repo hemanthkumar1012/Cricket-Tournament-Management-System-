@@ -10,6 +10,8 @@ import "./stats.css";
 
 const feeds = ["matches"];
 const measures = {
+  strikeRate: ["Strike rate", "run", "runs"],
+  economy: ["Economy", "run", "runs"],
   runs: ["Runs", "run", "runs"],
   highest: ["Highest score", "run", "runs"],
   milestones: ["Scores of 50 or more", "score of 50 or more", "scores of 50 or more"],
@@ -87,6 +89,8 @@ export default function Stats() {
   const rows = ranked.filter(row => query.trim().startsWith("#")
     ? "#" + row.playerId === query.trim()
     : row.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const byRate = metric === "economy" || metric === "strikeRate";
+  const scale = byRate ? Math.max(1, ...leaders.map(row => row.balls)) : leaders[0]?.value;
   const ready = rows.length > 0;
   useEffect(() => {
     if (!ready || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -221,15 +225,17 @@ export default function Stats() {
       <p role="status">
         {matches
           ? ready
-            ? (metric === "hauls" ? "Innings with three or more wickets" : metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + measures[metric][0].toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
+            ? (metric === "economy" ? "Lowest economy" : metric === "strikeRate" ? "Highest strike rate" : metric === "hauls" ? "Innings with three or more wickets" : metric === "bestWickets" ? "Most wickets in one innings" : metric === "highest" ? "Highest individual score" : "Most " + measures[metric][0].toLowerCase()) + " · " + rows.length + (rows.length === 1 ? " player" : " players")
             : leaders.length ? podium ? "No player in the top three matches your search." : "No player matches your search."
             : appearances ? "No players qualify. Try fewer innings or balls."
             : minimum ? "No players qualify. Try fewer balls."
+            : byRate ? "No legal deliveries recorded yet."
             : metric === "highest" ? "No runs recorded yet." : "No " + measures[metric][0].toLowerCase() + " recorded yet."
           : refreshing
             ? "Loading scorecards…"
             : ""}
       </p>
+      {byRate && ready && <p>Bars show legal balls. Use Minimum balls to compare longer spells or innings.</p>}
       <div ref={list} key={metric + team + competition + finalOnly}>
         {rows.map((row) => (
           <details key={row.id}>
@@ -239,13 +245,14 @@ export default function Stats() {
                 <strong>{row.name}</strong>
                 <small>{teamName(row.team)} · #{row.playerId}</small>
                 <span className="rank-track">
-                  <span style={{ width: (100 * row.value) / leaders[0].value + "%" }} />
+                  <span style={{ width: (100 * (byRate ? row.balls : row.value)) / scale + "%" }} />
                 </span>
               </span>
               <span className="rank-figures">
-                <strong>{row.value}</strong>
+                <strong>{byRate ? row.rate : row.value}</strong>
                 <small>
-                  {isBowlingMetric(metric) ? "Econ" : metric === "highest" ? "Overall SR" : "SR"} {row.rate}
+                  {byRate ? row.balls + (row.balls === 1 ? " ball" : " balls")
+                    : (isBowlingMetric(metric) ? "Econ" : metric === "highest" ? "Overall SR" : "SR") + " " + row.rate}
                 </small>
               </span>
               <ChevronDown size={18} aria-hidden="true" />
@@ -266,7 +273,9 @@ export default function Stats() {
                     : a.runs + " off " + a.balls + (a.howOut ? " · " + a.howOut : "")}</small>
                 </span>
                 <b>
-                  {a.value} {measures[metric][a.value === 1 ? 1 : 2]}
+                  {byRate
+                    ? a.balls ? (a.runs * (metric === "economy" ? 6 : 100) / a.balls).toFixed(2) : "—"
+                    : a.value + " " + measures[metric][a.value === 1 ? 1 : 2]}
                 </b>
               </Link>
             ))}

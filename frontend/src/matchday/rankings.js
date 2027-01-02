@@ -6,7 +6,7 @@ function deliveries(line) {
 }
 
 export const isBowlingMetric = metric =>
-  ["wickets", "maidens", "bestWickets", "dotBalls", "hauls"].includes(metric);
+  ["economy", "wickets", "maidens", "bestWickets", "dotBalls", "hauls"].includes(metric);
 
 export function rankings(matches, metric, teamId = "", opponentId = "", inningsNumber = "", minimum = 0, minInnings = 0) {
   const bowling = isBowlingMetric(metric);
@@ -61,9 +61,15 @@ export function rankings(matches, metric, teamId = "", opponentId = "", inningsN
       }
     }
   }
+  const byRate = metric === "economy" || metric === "strikeRate";
+  if (byRate) {
+    for (const row of totals.values()) {
+      row.value = row.balls ? Number((row.runs * (bowling ? 6 : 100) / row.balls).toFixed(2)) : null;
+    }
+  }
   const rows = [...totals.values()]
-    .filter((row) => row.value > 0 && row.balls >= minimum && row.appearances.length >= minInnings)
-    .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+    .filter((row) => (byRate ? row.value != null : row.value > 0) && row.balls >= minimum && row.appearances.length >= minInnings)
+    .sort((a, b) => (metric === "economy" ? a.value - b.value : b.value - a.value) || a.name.localeCompare(b.name));
   rows.forEach((row, index) => {
     const previous = rows[index - 1];
     row.rank = previous?.value === row.value ? previous.rank : index + 1;

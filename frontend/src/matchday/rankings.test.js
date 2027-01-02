@@ -169,3 +169,18 @@ it("reports results from the player’s side for both batting and bowling", () =
     }
   }
 });
+
+it("ranks aggregate rates and includes a maiden but excludes a spell without a legal ball", () => {
+  const game = (runs, balls) => {
+    const team = { id: 1 };
+    const card = [
+      { playerId: 1, player: "Uma", runs, balls, legalBalls: balls },
+      { playerId: 2, player: "Ravi", runs: 0, balls: 6, legalBalls: 6 },
+      { playerId: 3, player: "Raj", runs: 1, balls: 0, legalBalls: 0 },
+    ];
+    return { status: "LIVE", innings: [{ battingTeam: team, bowlingTeam: team, battingCard: card, bowlingCard: card }] };
+  };
+  const matches = [game(4, 1), game(2, 5)];
+  expect(rankings(matches, "strikeRate").map(row => row.rate)).toEqual(["100.00", "0.00"]);
+  expect(rankings(matches, "economy").map(row => row.rate)).toEqual(["0.00", "6.00"]);
+});
