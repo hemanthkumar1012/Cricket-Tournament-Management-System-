@@ -518,6 +518,7 @@ function MatchView({ id, isAdmin }) {
             {reviewed && <div className="over-review">
               <strong>Over {over} · {reviewed.runs}/{reviewed.wickets} · {reviewed.legalBalls} of 6 balls</strong>
               {reviewed.extras != null && <span>Off the bat {reviewed.runs - reviewed.extras} · Extras {reviewed.extras}</span>}
+              {reviewed.conceded != null && <span>Bowler conceded {reviewed.conceded} · Byes and leg byes {reviewed.runs - reviewed.conceded}</span>}
               {current.target && atOver && atOver.runs < current.target && remainingAtReview > 0 &&
                 (!current.completed || reviewed.number < current.overScores.length) && (
                 <span>Needed {current.target - atOver.runs} off {remainingAtReview} {remainingAtReview === 1 ? "ball" : "balls"}

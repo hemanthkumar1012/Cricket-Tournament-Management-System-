@@ -177,10 +177,11 @@ export function deliver(match, ball) {
     if (inn.overScores.at(-1)?.number !== event.overNumber)
       inn.overScores.push({
         number: event.overNumber, runs: 0, wickets: 0, legalBalls: 0, extras: 0,
-        bowler: event.bowler, dots: 0, boundaries: 0,
+        bowler: event.bowler, dots: 0, boundaries: 0, conceded: 0,
       });
     const over = inn.overScores.at(-1);
     over.runs += total;
+    if (over.conceded != null) over.conceded += charged;
     if (over.dots != null) over.dots += Number(legal && total === 0);
     if (over.boundaries != null) over.boundaries += Number([4, 6].includes(runsOffBat));
     if (over.extras != null) over.extras += extraRuns;
