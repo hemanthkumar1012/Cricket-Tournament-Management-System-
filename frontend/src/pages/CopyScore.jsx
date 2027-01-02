@@ -23,8 +23,10 @@ export default function CopyScore({ match }) {
     match.status === "LIVE" && match.currentInnings === 2 && "Target " + (match.innings[0].runs + 1),
     match.status === "INNINGS_BREAK" ? "Target " + (match.innings[0].runs + 1) : match.result || chaseSummary(match),
     match.status === "LIVE" && last && "Last wicket · " + last.batter + " at " + last.score + "/" + last.wicket,
-    match.status === "LIVE" && current?.partnershipBalls > 0 &&
-      "Stand · " + current.partnershipRuns + " off " + current.partnershipBalls,
+    match.status === "LIVE" && (current?.partnershipBalls > 0 || current?.partnershipRuns > 0) &&
+      "Stand · " + current.partnershipRuns + " off " + current.partnershipBalls + (current.partnershipBalls === 1 ? " ball" : " balls"),
+    match.status === "LIVE" && current?.partnerships?.at(-1)?.broken &&
+      "Last stand · " + current.partnerships.at(-1).runs + " off " + current.partnerships.at(-1).balls,
     match.status === "LIVE" && current?.battingCard
       ?.filter(line => line.howOut === "not out")
       .map(line => line.player + (line.onStrike ? "*" : "") + " " + line.runs + " (" + line.balls + ")")
