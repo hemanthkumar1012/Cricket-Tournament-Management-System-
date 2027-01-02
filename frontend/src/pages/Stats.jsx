@@ -152,11 +152,12 @@ export default function Stats() {
           </select>
         )}
         <select aria-label="Result for the player’s team" value={result} onChange={event => setResult(event.target.value)}>
-          <option value="">All results and live games</option>
+          <option value="">{finalOnly ? "All results" : "All results and live games"}</option>
           <option value="Won">Wins</option>
           <option value="Lost">Losses</option>
           <option value="Tied">Ties</option>
         </select>
+        {result && <button onClick={() => setResult("")}>Remove result filter</button>}
         {(formats.length > 1 || overs) && (
           <select value={overs} aria-label="Overs per innings" onChange={event => setOvers(event.target.value)}>
             <option value="">All formats</option>
@@ -245,6 +246,7 @@ export default function Stats() {
             : leaders.length ? podium ? "No player in the top three matches your search." : "No player matches your search."
             : appearances ? "No players qualify. Try fewer innings or balls."
             : minimum ? "No players qualify. Try fewer balls."
+            : result ? "No qualifying scores for this result. Try another result."
             : byRate ? "No legal deliveries recorded yet."
             : metric === "highest" ? "No runs recorded yet." : "No " + measures[metric][0].toLowerCase() + " recorded yet."
           : refreshing
