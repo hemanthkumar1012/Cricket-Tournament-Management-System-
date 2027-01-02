@@ -330,6 +330,11 @@ function MatchView({ id, isAdmin }) {
       {comparison.length > 0 && <details className="over-chart comparison">
         <summary>Compare scores after each completed over</summary>
         <p>Chase shows the second side’s lead (+) or deficit (−) in runs.</p>
+        <p>After over {comparison.at(-1).number} · {comparison.at(-1).second.wickets === comparison.at(-1).first.wickets
+          ? "Both sides had lost the same number of wickets"
+          : "Chasing side had lost " + Math.abs(comparison.at(-1).second.wickets - comparison.at(-1).first.wickets)
+            + (comparison.at(-1).second.wickets > comparison.at(-1).first.wickets ? " more" : " fewer")
+            + (Math.abs(comparison.at(-1).second.wickets - comparison.at(-1).first.wickets) === 1 ? " wicket" : " wickets")}</p>
         <table>
           <thead><tr><th>Over</th><th>{teamName(match.innings[0].battingTeam)}</th>
             <th>{teamName(match.innings[1].battingTeam)}</th><th>Chase</th></tr></thead>

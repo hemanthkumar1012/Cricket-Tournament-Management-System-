@@ -372,6 +372,7 @@ def exercise(browser, width):
     expect(page.get_by_label("Commentary by striker")).to_have_value("")
     page.locator(".comparison summary").press("Enter")
     expect(page.locator(".comparison tbody tr")).to_have_count(1)
+    expect(page.locator(".comparison")).to_contain_text("After over 1")
     check("comparison", ".comparison")
     button("Review over 1 in innings 2")
     expect(page.locator("#review-over")).to_have_value("1")
