@@ -378,12 +378,12 @@ function MatchView({ id, isAdmin }) {
             {[1, 2, 3, 5, 10].map(n => <option key={n} value={n}>Last {n} {n === 1 ? "over" : "overs"}</option>)}
           </select>
         </label>}
-        {recent.count > 0 && <p>Last {recent.count} {recent.count === 1 ? "over" : "overs"}{current.overScores.at(-1).legalBalls < 6 && " including the partial over"} · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
-        {recent.balls > 0 && <p>Scoring rate over the last {recent.balls} legal balls · {formatRate(6 * recent.runs / recent.balls)} per over</p>}
-        {recent.count > 0 && current.overScores.slice(-span).every(row => row.dots != null && row.boundaries != null) && (
-          <p>Dots {current.overScores.slice(-span).reduce((sum, row) => sum + row.dots, 0)}
-            {" · Boundaries "}{current.overScores.slice(-span).reduce((sum, row) => sum + row.boundaries, 0)}
-            {" · Extras "}{current.overScores.slice(-span).reduce((sum, row) => sum + row.extras, 0)}</p>
+        {recent.count > 0 && <p>Last {recent.count} {recent.count === 1 ? "over" : "overs"}{current.overScores.at(-1).legalBalls < 6 && " including the partial over"} · {recent.runs}/{recent.wickets} off {recent.balls} {recent.balls === 1 ? "ball" : "balls"}</p>}
+        {recent.balls > 0 && <p>Scoring rate over the last {recent.balls} legal {recent.balls === 1 ? "ball" : "balls"} · {formatRate(6 * recent.runs / recent.balls)} per over</p>}
+        {recent.count > 0 && recent.dots != null && (
+          <p>Dots {recent.dots}
+            {" · Boundaries "}{recent.boundaries}
+            {" · Extras "}{recent.extras}</p>
         )}
         <p>Most runs in an over · {bestOver} (including extras)</p>
         {overMilestones(current.overScores).map(({ mark, number }) => (

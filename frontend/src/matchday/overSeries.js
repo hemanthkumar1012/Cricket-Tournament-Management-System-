@@ -24,7 +24,13 @@ export function recentOvers(overs, span = 5) {
   const runs = recent.reduce((total, over) => total + over.runs, 0);
   const wickets = recent.reduce((total, over) => total + over.wickets, 0);
   const balls = recent.reduce((total, over) => total + over.legalBalls, 0);
-  return { runs, wickets, balls, count: recent.length };
+  const summary = { runs, wickets, balls, count: recent.length };
+  if (recent.every(row => row.dots != null && row.boundaries != null && row.extras != null)) {
+    summary.dots = recent.reduce((sum, row) => sum + row.dots, 0);
+    summary.boundaries = recent.reduce((sum, row) => sum + row.boundaries, 0);
+    summary.extras = recent.reduce((sum, row) => sum + row.extras, 0);
+  }
+  return summary;
 }
 
 // The over feed arrives newest first. Reconstruct totals before applying any player filters.

@@ -60,3 +60,10 @@ it("keeps each fifty in the over where the team passed it, even after a large ex
   expect(overMilestones([{ number: 1, runs: 49 }, { number: 2, runs: 51 }, { number: 3, runs: 1 }]))
     .toEqual([{ mark: 50, number: 2 }, { mark: 100, number: 2 }]);
 });
+
+it("avoids a partial extras tally when an older over has no breakdown", () => {
+  const over = { runs: 2, wickets: 0, legalBalls: 1, boundaries: 0, dots: 1, extras: 2 };
+  const mixed = [{ ...over, extras: undefined }, over];
+  expect(recentOvers(mixed).extras).toBeUndefined();
+  expect(recentOvers(mixed, 1)).toMatchObject({ dots: 1, boundaries: 0, extras: 2 });
+});
