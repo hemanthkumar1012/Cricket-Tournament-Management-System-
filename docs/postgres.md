@@ -100,3 +100,13 @@ V22 indexes the case-insensitive cup lookup. Compare the query plan for an exist
 V23 protects the link to a replay or the next round. The source fixture must be complete. Run the cup link and predecessor checks in the import audit before validating ck_cup_progress. Rehearse both a tie and a win. If the next round is missing or appears twice, keep MySQL active and restore the isolated snapshot from before V23.
 
 V24 requires new intervals to point to the chase. Check the innings pointer and both innings in the import audit before validating `ck_interval_chase`. Rehearse the break and undo the last ball of the first innings. If the pointer does not return to the first innings, keep MySQL active and restore the development snapshot taken before V24.
+
+## Review possible namesakes
+
+Use this report alongside the import checks. Confirm player IDs with the organiser before attributing a score. Two players may have the same name and role, so these rows do not by themselves indicate a failed import.
+
+```sql
+SELECT team_id, lower(btrim(name)), player_role, array_agg(id ORDER BY id) AS player_ids
+FROM cricpulse.players
+GROUP BY team_id, lower(btrim(name)), player_role HAVING count(*) > 1;
+```
