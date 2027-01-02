@@ -8,6 +8,7 @@ const outcomes = {
   "Twos": event => event.runsOffBat === 2,
   "Notes": event => Boolean(event.commentary?.trim()),
   "Dot balls": event => event.runsOffBat + event.extraRuns === 0,
+  "Bowler wickets": event => Boolean(event.wicket && event.dismissalType && event.dismissalType !== "RUN_OUT"),
   "Run-outs": event => event.dismissalType === "RUN_OUT",
   "Fours": event => event.runsOffBat === 4,
   "Sixes": event => event.runsOffBat === 6,

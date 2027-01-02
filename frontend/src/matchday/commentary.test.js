@@ -36,3 +36,9 @@ it("distinguishes partners with the same name by squad ID", () => {
   const first = { nonStriker: "Raj", nonStrikerId: 8 };
   expect(matchingDeliveries([first, { ...first, nonStrikerId: 9 }], options)).toEqual([first]);
 });
+
+it("separates wickets credited to the bowler from run-outs", () => {
+  const caught = { wicket: true, dismissalType: "CAUGHT" };
+  const events = [caught, { wicket: true, dismissalType: "RUN_OUT" }];
+  expect(matchingDeliveries(events, { query: "", filter: "Bowler wickets" })).toEqual([caught]);
+});
