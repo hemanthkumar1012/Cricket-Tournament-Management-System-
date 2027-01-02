@@ -3,7 +3,7 @@ import { source } from "../lib/source";
 import { chaseSummary } from "../matchday/chase";
 
 export default function CopyScore({ match }) {
-  const [status, setStatus] = useState("");
+  const [copied, setCopied] = useState(null);
   const current = match.innings.find(inn => inn.number === match.currentInnings);
   const last = current?.fallOfWickets?.at(-1);
   const bowler = current?.bowlingCard.find(line => line.playerId === current.bowlerId);
@@ -40,16 +40,18 @@ export default function CopyScore({ match }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(score);
-      setStatus("Copied.");
+      setCopied({ score, success: true });
     } catch {
-      setStatus("Select the details below and copy them.");
+      setCopied({ score, success: false });
     }
   }
 
   return <>
     <button className="button button-soft" onClick={copy}>{match.status === "SCHEDULED" ? "Copy fixture" : "Copy match score"}</button>
-    <span role="status">{status}</span>
-    {status && status !== "Copied." &&
+    <span role="status">{copied && (copied.score !== score
+      ? "The score has changed. Copy the latest update."
+      : copied.success ? "Copied." : "Select the details below and copy them.")}</span>
+    {copied?.score === score && !copied.success &&
       <textarea autoFocus readOnly aria-label="Match score" rows={5} onFocus={e => e.target.select()} value={score} />}
   </>;
 }
