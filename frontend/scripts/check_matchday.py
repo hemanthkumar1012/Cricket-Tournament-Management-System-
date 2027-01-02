@@ -301,6 +301,7 @@ def exercise(browser, width):
     button("Confirm wicket")
     expect(page.locator(".scoring-topline")).to_contain_text("7/1")
     expect(page.locator(".last-dismissal")).to_contain_text("7/1")
+    expect(page.get_by_role("link", name="Check over 1 in the scorecard")).to_have_attribute("href", re.compile(r"innings=1&over=1$"))
     expect(page.locator(".delivery-summary").first).to_contain_text("1 wicket · Charged to bowler")
     expect(page.locator(".delivery-summary").first).to_contain_text("Last stand · 7 off 2")
     open_page("matches/5")

@@ -442,6 +442,9 @@ function ScoringSession({ id, isAdmin }) {
               {" · Dot balls · "}{current.bowlingCard.reduce((sum, line) => sum + (line.dotBalls || 0), 0)}
             </span>
           )}
+          {latestOver && <Link className="button button-soft" to={"/matches/" + id + "?innings=" + current.number + "&over=" + latestOver.number}>
+            Check over {latestOver.number} in the scorecard
+          </Link>}
           <span>Recent deliveries</span>
           <ol>{current.lastBalls?.map((label, index) => <li key={index}>{label}</li>)}</ol>
           {!current.lastBalls?.length && <span>Awaiting the first ball</span>}
