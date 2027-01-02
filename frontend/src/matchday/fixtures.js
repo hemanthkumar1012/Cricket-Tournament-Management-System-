@@ -39,7 +39,8 @@ export function matchGroups(matches) {
 export function matchesSearch(match, query) {
   const term = query.trim().toLowerCase();
   if (/^#\d+$/.test(term)) return String(match.id) === term.slice(1);
-  return [
+  const words = term.split(/\s+/);
+  const fields = [
     match.team1?.shortName,
     match.team2?.shortName,
     teamName(match.team1),
@@ -48,7 +49,10 @@ export function matchesSearch(match, query) {
     match.cupName,
     match.result,
     "#" + match.id,
-  ].some((value) => value?.toLowerCase().includes(term));
+  ].filter(Boolean).map(value => value.toLowerCase());
+  return words.every(word => /^#\d+$/.test(word)
+    ? word === "#" + match.id
+    : fields.some(value => value.includes(word)));
 }
 
 export function fixtureDay(match) {

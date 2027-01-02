@@ -92,3 +92,8 @@ it("identifies a successful chase by batting order even when the home side bats 
   expect(winMethod({ ...game, winner: match.team2 })).toBe("defend");
   expect(winMethod(game)).toBeNull();
 });
+
+it("combines two opponents, a venue and an exact fixture number", () => {
+  expect(matchesSearch(match, "Kings  ws OVAL #12")).toBe(true);
+  expect(matchesSearch(match, "Oval #1")).toBe(false);
+});
