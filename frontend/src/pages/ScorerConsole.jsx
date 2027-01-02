@@ -411,8 +411,10 @@ function ScoringSession({ id, isAdmin }) {
               {" in "}{current.fallOfWickets.at(-1).overs} overs
             </span>
           )}
-          {!!current.overScores?.length && <strong>
-            {current.overScores.at(-1).legalBalls === 6 ? "Last over" : "This over"} · {current.overScores.at(-1).runs} runs · {current.overScores.at(-1).wickets} wickets
+          {latestOver && <strong>
+            {latestOver.legalBalls === 6 ? "Last over" : "This over"} · {latestOver.runs} {latestOver.runs === 1 ? "run" : "runs"}
+            {" · "}{latestOver.wickets} {latestOver.wickets === 1 ? "wicket" : "wickets"}
+            {latestOver.conceded != null && <> · Charged to bowler {latestOver.conceded}</>}
           </strong>}
           {latestOver?.dots != null && <span>
             {latestOver.bowler} · Dots {latestOver.dots} · Boundaries {latestOver.boundaries} · Extras {latestOver.extras}
@@ -436,6 +438,7 @@ function ScoringSession({ id, isAdmin }) {
           {current.overScores?.length > 0 && (
             <span className="over-rate">
               Scoreless overs · {current.overScores.filter(over => over.legalBalls === 6 && over.runs === 0).length}
+              {" · Maidens · "}{current.bowlingCard.reduce((sum, line) => sum + line.maidens, 0)}
               {" · Dot balls · "}{current.bowlingCard.reduce((sum, line) => sum + (line.dotBalls || 0), 0)}
             </span>
           )}
