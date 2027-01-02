@@ -250,6 +250,8 @@ function MatchView({ id, isAdmin }) {
   const selection = matchingDeliveries(commentary, { partner, facing, bowler, query, over, filter: "All" });
   const highlights = matchingDeliveries(selection, { query: "", filter });
   if (oldestFirst) highlights.reverse();
+  const matchupBalls = selection.length - deliveryCount(selection, "Wides and no-balls");
+  const matchupRuns = selection.reduce((sum, ball) => sum + ball.runsOffBat, 0);
   const selectedBalls = highlights.filter(ball => !["WIDE", "NO_BALL"].includes(ball.extraType)).length;
   const reviewed = current?.overScores?.find(item => String(item.number) === over);
   const chart = overSeries(current?.overScores || [], cumulative);
@@ -533,8 +535,9 @@ function MatchView({ id, isAdmin }) {
             </div>}
             {selection.length > 0 && facing && bowler && (
               <small className="matchup-summary">
-                This selection · {selection.reduce((sum, ball) => sum + ball.runsOffBat, 0)} off the bat
-                {" · "}{selection.filter(ball => !["WIDE", "NO_BALL"].includes(ball.extraType)).length} legal balls
+                This selection · {matchupRuns} off the bat
+                {" · "}{matchupBalls} legal {matchupBalls === 1 ? "ball" : "balls"}
+                {matchupBalls > 0 && <> · Strike rate {formatRate(100 * matchupRuns / matchupBalls)}</>}
                 {" · "}{selection.filter(ball => [4, 6].includes(ball.runsOffBat)).length} boundaries
                 {" · "}{deliveryCount(selection, "Dot balls")} dots
                 {" · "}{deliveryCount(selection, "Bowler wickets")} wickets credited to the bowler
