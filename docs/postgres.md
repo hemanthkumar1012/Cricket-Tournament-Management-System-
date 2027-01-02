@@ -21,7 +21,7 @@ Each test creates its own schema. The cup test starts Spring with the PostgreSQL
 
 1. Record the source table counts, innings totals and standings from a synthetic MySQL fixture. Keep the source unchanged.
 2. Load the fixture in dependency order, starting with teams, players and matches, followed by innings and ball events. Preserve IDs, reset identity sequences after explicit inserts and check UTC event times separately from local fixture times.
-3. Compare counts and run `backend/verify-postgres.sql`. All validation queries must return no rows. Compare public scorecards and standings. Record and undo a delivery on the development copy and check both browsers.
+3. As the development schema owner, run `backend/check-identities.sql` after importing explicit IDs. Any row means the sequence is behind the highest imported ID or has never issued a value. The report does not advance sequences. Confirm the next ID with a synthetic insert in the rehearsal, including when the last value equals the highest ID. Restore the isolated snapshot if an ID collides. Compare counts and run `backend/verify-postgres.sql`. All validation queries must return no rows. Compare public scorecards and standings. Record and undo a delivery on the development copy and check both browsers.
 4. If any check fails, stop the rehearsal. Restore the previous MySQL environment and remove the postgres profile from the development app. Verify counts and the last delivery again. This plan assumes no live writes have moved. Any production switch requires a separate backup, write freeze, reconciliation and approval.
 
 ### Knockout draw
@@ -69,3 +69,44 @@ V14 checks player names and roles on new writes. Resolve any blank names or unsu
 V15 checks that team and captain names are present. Correct missing names in the source export and repeat the rehearsal in a fresh schema. Do not edit Flyway history to undo a failed import.
 
 The Render blueprint gives Hikari two seconds to validate a pooled connection within the five-second wait. DB_VALIDATION_MS applies to connections already in the pool. It cannot resolve a refused connection at startup. Keep it below DB_POOL_WAIT_MS during rehearsals.
+
+### Team names before V16
+
+On the isolated copy, run this check before applying V16 or loading a new export. Use the source staging table in place of cricpulse.teams when checking an export.
+
+```sql
+SELECT upper(btrim(team_name)), count(*) FROM cricpulse.teams
+GROUP BY upper(btrim(team_name)) HAVING count(*) > 1;
+```
+
+V16 prevents concurrent registrations that differ only by case or surrounding spaces. If any group has more than one team, check the IDs and fixtures with the organiser. Preserve both records until the correct names are confirmed. Restore the pre-rehearsal snapshot if validation fails and leave MySQL active.
+
+V17 indexes individual over reviews. Compare plans for the busiest innings on the development copy. Keep the existing innings and sequence index for history pages that span several overs.
+
+### Rehearse V18 on a disposable copy
+
+V18 allows hit wicket off a single wide under MCC Law 22.9. Run the import audit, score this dismissal and undo it. Check that the wide adds one run and no legal ball. Keep MySQL active. If the rehearsal fails, restore the pre-V18 development snapshot and use the matching previous build. Earlier releases cannot accept these dismissals.
+
+V19 links each delivery to its own innings and fixture together. Run the totals audit before validating fk_delivery_fixture on the development copy. If a match ID disagrees, check the source scorebook before reimporting. Never move a ball to another match just to pass the check.
+
+### Verify the current innings after importing fixtures
+
+V21 checks new writes while leaving existing rows for review. A scheduled fixture or a washout before play has no current innings. A live game must point to the first or second innings. Run the pointer and live fixture queries together on the isolated copy. Compare each flagged game with the last saved delivery before validating the constraint. If scoring or undo fails, pause the rehearsal and restore the development snapshot from before V21. Keep the MySQL service unchanged.
+
+### Check cup bookings on the isolated copy
+
+V22 indexes the case-insensitive cup lookup. Compare the query plan for an existing cup name before and after migration. Try booking the same cup in a different case and confirm that no fixture is added. Small development tables may still use a sequential scan. If a rehearsal fails, stop writes and restore the pre-migration development snapshot and its matching build.
+
+V23 protects the link to a replay or the next round. The source fixture must be complete. Run the cup link and predecessor checks in the import audit before validating ck_cup_progress. Rehearse both a tie and a win. If the next round is missing or appears twice, keep MySQL active and restore the isolated snapshot from before V23.
+
+V24 requires new intervals to point to the chase. Check the innings pointer and both innings in the import audit before validating `ck_interval_chase`. Rehearse the break and undo the last ball of the first innings. If the pointer does not return to the first innings, keep MySQL active and restore the development snapshot taken before V24.
+
+## Review possible namesakes
+
+Use this report alongside the import checks. Confirm player IDs with the organiser before attributing a score. Two players may have the same name and role, so these rows do not by themselves indicate a failed import.
+
+```sql
+SELECT team_id, lower(btrim(name)), player_role, array_agg(id ORDER BY id) AS player_ids
+FROM cricpulse.players
+GROUP BY team_id, lower(btrim(name)), player_role HAVING count(*) > 1;
+```

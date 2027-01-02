@@ -99,3 +99,42 @@
 }
 .league-form a[data-result="W"] { color: #075238; background: #daf7e1; }
 .league-form a[data-result="L"] { color: #862821; background: #ffe9e6; }
+
+.league-form a {
+  width: 100%;
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding: 8px 12px 8px 0;
+}
+.league-form a span { justify-self: start; overflow-wrap: anywhere; }
+.league-form a small { display: block; font-weight: 500; margin-top: 3px; font-size: 13px; }
+
+.form-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 16px; }
+.form-filter select { min-height: 44px; padding: 8px; border-radius: 10px; background: white; color: inherit; }
+
+.rate-check { min-width: 0; overflow-wrap: anywhere; }
+.rate-check label { grid-template-columns: minmax(0, 1fr); }
+
+.inspect-team {
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #e4f5e9;
+  font-weight: 800;
+  color: #0b4532;
+}
+.mobile-points .inspect-team { grid-column: 1 / -1; }
+#team-form { scroll-margin-block: 100px; }
+
+.form-comparison { padding: 12px; border-radius: 12px; background: #eff7f4; margin-top: 12px; }
+
+.change-slot a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
+
+.fixture-form .quota-options { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
+.fixture-form .quota-options button { flex: 1 1 76px; width: auto; padding-inline: 5px; }
+.fixture-form .quota-options [aria-pressed="true"] { color: white; background: #14543b; }
+
+.league-duel { width: 100%; max-width: 520px; table-layout: fixed; margin-block: 12px; border-collapse: collapse; }
+.league-duel :is(th, td) { text-align: right; padding: 8px 4px; font-size: 14px; border-bottom: 1px solid #cbded6; white-space: normal; overflow-wrap: anywhere; }
+.league-duel th:first-child { width: 45%; text-align: left; }
+.league-duel caption { text-align: left; font-weight: 700; padding-bottom: 6px; }

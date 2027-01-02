@@ -28,6 +28,12 @@ public class MatchController {
     @GetMapping("/{id}")
     public MatchView getMatch(@PathVariable Long id) { return matches.findById(id); }
 
+    @GetMapping("/{id}/revision")
+    public org.springframework.http.ResponseEntity<ScoreRevision> revision(@PathVariable Long id) {
+        return org.springframework.http.ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore()).body(matches.revision(id));
+    }
+
     @PostMapping
     public MatchView createMatch(@Valid @RequestBody MatchRequest request) { return matches.create(request); }
 
@@ -67,8 +73,9 @@ public class MatchController {
 
     @GetMapping("/{id}/commentary")
     public CommentaryView commentary(@PathVariable Long id, @RequestParam(required = false) Integer innings,
-                                     @RequestParam(required = false) Integer over) {
-        return matches.commentary(id, innings, over);
+                                     @RequestParam(required = false) Integer over,
+                                     @RequestParam(required = false) Long before) {
+        return matches.commentary(id, innings, over, before);
     }
 
     @GetMapping(value = "/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -83,6 +90,12 @@ public class MatchController {
             throw error;
         }
         long lastSequence = parseSequence(lastEventId);
+        // A full scorecard is sent with every event. Resume from one snapshot after a long gap.
+        if (lastSequence > 0 && (lastSequence >= snapshot.nextSequence() - 1
+                || snapshot.nextSequence() - 1 - lastSequence > 6)) {
+            realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
+            return emitter;
+        }
         if (lastSequence > 0) {
             List<BallEvent> missed;
             try {
@@ -102,15 +115,21 @@ public class MatchController {
                 realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
                 return emitter;
             }
+            // An undo or a change in the match setup can leave a gap in delivery numbers.
+            if (missed.size() != snapshot.nextSequence() - 1 - lastSequence) {
+                realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
+                return emitter;
+            }
             for (BallEvent ball : missed) {
-                String type = snapshot.status() == com.tournament.entity.MatchStatus.COMPLETED ? "match_complete"
-                        : snapshot.status() == com.tournament.entity.MatchStatus.INNINGS_BREAK ? "innings_complete"
+                boolean latest = ball.getSequence() == snapshot.nextSequence() - 1;
+                String type = latest && snapshot.status() == com.tournament.entity.MatchStatus.COMPLETED ? "match_complete"
+                        : latest && snapshot.status() == com.tournament.entity.MatchStatus.INNINGS_BREAK ? "innings_complete"
                         : ball.isWicket() ? "wicket"
                         : ball.getExtraType() != ExtraType.WIDE && ball.getExtraType() != ExtraType.NO_BALL && ball.getBallInOver() == 6
                             ? "over_complete" : "ball";
                 realtime.sendReplay(emitter, type, ball.getSequence(), snapshot);
             }
-            if (missed.isEmpty() || missed.get(missed.size() - 1).getSequence() < snapshot.nextSequence() - 1) {
+            if (missed.isEmpty()) {
                 realtime.sendReplay(emitter, "snapshot", snapshot.nextSequence() - 1, snapshot);
             }
         } else {

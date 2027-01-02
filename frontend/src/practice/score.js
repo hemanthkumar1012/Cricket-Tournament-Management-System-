@@ -66,8 +66,12 @@ function batter(innings, id) {
       player: requirePlayer(innings.battingTeam, id).name,
       runs: 0,
       balls: 0,
+      singles: 0,
+      twos: 0,
+      threes: 0,
       fours: 0,
       sixes: 0,
+      dotsFaced: 0,
       howOut: "not out",
       onStrike: id === innings.strikerId,
       strikeRate: 0,
@@ -109,7 +113,7 @@ export function deliver(match, ball) {
     throw new Error("The runs and extras do not match the delivery.");
   if (wicket && dismissalType !== "RUN_OUT" &&
       (runsOffBat || (extraType !== "NONE" &&
-       !(extraType === "WIDE" && extraRuns === 1 && dismissalType === "STUMPED"))))
+       !(extraType === "WIDE" && extraRuns === 1 && ["STUMPED", "HIT_WICKET"].includes(dismissalType)))))
     throw new Error("Check the dismissal and completed runs.");
   if (wicket && !["BOWLED", "CAUGHT", "LBW", "RUN_OUT", "STUMPED", "HIT_WICKET"].includes(dismissalType))
     throw new Error("Choose a valid dismissal.");
@@ -144,6 +148,9 @@ export function deliver(match, ball) {
       legalBalls: 0,
       maidens: 0,
       dotBalls: 0,
+      boundaryRuns: 0,
+      wideRuns: 0,
+      noBallExtras: 0,
       wides: 0,
       noBalls: 0,
       runs: 0,
@@ -168,9 +175,16 @@ export function deliver(match, ball) {
   match.events.push(event);
   if (inn.overScores) {
     if (inn.overScores.at(-1)?.number !== event.overNumber)
-      inn.overScores.push({ number: event.overNumber, runs: 0, wickets: 0, legalBalls: 0 });
+      inn.overScores.push({
+        number: event.overNumber, runs: 0, wickets: 0, legalBalls: 0, extras: 0,
+        bowler: event.bowler, dots: 0, boundaries: 0, conceded: 0,
+      });
     const over = inn.overScores.at(-1);
     over.runs += total;
+    if (over.conceded != null) over.conceded += charged;
+    if (over.dots != null) over.dots += Number(legal && total === 0);
+    if (over.boundaries != null) over.boundaries += Number([4, 6].includes(runsOffBat));
+    if (over.extras != null) over.extras += extraRuns;
     over.legalBalls += Number(legal);
     over.wickets += Number(wicket);
   }
@@ -186,16 +200,25 @@ export function deliver(match, ball) {
   inn.partnershipBalls += Number(legal);
   striker.runs += runsOffBat;
   striker.balls += Number(legal);
+  if (legal && !total && striker.dotsFaced != null) striker.dotsFaced++;
+  if (striker.singles != null) {
+    striker.singles += Number(runsOffBat === 1);
+    striker.twos += Number(runsOffBat === 2);
+    striker.threes += Number(runsOffBat === 3);
+  }
   striker.fours += Number(runsOffBat === 4);
   striker.sixes += Number(runsOffBat === 6);
   striker.strikeRate = striker.balls ? (striker.runs * 100) / striker.balls : 0;
   line.legalBalls += Number(legal);
   if (line.dotBalls != null) {
     line.dotBalls += Number(legal && total === 0);
+    if (line.wideRuns != null && extraType === "WIDE") line.wideRuns += extraRuns;
+    if (line.noBallExtras != null && extraType === "NO_BALL") line.noBallExtras += extraRuns;
     line.wides += Number(extraType === "WIDE");
     line.noBalls += Number(extraType === "NO_BALL");
   }
   line.overs = formatOvers(line.legalBalls);
+  if (line.boundaryRuns != null && [4, 6].includes(runsOffBat)) line.boundaryRuns += runsOffBat;
   line.runs += charged;
   line.economy = rate(line.runs, line.legalBalls);
   inn.overCost += charged;
@@ -209,7 +232,10 @@ export function deliver(match, ball) {
   inn.bowler = overEnd ? null : bowler.name;
   if (wicket) {
     const out = playerOutId === strikerId ? striker : partner;
-    out.howOut = dismissalType.toLowerCase().replaceAll("_", " ");
+    const dismissals = {
+      BOWLED: "b ", CAUGHT: "c · b ", LBW: "lbw b ", STUMPED: "st · b ", HIT_WICKET: "hit wicket b ",
+    };
+    out.howOut = dismissalType === "RUN_OUT" ? "run out" : dismissals[dismissalType] + bowler.name;
     event.playerOut = out.player;
     if (dismissalType !== "RUN_OUT") line.wickets++;
     inn.wickets++;
@@ -218,6 +244,8 @@ export function deliver(match, ball) {
       score: inn.runs,
       overs: inn.overs,
       batter: out.player,
+      sequence: event.sequence,
+      overNumber: event.overNumber,
     });
     inn.partnershipBalls = inn.partnershipRuns = 0;
   }

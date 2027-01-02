@@ -35,14 +35,23 @@ function matchView(view) {
   view.nextSequence ??= view.events.length + 1;
   for (const innings of view.innings) innings.partnerships = [];
   const split = view.openers[1]?.offset ?? view.events.length;
+  let openingId;
   view.events.forEach((event, index) => {
     const stands = view.innings[index < split ? 0 : 1].partnerships;
     if (!stands.length || stands.at(-1).broken) {
-      stands.push({ first: event.striker, second: event.nonStriker, runs: 0, balls: 0, broken: false });
+      openingId = event.strikerId;
+      stands.push({ firstRuns: 0, secondRuns: 0, firstBalls: 0, secondBalls: 0,
+        first: event.striker, second: event.nonStriker, runs: 0, balls: 0, broken: false });
     }
     const stand = stands.at(-1);
+    if (event.strikerId === openingId) stand.firstRuns += event.runsOffBat;
+    else stand.secondRuns += event.runsOffBat;
     stand.runs += event.runsOffBat + event.extraRuns;
-    if (event.extraType !== "WIDE" && event.extraType !== "NO_BALL") stand.balls++;
+    if (event.extraType !== "WIDE" && event.extraType !== "NO_BALL") {
+      stand.balls++;
+      if (event.strikerId === openingId) stand.firstBalls++;
+      else stand.secondBalls++;
+    }
     stand.broken = Boolean(event.wicket);
   });
   return view;
@@ -240,15 +249,18 @@ export function practiceApi(storage, personal = false) {
       const { teams, matches } = read();
       return standings(teams, matches);
     },
-    async commentary(id, innings, over) {
+    async commentary(id, innings, over, before) {
+      if (before != null && (!innings || over != null || !Number.isSafeInteger(before) || before < 1))
+        throw new Error("Choose an innings and a positive delivery number to read earlier balls.");
       if (innings != null && ![1, 2].includes(innings)) throw new Error("Choose innings 1 or 2.");
       const { events, openers, oversPerInnings } = find(read().matches, id);
       if (over != null && (!innings || !Number.isInteger(over) || over < 1 || over > oversPerInnings))
         throw new Error("Choose an innings and an over within the match limit.");
       const split = openers[1]?.offset ?? events.length;
       const selected = innings === 1 ? events.slice(0, split) : innings === 2 ? events.slice(split) : events;
-      const page = over == null ? selected.slice(-100) : selected.filter(ball => ball.overNumber === over);
-      return { events: structuredClone(page.reverse()) };
+      const eligible = before == null ? selected : selected.filter(ball => ball.sequence < before);
+      const page = over == null ? eligible.slice(-100) : eligible.filter(ball => ball.overNumber === over);
+      return { events: structuredClone(page.reverse()), hasMore: Boolean(innings && over == null && eligible.length > 100) };
     },
     async createTeam(body) {
       return change(({ teams }) => {
@@ -277,13 +289,16 @@ export function practiceApi(storage, personal = false) {
           body.oversPerInnings > 50
         )
           throw new Error("Choose between 1 and 50 overs.");
-        if (simultaneousFixture(matches, { ...body, venue: body.venue || "" }))
+        const venue = body.venue?.trim() || "";
+        if (body.scheduledAt && !Number.isFinite(Date.parse(body.scheduledAt)))
+          throw new Error("Enter a valid start time.");
+        if (simultaneousFixture(matches, { ...body, venue }))
           throw new Error("A team or the ground is already booked for this start time.");
         const match = fixture(
           matches.length + 1,
           structuredClone(find(teams, body.team1Id)),
           structuredClone(find(teams, body.team2Id)),
-          body.venue,
+          venue,
           body.oversPerInnings,
           body.scheduledAt,
         );
@@ -298,11 +313,15 @@ export function practiceApi(storage, personal = false) {
         const venue = body.venue.trim();
         if (!venue || !Number.isFinite(Date.parse(body.scheduledAt)))
           throw new Error("Enter the ground and start time.");
-        if (venue === match.venue && Date.parse(body.scheduledAt) === Date.parse(match.scheduledAt))
-          throw new Error("Change the ground or the start time.");
+        const overs = body.oversPerInnings ?? match.oversPerInnings;
+        if (!Number.isInteger(overs) || overs < 1 || overs > 50)
+          throw new Error("Choose between 1 and 50 overs.");
+        if (overs === match.oversPerInnings && venue === match.venue && Date.parse(body.scheduledAt) === Date.parse(match.scheduledAt))
+          throw new Error("Change the ground, start time or number of overs.");
         const booking = { ...body, team1Id: match.team1.id, team2Id: match.team2.id };
         if (simultaneousFixture(matches.filter(other => other.id !== match.id), booking))
           throw new Error("A team or the ground is already booked for this start time.");
+        match.oversPerInnings = overs;
         match.venue = venue;
         match.scheduledAt = body.scheduledAt;
       });

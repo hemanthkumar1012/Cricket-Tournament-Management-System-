@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fixtureDay, matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
+import { winMethod, headToHead, fixtureDay, matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
 
 const match = {
   id: 12,
@@ -72,4 +72,33 @@ it("warns about the same start time for a team or ground, excluding washouts", a
   expect(simultaneousFixture([match], form)).toBe(match);
   expect(simultaneousFixture([{ ...match, status: "ABANDONED" }], form)).toBeUndefined();
   expect(simultaneousFixture([match], { ...form, venue: "", team2Id: "1" })).toBe(match);
+});
+
+it("separates a tie from a washout and excludes unfinished games", () => {
+  const games = [1, 1, 2, null].map(id => ({ status: "COMPLETED", winner: id ? { id } : null }));
+  games.push({ status: "ABANDONED" }, { status: "LIVE" });
+  expect(headToHead(games, "1")).toEqual({ won: 2, lost: 1, tied: 1, noResult: 1 });
+  expect(headToHead(games, "2").won).toBe(1);
+});
+
+it("finds a result by the winning margin", () => {
+  expect(matchesSearch({ ...match, result: "Kings won by 4 runs" }, "4 runs")).toBe(true);
+});
+
+it("identifies a successful chase by batting order even when the home side bats second", () => {
+  const game = { ...match, status: "COMPLETED",
+    innings: match.innings.map((inn, i) => ({ ...inn, number: i + 1 })) };
+  expect(winMethod({ ...game, winner: match.team1 })).toBe("chase");
+  expect(winMethod({ ...game, winner: match.team2 })).toBe("defend");
+  expect(winMethod(game)).toBeNull();
+});
+
+it("combines two opponents, a venue and an exact fixture number", () => {
+  expect(matchesSearch(match, "Kings  ws OVAL #12")).toBe(true);
+  expect(matchesSearch(match, "Oval #1")).toBe(false);
+});
+
+it("keeps simultaneous results in the same order after a refresh", () => {
+  const games = [2, 4, 1].map(id => ({ id, status: "COMPLETED", scheduledAt: "2027-01-01T10:00" }));
+  expect(matchGroups(games).results.map(game => game.id)).toEqual([4, 2, 1]);
 });

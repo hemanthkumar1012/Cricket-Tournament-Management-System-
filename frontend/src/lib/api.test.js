@@ -103,3 +103,13 @@ it("keeps live mode when the URL contains an unrelated tracking parameter", asyn
     vi.resetModules();
   }
 });
+
+it("requires reconciliation when the connection drops after a scoring request", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Network error")));
+  try {
+    await expect(api.recordBall(5, {}, 15)).rejects.toMatchObject({ status: 408 });
+    await expect(api.match(5)).rejects.toThrow("Network error");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -81,6 +81,13 @@ public class TeamService {
         return players.findByTeam_IdOrderByIdAsc(teamId);
     }
 
+    Map<Long, TeamView> matchSquads(Team home, Team away) {
+        var members = players.findByTeam_IdInOrderByIdAsc(List.of(home.getId(), away.getId())).stream()
+                .collect(Collectors.groupingBy(player -> player.getTeam().getId()));
+        return Map.of(home.getId(), view(home, members.getOrDefault(home.getId(), List.of())),
+                away.getId(), view(away, members.getOrDefault(away.getId(), List.of())));
+    }
+
     private TeamView view(Team team) {
         return view(team, players.findByTeam_IdOrderByIdAsc(team.getId()));
     }

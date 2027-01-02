@@ -18,6 +18,57 @@ class MatchReplayTest {
     private final SseEmitter emitter = new SseEmitter();
     private final MatchController controller = new MatchController(matches, streams);
 
+    @Test
+    void catchesUpAfterALongGapWithoutReadingEveryMissedBall() {
+        when(streams.openMatchStream(2L)).thenReturn(emitter);
+        var current = mock(MatchView.class);
+        when(current.nextSequence()).thenReturn(112L);
+        when(matches.findById(2L)).thenReturn(current);
+        controller.stream(2L, "4");
+        verify(matches, never()).eventsAfter(anyLong(), anyLong());
+        verify(streams).sendReplay(emitter, "snapshot", 111L, current);
+    }
+
+    @Test
+    void resumesFromASnapshotWhenAnUndoLeavesAGap() {
+        reconnectDuringDelivery();
+        var current = mock(MatchView.class);
+        when(current.nextSequence()).thenReturn(7L);
+        when(matches.findById(2L)).thenReturn(current);
+        controller.stream(2L, "4");
+        verify(streams).sendReplay(emitter, "snapshot", 6L, current);
+        verify(streams, never()).sendReplay(eq(emitter), eq("ball"), anyLong(), any());
+    }
+
+    @Test
+    void marksOnlyTheFinalDeliveryAsMatchComplete() {
+        when(streams.openMatchStream(2L)).thenReturn(emitter);
+        var finalScore = mock(MatchView.class);
+        when(finalScore.nextSequence()).thenReturn(7L);
+        when(finalScore.status()).thenReturn(com.tournament.entity.MatchStatus.COMPLETED);
+        when(matches.findById(2L)).thenReturn(finalScore);
+        var first = mock(BallEvent.class);
+        var last = mock(BallEvent.class);
+        when(first.getSequence()).thenReturn(5L);
+        when(first.isWicket()).thenReturn(true);
+        when(last.getSequence()).thenReturn(6L);
+        when(matches.eventsAfter(2L, 4L)).thenReturn(List.of(first, last));
+        controller.stream(2L, "4");
+        verify(streams).sendReplay(emitter, "wicket", 5L, finalScore);
+        verify(streams).sendReplay(emitter, "match_complete", 6L, finalScore);
+    }
+
+    @Test
+    void resetsACursorFromAnOlderTournamentToTheCurrentRevision() {
+        when(streams.openMatchStream(2L)).thenReturn(emitter);
+        var current = mock(MatchView.class);
+        when(current.nextSequence()).thenReturn(4L);
+        when(matches.findById(2L)).thenReturn(current);
+        controller.stream(2L, "999");
+        verify(matches, never()).eventsAfter(anyLong(), anyLong());
+        verify(streams).sendReplay(emitter, "snapshot", 3L, current);
+    }
+
     private void reconnectDuringDelivery() {
         when(streams.openMatchStream(2L)).thenReturn(emitter);
         var ball = mock(BallEvent.class);

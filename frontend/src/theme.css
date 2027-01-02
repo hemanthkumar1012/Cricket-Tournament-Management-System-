@@ -794,3 +794,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .fixture-days { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .fixture-days button { min-height: 44px; flex: 1 1 auto; }
+
+.fixture-days button[aria-pressed="true"] { background: #093b31; color: white; }
+
+.fixture-card-static .fixture-actions button { min-height: 44px; font-size: 14px; }
+.fixture-actions button[aria-pressed="true"] { color: white; background: #105842; }
+
+.pair-record { padding: 14px; background: #e5f5ea; border-radius: 12px; color: #103d31; overflow-wrap: anywhere; }
+.pair-record strong { display: block; margin-bottom: 4px; }

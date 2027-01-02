@@ -182,7 +182,7 @@
   border-radius: 12px;
   padding: 12px;
 }
-.over-review strong { grid-column: 1 / -1; font-size: 14px; }
+.over-review :is(strong, span) { grid-column: 1 / -1; font-size: 14px; }
 .over-review button:disabled { opacity: .55; }
 
 .over-chart .chart-mode[aria-pressed="true"] { color: white; background: #085843; }
@@ -219,3 +219,37 @@
   font-weight: 800;
 }
 @media print { .score-jumps { display: none; } }
+
+.match-centre .fall-list button { grid-column: 1 / -1; min-height: 44px; }
+
+.highlight-filter button { min-height: 44px; overflow-wrap: anywhere; }
+
+.matchup-summary { background: #edf6f0; border-radius: 12px; padding: 12px; font-weight: 700; }
+.highlight-filter select.button { width: 100%; max-width: 100%; }
+
+.match-centre .commentary-row .selected-wicket { color: #12502b; background: #e4f7c8; padding: .35rem; }
+
+.unused-players { margin: .75rem 0; overflow-wrap: anywhere; }
+.unused-players summary { padding: .8rem 0; cursor: pointer; font-weight: 700; }
+
+#dismissals { scroll-margin-top: 7rem; }
+
+.stand-pair { display: grid; min-width: 0; gap: 4px; justify-items: start; overflow-wrap: anywhere; }
+.stand-pair button { min-height: 44px; max-width: 100%; white-space: normal; margin-top: 6px; }
+
+.over-chart li small { grid-column: 1 / -1; overflow-wrap: anywhere; font-size: 14px; }
+
+.comparison th button { min-width: 44px; }
+
+.scorecard-table .review-player {
+  display: block;
+  min-height: 44px;
+  padding: 4px 0;
+  color: #07583c;
+  text-decoration: underline;
+  font-size: 14px;
+  cursor: pointer;
+}
+@media print { .review-player { display: none !important; } }
+
+.last-balls-panel button.button { min-height: 44px; white-space: normal; max-width: 100%; }

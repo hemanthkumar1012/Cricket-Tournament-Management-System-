@@ -20,9 +20,11 @@ export function startTime(match) {
 function byDate(a, b, newestFirst) {
   const first = startTime(a);
   const second = startTime(b);
-  if (first == null) return second == null ? 0 : 1;
+  if (first == null && second == null) return newestFirst ? (b.id ?? 0) - (a.id ?? 0) : (a.id ?? 0) - (b.id ?? 0);
+  if (first == null) return 1;
   if (second == null) return -1;
-  return newestFirst ? second - first : first - second;
+  const order = second - first || (b.id ?? 0) - (a.id ?? 0);
+  return newestFirst ? order : -order;
 }
 
 export function matchGroups(matches) {
@@ -39,15 +41,20 @@ export function matchGroups(matches) {
 export function matchesSearch(match, query) {
   const term = query.trim().toLowerCase();
   if (/^#\d+$/.test(term)) return String(match.id) === term.slice(1);
-  return [
+  const words = term.split(/\s+/);
+  const fields = [
     match.team1?.shortName,
     match.team2?.shortName,
     teamName(match.team1),
     teamName(match.team2),
     match.venue,
     match.cupName,
+    match.result,
     "#" + match.id,
-  ].some((value) => value?.toLowerCase().includes(term));
+  ].filter(Boolean).map(value => value.toLowerCase());
+  return words.every(word => /^#\d+$/.test(word)
+    ? word === "#" + match.id
+    : fields.some(value => value.includes(word)));
 }
 
 export function fixtureDay(match) {
@@ -67,4 +74,23 @@ export function simultaneousFixture(matches, form) {
     (teams.includes(match.team1.id) || teams.includes(match.team2.id) ||
       (venue && match.venue?.trim().toLowerCase() === venue)),
   );
+}
+
+export function headToHead(matches, side) {
+  const record = { won: 0, lost: 0, tied: 0, noResult: 0 };
+  for (const match of matches) {
+    if (match.status === "ABANDONED") record.noResult++;
+    if (match.status !== "COMPLETED") continue;
+    if (!match.winner) record.tied++;
+    else if (String(match.winner.id) === side) record.won++;
+    else record.lost++;
+  }
+  return record;
+}
+
+export function winMethod(match) {
+  if (match.status !== "COMPLETED" || !match.winner) return null;
+  const winningInnings = match.innings?.find(inn => inn.battingTeam.id === match.winner.id);
+  if (!winningInnings) return null;
+  return winningInnings.number === 1 ? "defend" : "chase";
 }

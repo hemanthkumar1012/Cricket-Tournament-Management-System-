@@ -22,11 +22,17 @@ class ScoringEngineTest {
                 ball(first, 2, 4, ExtraType.NO_BALL, 1, false),
                 ball(first, 3, 0, ExtraType.BYE, 2, false),
                 ball(first, 4, 0, ExtraType.NONE, 0, false));
-        var figures = engine.calculate(first, events, 5, 10).bowlingCard().getFirst();
+        var score = engine.calculate(first, events, 5, 10);
+        var figures = score.bowlingCard().getFirst();
+        assertEquals(1, score.battingCard().getFirst().dotsFaced());
         assertEquals(1, figures.dotBalls());
+        assertEquals(1, score.overScores().getFirst().dots());
         assertEquals(1, figures.wides());
         assertEquals(1, figures.noBalls());
+        assertEquals(3, figures.wideRuns());
+        assertEquals(1, figures.noBallExtras());
         assertEquals(8, figures.runs());
+        assertEquals(4, figures.boundaryRuns());
         assertEquals(2, figures.legalBalls());
     }
 
@@ -41,12 +47,12 @@ class ScoringEngineTest {
         next.setStriker(player(4, "New batter", batting));
         next.setNonStriker(striker);
 
-        var closed = new ScoringEngine.Partnership("Opening batter", "Partner", 2, 1, true);
+        var closed = new ScoringEngine.Partnership("Opening batter", "Partner", 2, 1, true, 1, 0, 1, 0);
         assertEquals(List.of(closed), engine.calculate(innings, List.of(wide, runOut), 20, 10).partnerships());
         var score = engine.calculate(innings, List.of(wide, runOut, next), 20, 10);
-        assertEquals(List.of(closed, new ScoringEngine.Partnership("New batter", "Opening batter", 0, 1, false)),
+        assertEquals(List.of(closed, new ScoringEngine.Partnership("New batter", "Opening batter", 0, 1, false, 0, 0, 1, 0)),
                 score.partnerships());
-        assertEquals(List.of(new ScoringEngine.Partnership("Opening batter", "Partner", 1, 0, false)),
+        assertEquals(List.of(new ScoringEngine.Partnership("Opening batter", "Partner", 1, 0, false, 0, 0, 0, 0)),
                 engine.calculate(innings, List.of(wide), 20, 10).partnerships());
         assertTrue(engine.calculate(innings, List.of(), 20, 10).partnerships().isEmpty());
     }
@@ -62,7 +68,7 @@ class ScoringEngineTest {
 
         assertEquals(6, score.runs());
         assertEquals(List.of("Wd", "Nb+4"), score.lastBalls());
-        assertEquals(new ScoringEngine.OverScore(1, 6, 0, 0), score.overScores().getFirst());
+        assertEquals(new ScoringEngine.OverScore(1, 6, 0, 0, 2, "Opening bowler", 0, 1, 6), score.overScores().getFirst());
         assertEquals(java.util.Map.of(ExtraType.WIDE, 1, ExtraType.NO_BALL, 1), score.extrasByType());
         assertEquals(2, score.extras());
         assertEquals(0, score.legalBalls());
@@ -89,6 +95,18 @@ class ScoringEngineTest {
         assertEquals("0.2", score.bowlingCard().get(0).overs());
         assertEquals(2, score.bowlingCard().get(0).legalBalls());
         assertEquals(0, score.bowlingCard().get(0).runs());
+    }
+
+    @Test
+    void countsOnlyRunsOffTheBatInTheScoringBreakdown() {
+        var first = innings(1, null);
+        var card = engine.calculate(first, List.of(
+                ball(first, 1, 1, ExtraType.NO_BALL, 1, false),
+                ball(first, 2, 2, ExtraType.NONE, 0, false),
+                ball(first, 3, 0, ExtraType.BYE, 3, false)), 5, 10).battingCard().getFirst();
+        assertEquals(1, card.singles());
+        assertEquals(1, card.twos());
+        assertEquals(0, card.threes());
     }
 
     @Test
@@ -156,6 +174,16 @@ class ScoringEngineTest {
         assertEquals(6, score.runs());
         assertTrue(score.completed());
         assertNull(score.runsNeeded());
+    }
+
+    @Test
+    void aWicketOnTheOpeningWideBelongsToOverOne() {
+        var first = innings(1, null);
+        var wide = ball(first, 1, 0, ExtraType.WIDE, 1, true);
+        wide.setDismissalType(DismissalType.STUMPED);
+        var wicket = engine.calculate(first, List.of(wide), 2, 10).fallOfWickets().getFirst();
+        assertEquals("0.0", wicket.overs());
+        assertEquals(1, wicket.overNumber());
     }
 
     @Test
@@ -231,7 +259,9 @@ class ScoringEngineTest {
                 dot.setOverNumber(1);
                 events.add(dot);
             }
-            var figures = engine.calculate(innings, events, 20, 10).bowlingCard().getFirst();
+            var score = engine.calculate(innings, events, 20, 10);
+            var figures = score.bowlingCard().getFirst();
+            assertEquals(figures.runs(), score.overScores().getFirst().conceded());
             assertEquals(type == ExtraType.BYE ? 1 : 0, figures.maidens(), type.name());
         }
     }

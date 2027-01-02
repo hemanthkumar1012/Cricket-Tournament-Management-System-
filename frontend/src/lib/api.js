@@ -30,7 +30,11 @@ async function request(path, options = {}) {
     response = await fetch(BASE_URL + path, { ...options, headers, signal: options.signal || controller.signal });
     responseText = await response.text();
   } catch (error) {
-    if (!controller?.signal.aborted) throw error;
+    if (!controller?.signal.aborted) {
+      if (options.method && options.method !== "GET" && path.startsWith("/api/matches/"))
+        throw new ApiError("The connection dropped. Refresh the match to check whether the change was saved.", 408);
+      throw error;
+    }
     throw new ApiError(options.method
       ? "The server did not confirm the change. Refresh before trying again."
       : "The server took too long to respond. Please try again.", 408);
@@ -70,6 +74,7 @@ const online = {
   addSquad: (id, players) => request("/api/teams/" + id + "/players/batch", json("POST", { players })),
   addPlayer: (teamId, body) => request("/api/teams/" + teamId + "/players", json("POST", body)),
   matches: () => request("/api/matches"),
+  revision: (id) => request("/api/matches/" + id + "/revision", { cache: "no-store" }),
   match: (id) => request("/api/matches/" + id),
   createCup: (body) => request("/api/cups", json("POST", body)),
   advanceCup: (body) => request("/api/cups/advance", json("POST", body)),
@@ -83,9 +88,10 @@ const online = {
     request("/api/matches/" + id + "/balls" + revision(expected), json("POST", body)),
   undoLastBall: (id, expected) =>
     request("/api/matches/" + id + "/balls/last" + revision(expected), { method: "DELETE" }),
-  commentary: (id, innings, over) => {
+  commentary: (id, innings, over, before) => {
     const query = new URLSearchParams();
     if (innings) query.set("innings", innings);
+    if (before) query.set("before", before);
     if (over) query.set("over", over);
     return request("/api/matches/" + id + "/commentary" + (query.size ? "?" + query : ""));
   },
