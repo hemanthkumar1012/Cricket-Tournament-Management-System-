@@ -2,6 +2,10 @@ package com.tournament;
 
 import com.tournament.dto.ApiDtos.*;
 import com.tournament.entity.PlayerRole;
+import com.tournament.entity.DismissalType;
+import com.tournament.entity.ExtraType;
+import com.tournament.entity.MatchStatus;
+import com.tournament.entity.TossDecision;
 import com.tournament.service.CupService;
 import com.tournament.service.MatchService;
 import com.tournament.service.TeamService;
@@ -43,6 +47,36 @@ class PostgresCupTest {
     @Autowired CupService cups;
     @Autowired MatchService matches;
     @Autowired TeamService teams;
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void undoAtTheIntervalRestoresTheFirstInningsAndItsPartnership() {
+        var home = teams.create(new TeamRequest("Tirupati", "TIR", "Anu")).id();
+        var away = teams.create(new TeamRequest("Guntur", "GUN", "Uma")).id();
+        var striker = teams.addPlayer(home, new PlayerRequest("Anu", PlayerRole.BATTER)).id();
+        var partner = teams.addPlayer(home, new PlayerRequest("Sai", PlayerRole.BATTER)).id();
+        var bowler = teams.addPlayer(away, new PlayerRequest("Uma", PlayerRole.BOWLER)).id();
+        teams.addPlayer(away, new PlayerRequest("Raj", PlayerRole.BATTER));
+        var match = matches.create(new MatchRequest(home, away, "Oval", null, 2)).id();
+        matches.saveToss(match, new TossRequest(home, TossDecision.BAT));
+        matches.start(match, new StartMatchRequest(striker, partner, bowler));
+        matches.recordBall(match, new BallRequest(striker, partner, bowler, 0, ExtraType.BYE, 2,
+                false, null, null, null));
+        var interval = matches.recordBall(match, new BallRequest(striker, partner, bowler, 0, ExtraType.NONE, 0,
+                true, DismissalType.BOWLED, striker, null));
+        assertEquals(MatchStatus.INNINGS_BREAK, interval.status());
+        assertEquals(2, interval.currentInnings());
+        assertEquals(3, interval.innings().getLast().target());
+        matches.undoLastBall(match, interval.nextSequence());
+        var live = matches.findById(match);
+        assertEquals(MatchStatus.LIVE, live.status());
+        assertEquals(1, live.currentInnings());
+        assertEquals(1, live.innings().size());
+        var first = live.innings().getFirst();
+        assertEquals(0, first.overScores().getFirst().conceded());
+        assertEquals(2, first.partnerships().getFirst().runs());
+        assertEquals(1, first.partnerships().getFirst().firstBalls());
+    }
 
     @Test
     void rollsBackTheOpeningRoundWhenTheSecondGroundIsBooked() {
