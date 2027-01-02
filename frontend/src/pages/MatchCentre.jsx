@@ -5,7 +5,7 @@ import { downloadScorebook } from "../matchday/scorebook";
 import CopyScore from "./CopyScore";
 import RunBreakdown from "./RunBreakdown";
 import Partnerships from "./Partnerships";
-import { deliveryScores, overSeries, compareOvers, recentOvers } from "../matchday/overSeries";
+import { overMilestones, deliveryScores, overSeries, compareOvers, recentOvers } from "../matchday/overSeries";
 import { source } from "../lib/source";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -376,6 +376,11 @@ function MatchView({ id, isAdmin }) {
         {recent.count > 0 && <p>Last {recent.count} {recent.count === 1 ? "over" : "overs"}{current.overScores.at(-1).legalBalls < 6 && " including the partial over"} · {recent.runs}/{recent.wickets} off {recent.balls} balls</p>}
         {recent.balls > 0 && <p>Scoring rate over the last {recent.balls} legal balls · {formatRate(6 * recent.runs / recent.balls)} per over</p>}
         <p>Most runs in an over · {bestOver} (including extras)</p>
+        {overMilestones(current.overScores).map(({ mark, number }) => (
+          <button className="chart-mode" key={mark} onClick={() => reviewOver(number)}>
+            {mark} up in over {number}
+          </button>
+        ))}
         {overFilters.map(([label]) => (
           <button key={label} className="chart-mode" aria-pressed={activeFilter === label}
             onClick={() => setOverFilter(activeFilter === label ? "" : label)}>{label}</button>

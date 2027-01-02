@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { deliveryScores, overSeries, compareOvers, recentOvers } from "./overSeries";
+import { overMilestones, deliveryScores, overSeries, compareOvers, recentOvers } from "./overSeries";
 
 it("keeps the balls in a partial over separate from the running score", () => {
   const overs = [
@@ -54,4 +54,9 @@ it("withholds a stale feed after a single is corrected to a bye", () => {
   const old = { overNumber: 1, runsOffBat: 1, extraRuns: 0, sequence: 1 };
   expect(deliveryScores([old], over, over).size).toBe(0);
   expect(deliveryScores([{ ...old, runsOffBat: 0, extraRuns: 1 }], over, over).size).toBe(1);
+});
+
+it("keeps each fifty in the over where the team passed it, even after a large extra", () => {
+  expect(overMilestones([{ number: 1, runs: 49 }, { number: 2, runs: 51 }, { number: 3, runs: 1 }]))
+    .toEqual([{ mark: 50, number: 2 }, { mark: 100, number: 2 }]);
 });

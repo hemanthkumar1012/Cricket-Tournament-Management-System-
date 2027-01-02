@@ -48,3 +48,17 @@ export function deliveryScores(events, end, over) {
   }
   return scores;
 }
+
+export function overMilestones(overs) {
+  const step = 50;
+  const reached = [];
+  let total = 0;
+  for (const over of overs) {
+    const before = total;
+    total += over.runs;
+    for (let mark = (Math.floor(before / step) + 1) * step; mark <= total; mark += step) {
+      reached.push({ mark, number: over.number });
+    }
+  }
+  return reached;
+}
