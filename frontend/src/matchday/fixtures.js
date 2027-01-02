@@ -20,9 +20,11 @@ export function startTime(match) {
 function byDate(a, b, newestFirst) {
   const first = startTime(a);
   const second = startTime(b);
-  if (first == null) return second == null ? 0 : 1;
+  if (first == null && second == null) return newestFirst ? (b.id ?? 0) - (a.id ?? 0) : (a.id ?? 0) - (b.id ?? 0);
+  if (first == null) return 1;
   if (second == null) return -1;
-  return newestFirst ? second - first : first - second;
+  const order = second - first || (b.id ?? 0) - (a.id ?? 0);
+  return newestFirst ? order : -order;
 }
 
 export function matchGroups(matches) {

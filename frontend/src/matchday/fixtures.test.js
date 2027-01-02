@@ -97,3 +97,8 @@ it("combines two opponents, a venue and an exact fixture number", () => {
   expect(matchesSearch(match, "Kings  ws OVAL #12")).toBe(true);
   expect(matchesSearch(match, "Oval #1")).toBe(false);
 });
+
+it("keeps simultaneous results in the same order after a refresh", () => {
+  const games = [2, 4, 1].map(id => ({ id, status: "COMPLETED", scheduledAt: "2027-01-01T10:00" }));
+  expect(matchGroups(games).results.map(game => game.id)).toEqual([4, 2, 1]);
+});
