@@ -100,6 +100,7 @@ def exercise(browser, client, login, teams, width):
     spectator.get_by_role("button", name="Review wicket 1").click()
     expect(spectator.locator(".commentary-row")).to_contain_text("hit wicket on a wide")
     expect(spectator.locator(".over-review")).to_contain_text("Extras 1")
+    expect(spectator.locator(".over-review")).to_contain_text("Bowler conceded 1")
     press("↶ Undo last ball")
     expect(score).to_contain_text("0/0", timeout=8000)
     expect(spectator.locator(".selected-wicket")).to_have_count(0)
