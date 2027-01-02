@@ -27,7 +27,10 @@ public class TournamentApplication {
         }
         String url;
         try {
-            url = environment.getProperty("spring.datasource.url", "").strip();
+            url = environment.getProperty("spring.datasource.url", "");
+            if (!url.equals(url.strip()) || url.chars().anyMatch(Character::isWhitespace)) {
+                throw new IllegalStateException("Remove spaces and line breaks from DATABASE_URL on Render.");
+            }
         } catch (IllegalArgumentException missingProperty) {
             throw new IllegalStateException("Set DATABASE_URL before starting CricPulse on Render.");
         }

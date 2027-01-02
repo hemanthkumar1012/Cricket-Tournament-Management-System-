@@ -7,6 +7,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RenderDatabaseTest {
     @Test
+    void rejectsWhitespaceBeforePassingTheOriginalAddressToTheDriver() {
+        var env = new MockEnvironment().withProperty("RENDER_SERVICE_ID", "test");
+        for (String url : java.util.List.of(" jdbc:mysql://db.example.org/cup", "jdbc:mysql://db.example.org/cup\n",
+                "jdbc:mysql://db.example.org/cup 1")) {
+            env.setProperty("spring.datasource.url", url);
+            var failure = assertThrows(IllegalStateException.class, () -> TournamentApplication.checkDatabase(env));
+            assertFalse(failure.getMessage().contains("example.org"));
+        }
+    }
+
+    @Test
     void explainsTheJdbcFormatWithoutLoggingTheAddress() {
         var env = new MockEnvironment().withProperty("RENDER_SERVICE_ID", "test");
         for (String scheme : java.util.List.of("postgres", "postgresql", "mysql")) {
