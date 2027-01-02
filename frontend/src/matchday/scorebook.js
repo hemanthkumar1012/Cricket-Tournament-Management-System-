@@ -26,6 +26,16 @@ export function scorebook(match) {
     for (const line of inn.bowlingCard) {
       lines.push(line.player + " · " + [line.overs, line.maidens, line.runs, line.wickets].join(" / "));
     }
+    if (inn.overScores?.length) lines.push("Over summary · Runs / Wickets · Running score");
+    let total = 0;
+    let wickets = 0;
+    for (const over of inn.overScores || []) {
+      total += over.runs;
+      wickets += over.wickets;
+      const partial = over.legalBalls < 6 ? " (" + over.legalBalls + " of 6 balls)" : "";
+      lines.push("Over " + over.number + partial + " · " + over.bowler + " · " + over.runs + "/" + over.wickets
+        + " · " + total + "/" + wickets);
+    }
     if (inn.partnerships?.length) lines.push("Partnerships · Runs (legal balls)");
     for (const stand of inn.partnerships || []) {
       const state = stand.broken ? "" : inn.completed ? " · Unbroken" : " · Batting";
