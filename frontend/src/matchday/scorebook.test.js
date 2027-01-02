@@ -8,6 +8,8 @@ it("includes both teams and the final result in a saved scorecard", async () => 
   expect(text).toContain("Innings 1 · Tirupati Titans 22/1");
   expect(text).toContain("Innings 2 · Coastal Kings");
   expect(text).toContain("Fall of wickets");
+  expect(text).toContain("Partnerships · Runs (legal balls)");
+  expect(text).not.toContain(" · Batting");
   expect(text).toContain(game.result);
 });
 

@@ -26,6 +26,11 @@ export function scorebook(match) {
     for (const line of inn.bowlingCard) {
       lines.push(line.player + " · " + [line.overs, line.maidens, line.runs, line.wickets].join(" / "));
     }
+    if (inn.partnerships?.length) lines.push("Partnerships · Runs (legal balls)");
+    for (const stand of inn.partnerships || []) {
+      const state = stand.broken ? "" : inn.completed ? " · Unbroken" : " · Batting";
+      lines.push(stand.first + " & " + stand.second + " · " + stand.runs + " (" + stand.balls + ")" + state);
+    }
     if (inn.fallOfWickets.length) lines.push("Fall of wickets");
     for (const w of inn.fallOfWickets) {
       lines.push(w.score + "/" + w.wicket + " · " + w.batter + " · " + w.overs + " overs");
