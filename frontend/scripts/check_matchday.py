@@ -313,6 +313,7 @@ def exercise(browser, width):
     button("How stand 1 ended")
     expect(page.locator(".selected-wicket")).to_have_count(1)
     split, end = page.locator(".stand-pair span").all()
+    expect(split).to_contain_text(re.compile(r"\(\d+\) · .+\(\d+\) · Extras"))
     totals = split.bounding_box()
     assert end.bounding_box()["y"] >= totals["y"] + totals["height"] - 1
     check("stands", ".stands")

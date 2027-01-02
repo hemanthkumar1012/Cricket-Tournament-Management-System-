@@ -1,5 +1,9 @@
 import React from "react";
 
+function contribution(name, runs, balls) {
+  return name + " " + runs + (balls == null ? "" : " (" + balls + ")");
+}
+
 export default function Partnerships({ innings, onDismissal }) {
   const stands = innings.partnerships;
   if (!stands?.length) return null;
@@ -14,11 +18,11 @@ export default function Partnerships({ innings, onDismissal }) {
         <span>Innings {innings.number}</span>
       </header>
       <ol>
-        {stands.map(({ first, second, firstRuns, secondRuns, runs, balls, broken }, index) => (
+        {stands.map(({ first, second, firstRuns, secondRuns, firstBalls, secondBalls, runs, balls, broken }, index) => (
           <li key={index}>
             <div className="stand-pair">
               <strong>{first} &amp; {second}</strong>
-              {firstRuns != null && <span>{first} {firstRuns} · {second} {secondRuns} · Extras {runs - firstRuns - secondRuns}</span>}
+              {firstRuns != null && <span>{contribution(first, firstRuns, firstBalls)} · {contribution(second, secondRuns, secondBalls)} · Extras {runs - firstRuns - secondRuns}</span>}
               <span>
                 {broken ? "Wicket " + (index + 1) : innings.completed ? "Unbroken" : "Batting"}
                 {best > 0 && runs === best && stands.length > 1 && " · Highest stand"}
