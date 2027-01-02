@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { headToHead, fixtureDay, matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
+import { winMethod, headToHead, fixtureDay, matchGroups, matchesSearch, scoreFor, startTime } from "./fixtures";
 
 const match = {
   id: 12,
@@ -83,4 +83,12 @@ it("separates a tie from a washout and excludes unfinished games", () => {
 
 it("finds a result by the winning margin", () => {
   expect(matchesSearch({ ...match, result: "Kings won by 4 runs" }, "4 runs")).toBe(true);
+});
+
+it("identifies a successful chase by batting order even when the home side bats second", () => {
+  const game = { ...match, status: "COMPLETED",
+    innings: match.innings.map((inn, i) => ({ ...inn, number: i + 1 })) };
+  expect(winMethod({ ...game, winner: match.team1 })).toBe("chase");
+  expect(winMethod({ ...game, winner: match.team2 })).toBe("defend");
+  expect(winMethod(game)).toBeNull();
 });

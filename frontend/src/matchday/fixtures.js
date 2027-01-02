@@ -81,3 +81,10 @@ export function headToHead(matches, side) {
   }
   return record;
 }
+
+export function winMethod(match) {
+  if (match.status !== "COMPLETED" || !match.winner) return null;
+  const winningInnings = match.innings?.find(inn => inn.battingTeam.id === match.winner.id);
+  if (!winningInnings) return null;
+  return winningInnings.number === 1 ? "defend" : "chase";
+}

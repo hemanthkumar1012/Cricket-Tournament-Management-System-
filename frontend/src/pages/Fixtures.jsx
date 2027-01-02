@@ -2,7 +2,7 @@ import useSavedMatches from "../matchday/useSavedMatches";
 import Reschedule from "./Reschedule";
 import { chaseSummary } from "../matchday/chase";
 import { roundName } from "../cup/draw";
-import { headToHead, simultaneousFixture, fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
+import { winMethod, headToHead, simultaneousFixture, fixtureDay, matchGroups, scoreFor, matchesSearch, startTime } from "../matchday/fixtures";
 import useTournament from "../matchday/useTournament";
 import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -45,16 +45,20 @@ export default function Fixtures() {
   const grounds = [...new Set(matches?.map(match => match.venue?.trim()).filter(Boolean))].sort();
   const status = params.get("status");
   const filter = ["LIVE", "SCHEDULED", "COMPLETED"].includes(status) ? status : "ALL";
+  const finish = filter === "COMPLETED" ? params.get("finish") : null;
   const stage = filter === "LIVE" ? params.get("stage") : null;
   const toss = filter === "SCHEDULED" ? params.get("toss") : null;
   function changeFilter(key, value) {
     const next = new URLSearchParams(params);
     if (key === "team" && (!value || value === opponent)) next.delete("opponent");
+    if (key === "finish" && value) next.delete("result");
+    if (key === "result") next.delete("finish");
     if (key === "status") {
       next.delete("pending");
       next.delete("result");
       next.delete("toss");
       next.delete("stage");
+      next.delete("finish");
     }
     if (value) next.set(key, value);
     else next.delete(key);
@@ -106,6 +110,7 @@ export default function Fixtures() {
         match.status === "COMPLETED" && (result === "tie" ? !match.winner : Boolean(match.winner))))
     .filter(match => !savedOnly || saved.includes(match.id))
     .filter(match => !pending || (match.status === "SCHEDULED" && (!match.venue?.trim() || !match.scheduledAt)))
+    .filter(match => !finish || winMethod(match) === finish)
     .filter(match => !stage || (stage === "break" ? match.status === "INNINGS_BREAK"
       : match.status === "LIVE" && String(match.currentInnings) === stage))
     .filter(match => !toss || Boolean(match.tossWinner) === (toss === "done"))
@@ -191,6 +196,12 @@ export default function Fixtures() {
             <option value="league">League only</option>
             {cups.map(name => <option key={name} value={"cup:" + name}>{name}</option>)}
           </select>}
+          {filter === "COMPLETED" && <select className="directory-search" aria-label="Winning method"
+            value={finish || ""} onChange={event => changeFilter("finish", event.target.value)}>
+            <option value="">All winning methods</option>
+            <option value="defend">Target defended</option>
+            <option value="chase">Successful chase</option>
+          </select>}
           {filter === "LIVE" && <select className="directory-search" aria-label="Stage of play"
             value={stage || ""} onChange={event => changeFilter("stage", event.target.value)}>
             <option value="">All live matches</option>
@@ -228,6 +239,7 @@ export default function Fixtures() {
               next.delete("result");
               next.delete("toss");
               next.delete("stage");
+              next.delete("finish");
             }
             setParams(next, { replace: true });
           }}>{pending ? "Show all booking details" : "Missing time or ground"}</button>}
