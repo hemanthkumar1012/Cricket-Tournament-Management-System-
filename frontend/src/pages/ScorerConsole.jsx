@@ -309,6 +309,7 @@ function ScoringSession({ id, isAdmin }) {
   const validExtras = Number.isInteger(Number(extraRuns)) && Number(extraRuns) >= 1 && Number(extraRuns) <= 100;
   const canRecordExtra = validExtras && !saving && strikerId && nonStrikerId && bowlerId;
   const invalidNoBall = Number(noBallRuns) > 0 && Number(extraRuns) > 1;
+  const stand = current?.partnerships?.at(-1);
   const latestOver = current?.overScores?.at(-1);
   const figures = current?.bowlingCard?.find(line => String(line.playerId) === bowlerId);
   const selectedBowler = bowlingPlayers.find(player => String(player.id) === bowlerId);
@@ -405,6 +406,10 @@ function ScoringSession({ id, isAdmin }) {
           ) : <span>Partnership · {current.partnershipRuns} off {current.partnershipBalls}
             {current.partnershipBalls > 0 && <> · {(current.partnershipRuns * 6 / current.partnershipBalls).toFixed(2)} per over</>}
           </span>}
+          {stand?.firstBalls != null && !stand.broken && (
+            <span>In this stand · {stand.first} {stand.firstRuns} ({stand.firstBalls})
+              {" · "}{stand.second} {stand.secondRuns} ({stand.secondBalls})</span>
+          )}
           {current.fallOfWickets?.length > 0 && (
             <span className="last-dismissal">
               Last wicket · {current.fallOfWickets.at(-1).batter} at {current.fallOfWickets.at(-1).score}/{current.wickets}

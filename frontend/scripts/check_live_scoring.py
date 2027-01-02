@@ -75,6 +75,7 @@ def exercise(browser, client, login, teams, width):
     press("Refresh score")
     press("2")
     expect(score).to_contain_text("2/0", timeout=8000)
+    expect(scorer.locator(".delivery-summary").first).to_contain_text("In this stand · Anu 2 (1) · Raj 0 (0)")
     expect(spectator.locator(".stand-pair")).to_contain_text("Anu 2 (1) · Raj 0 (0) · Extras 0")
     expect(scorer.locator(".notice-success").first).to_contain_text("Recorded · 2 runs")
     expect(spectator.get_by_text("1s 0 · 2s 1 · 3s 0").first).to_be_visible()
