@@ -333,6 +333,7 @@ def exercise(browser, width):
     button("Copy match score")
     expect(page.get_by_label("Match score", exact=True)).to_have_value(re.compile("Last wicket · .* at 7/1"))
     expect(page.get_by_label("Match score", exact=True)).to_have_value(re.compile("Last stand · 7 off 2"))
+    expect(page.get_by_label("Match score", exact=True)).to_have_value(re.compile("Bowling · .+ 0/"))
     button("Review wicket 1")
     expect(page.locator(".selected-wicket")).to_have_count(1)
     expect(page.locator(".commentary-row")).to_have_count(1)

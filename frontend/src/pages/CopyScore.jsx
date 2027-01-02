@@ -6,6 +6,7 @@ export default function CopyScore({ match }) {
   const [status, setStatus] = useState("");
   const current = match.innings.find(inn => inn.number === match.currentInnings);
   const last = current?.fallOfWickets?.at(-1);
+  const bowler = current?.bowlingCard.find(line => line.playerId === current.bowlerId);
   const score = [
     (source.practice ? "Local match · " : "") + match.team1.name + " vs " + match.team2.name,
     [match.cupName, "Match #" + match.id, match.status !== "SCHEDULED" && match.venue].filter(Boolean).join(" · "),
@@ -31,6 +32,8 @@ export default function CopyScore({ match }) {
       ?.filter(line => line.howOut === "not out")
       .map(line => line.player + (line.onStrike ? "*" : "") + " " + line.runs + " (" + line.balls + ")")
       .join(", "),
+    match.status === "LIVE" && bowler &&
+      "Bowling · " + bowler.player + " " + bowler.wickets + "/" + bowler.runs + " (" + bowler.overs + " overs)",
     !source.practice && location.origin + "/matches/" + match.id,
   ].filter(Boolean).join("\n");
 
