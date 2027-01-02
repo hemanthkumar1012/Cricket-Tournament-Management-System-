@@ -572,7 +572,8 @@ public class MatchService {
     private InningsView inningsView(Innings inn, Map<Long, TeamView> sides, List<BallEvent> events, Score calculated) {
         Long previousBowler = inn.getCurrentBowler() == null && !events.isEmpty()
                 ? events.getLast().getBowler().getId() : null;
-        int limit = inningsLimit(inn);
+        int limit = inn.getWicketLimit() != null ? inn.getWicketLimit()
+                : ScoringEngine.wicketLimit(sides.get(inn.getBattingTeam().getId()).players().size());
         Score score = calculated != null ? calculated : engine.calculate(inn, events, inn.getMatch().getOversPerInnings(), limit);
         return new InningsView(inn.getId(), inn.getNumber(), sides.get(inn.getBattingTeam().getId()),
                 sides.get(inn.getBowlingTeam().getId()), score.runs(), score.wickets(),
