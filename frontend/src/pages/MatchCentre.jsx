@@ -459,7 +459,7 @@ function MatchView({ id, isAdmin }) {
           {feedError && <p role="alert">Could not refresh commentary. <button className="button button-soft" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
           {(!!current?.overScores?.length || !!commentary.length) && <div className="highlight-filter" role="group" aria-label="Filter recent deliveries">
             <input type="search" className="directory-search" aria-label="Search recent commentary"
-              placeholder="Player, note or ball (e.g. 1.2)" value={query} onChange={event => setQuery(event.target.value)} />
+              placeholder="Player, note, 1.2 or #ID" value={query} onChange={event => setQuery(event.target.value)} />
             <select id="review-over" className="button button-soft" aria-label="Review deliveries by over" value={over}
               onChange={event => setOver(event.target.value)}>
               <option value="">All recent overs</option>
@@ -574,7 +574,7 @@ function MatchView({ id, isAdmin }) {
                   Score {scores.get(event.sequence).runs}/{scores.get(event.sequence).wickets}
                 </small>}
                 {over && event.sequence === dismissalBall && <strong className="selected-wicket">Selected wicket</strong>}
-                <strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>{event.striker} facing {event.bowler}{event.nonStriker && " · Non-striker " + event.nonStriker}</small></div>
+                <strong>{event.overNumber - 1}.{event.ballInOver} · {describeBall(event)}</strong><small>#{event.sequence} · {event.striker} facing {event.bowler}{event.nonStriker && " · Non-striker " + event.nonStriker}</small></div>
             </article>)}
             {feedLoading && !commentary.length && <p role="status">Loading deliveries…</p>}
             {!!commentary.length && !highlights.length && <button className="button button-soft" onClick={() => { setQuery(""); setPartner(""); setFacing(""); setBowler(""); setFilter("All"); }}>

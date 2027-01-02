@@ -48,3 +48,8 @@ it("groups wides and no-balls without counting legal extras", () => {
   expect(matchingDeliveries([wide, ball, { extraType: "BYE" }],
     { query: "", filter: "Wides and no-balls" })).toEqual([wide, ball]);
 });
+
+it("distinguishes repeated attempts at the same ball using the sequence", () => {
+  const attempts = [12, 11, 1].map(sequence => ({ ...ball, sequence, ballInOver: 2 }));
+  expect(matchingDeliveries(attempts, { query: "#1", filter: "All" })).toEqual([attempts[2]]);
+});
