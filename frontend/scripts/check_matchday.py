@@ -381,6 +381,16 @@ def exercise(browser, width):
     page.reload()
     expect(page.locator("#review-over")).to_have_value("2")
     button("More filters")
+    for label in ("Bowler wickets", "Wides and no-balls"):
+        button(label)
+        expect(page.locator(".commentary-row")).to_have_count(0)
+    tap(page.locator(".highlight-filter").get_by_role("button", name="All", exact=True))
+    note = page.get_by_label("Search recent commentary")
+    sequence = page.locator(".commentary-row small").last.inner_text().split(" · ")[0]
+    assert sequence.startswith("#")
+    note.fill(sequence)
+    expect(page.locator(".commentary-row")).to_have_count(1)
+    note.fill("")
     page.get_by_label("Commentary by non-striker").select_option(index=1)
     expect(page.get_by_label("Commentary by non-striker")).not_to_have_value("")
     striker = page.get_by_label("Commentary by striker")
