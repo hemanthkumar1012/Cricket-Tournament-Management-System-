@@ -21,7 +21,7 @@ Each test creates its own schema. The cup test starts Spring with the PostgreSQL
 
 1. Record the source table counts, innings totals and standings from a synthetic MySQL fixture. Keep the source unchanged.
 2. Load the fixture in dependency order, starting with teams, players and matches, followed by innings and ball events. Preserve IDs, reset identity sequences after explicit inserts and check UTC event times separately from local fixture times.
-3. Compare counts and run `backend/verify-postgres.sql`. All validation queries must return no rows. Compare public scorecards and standings. Record and undo a delivery on the development copy and check both browsers.
+3. As the development schema owner, run `backend/check-identities.sql` after importing explicit IDs. Any row means the sequence is behind the highest imported ID or has never issued a value. The report does not advance sequences. Confirm the next ID with a synthetic insert in the rehearsal, including when the last value equals the highest ID. Restore the isolated snapshot if an ID collides. Compare counts and run `backend/verify-postgres.sql`. All validation queries must return no rows. Compare public scorecards and standings. Record and undo a delivery on the development copy and check both browsers.
 4. If any check fails, stop the rehearsal. Restore the previous MySQL environment and remove the postgres profile from the development app. Verify counts and the last delivery again. This plan assumes no live writes have moved. Any production switch requires a separate backup, write freeze, reconciliation and approval.
 
 ### Knockout draw

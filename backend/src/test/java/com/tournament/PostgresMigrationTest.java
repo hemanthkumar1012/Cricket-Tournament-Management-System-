@@ -53,6 +53,18 @@ class PostgresMigrationTest {
                 assertEquals("23514", assertThrows(SQLException.class, () ->
                         sql.execute("UPDATE teams SET " + column + " = '  ' WHERE id = 1")).getSQLState());
             }
+            String identities = Files.readString(Path.of("check-identities.sql")).replace("cricpulse.", schema + ".");
+            try (var aligned = sql.executeQuery(identities)) {
+                assertFalse(aligned.next());
+            }
+            connection.setAutoCommit(false);
+            sql.execute("INSERT INTO teams (id, team_name, captain) VALUES (900, 'Visitors', 'Dev')");
+            try (var behind = sql.executeQuery(identities)) {
+                assertTrue(behind.next());
+                assertEquals("teams", behind.getString("table_name"));
+            }
+            connection.rollback();
+            connection.setAutoCommit(true);
             sql.execute("INSERT INTO matches (team1_id, team2_id) VALUES (1, 2)");
             try (var rows = sql.executeQuery("SELECT next_sequence, status, cup_name FROM matches")) {
                 assertTrue(rows.next());
