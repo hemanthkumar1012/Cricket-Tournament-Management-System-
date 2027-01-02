@@ -19,7 +19,10 @@ export function scorebook(match) {
     for (const line of inn.battingCard) {
       lines.push(line.player + " · " + line.runs + " (" + line.balls + ") · " + line.howOut);
     }
-    lines.push("Extras " + inn.extras, "Bowling · Overs / Maidens / Runs / Wickets");
+    const extras = inn.extrasByType;
+    const split = extras && inn.extras ? " · Wides " + (extras.WIDE || 0) + " · No-balls " + (extras.NO_BALL || 0)
+      + " · Byes " + (extras.BYE || 0) + " · Leg byes " + (extras.LEG_BYE || 0) : "";
+    lines.push("Extras " + inn.extras + split, "Bowling · Overs / Maidens / Runs / Wickets");
     for (const line of inn.bowlingCard) {
       lines.push(line.player + " · " + [line.overs, line.maidens, line.runs, line.wickets].join(" / "));
     }

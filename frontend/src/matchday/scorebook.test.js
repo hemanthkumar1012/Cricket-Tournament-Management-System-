@@ -24,3 +24,9 @@ it("keeps the target and remaining equation in a downloaded chase", async () => 
   expect(text).toContain("Target " + (game.innings[0].runs + 1));
   expect(text).toContain("Required rate");
 });
+
+it("separates byes from bowler extras in the saved innings", async () => {
+  const game = await practiceApi().match(4);
+  Object.assign(game.innings[0], { extras: 5, extrasByType: { WIDE: 1, LEG_BYE: 4 } });
+  expect(scorebook(game)).toContain("Extras 5 · Wides 1 · No-balls 0 · Byes 0 · Leg byes 4");
+});
