@@ -16,10 +16,12 @@ public class ScoringEngine {
     public record OverScore(int number, int runs, int wickets, int legalBalls, int extras,
                             String bowler, int dots, int boundaries, int conceded) {}
 
-    public record Partnership(String first, String second, int runs, int balls, boolean broken, int firstRuns, int secondRuns) {
-        static Partnership from(BallEvent opening, int runs, int balls, boolean broken, int firstRuns, int secondRuns) {
+    public record Partnership(String first, String second, int runs, int balls, boolean broken,
+                              int firstRuns, int secondRuns, int firstBalls, int secondBalls) {
+        static Partnership from(BallEvent opening, int runs, int balls, boolean broken,
+                                int firstRuns, int secondRuns, int firstBalls) {
             return new Partnership(opening.getStriker().getName(), opening.getNonStriker().getName(),
-                    runs, balls, broken, firstRuns, secondRuns);
+                    runs, balls, broken, firstRuns, secondRuns, firstBalls, balls - firstBalls);
         }
     }
 
@@ -61,7 +63,7 @@ public class ScoringEngine {
         Map<ExtraType, Integer> extrasByType = new EnumMap<>(ExtraType.class);
         List<Partnership> partnerships = new ArrayList<>();
         BallEvent opening = null;
-        int partnershipRuns = 0, partnershipBalls = 0, firstRuns = 0, secondRuns = 0;
+        int partnershipRuns = 0, partnershipBalls = 0, firstRuns = 0, secondRuns = 0, firstBalls = 0;
         Map<Long, Batter> batters = new LinkedHashMap<>();
         Map<Long, Bowler> bowlers = new LinkedHashMap<>();
         List<FallOfWicket> fallOfWickets = new ArrayList<>();
@@ -132,8 +134,12 @@ public class ScoringEngine {
             }
 
             if (opening == null) opening = event;
-            if (opening.getStriker().getId().equals(event.getStriker().getId())) firstRuns += event.getRunsOffBat();
-            else secondRuns += event.getRunsOffBat();
+            if (opening.getStriker().getId().equals(event.getStriker().getId())) {
+                firstRuns += event.getRunsOffBat();
+                if (legal) firstBalls++;
+            } else {
+                secondRuns += event.getRunsOffBat();
+            }
             partnershipRuns += total;
             if (legal) partnershipBalls++;
             String label = label(event);
@@ -143,16 +149,16 @@ public class ScoringEngine {
             if (event.isWicket()) {
                 String batterName = event.getPlayerOut() == null ? "Wicket" : event.getPlayerOut().getName();
                 fallOfWickets.add(new FallOfWicket(wickets, runs, overs(legalBalls), batterName, event.getOverNumber(), event.getSequence()));
-                partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, true, firstRuns, secondRuns));
+                partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, true, firstRuns, secondRuns, firstBalls));
                 opening = null;
-                firstRuns = secondRuns = 0;
+                firstRuns = secondRuns = firstBalls = 0;
                 partnershipRuns = 0;
                 partnershipBalls = 0;
             }
         }
 
         if (opening != null) {
-            partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, false, firstRuns, secondRuns));
+            partnerships.add(Partnership.from(opening, partnershipRuns, partnershipBalls, false, firstRuns, secondRuns, firstBalls));
         }
 
         boolean allOut = wickets >= wicketsLimit;

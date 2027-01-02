@@ -47,12 +47,12 @@ class ScoringEngineTest {
         next.setStriker(player(4, "New batter", batting));
         next.setNonStriker(striker);
 
-        var closed = new ScoringEngine.Partnership("Opening batter", "Partner", 2, 1, true, 1, 0);
+        var closed = new ScoringEngine.Partnership("Opening batter", "Partner", 2, 1, true, 1, 0, 1, 0);
         assertEquals(List.of(closed), engine.calculate(innings, List.of(wide, runOut), 20, 10).partnerships());
         var score = engine.calculate(innings, List.of(wide, runOut, next), 20, 10);
-        assertEquals(List.of(closed, new ScoringEngine.Partnership("New batter", "Opening batter", 0, 1, false, 0, 0)),
+        assertEquals(List.of(closed, new ScoringEngine.Partnership("New batter", "Opening batter", 0, 1, false, 0, 0, 1, 0)),
                 score.partnerships());
-        assertEquals(List.of(new ScoringEngine.Partnership("Opening batter", "Partner", 1, 0, false, 0, 0)),
+        assertEquals(List.of(new ScoringEngine.Partnership("Opening batter", "Partner", 1, 0, false, 0, 0, 0, 0)),
                 engine.calculate(innings, List.of(wide), 20, 10).partnerships());
         assertTrue(engine.calculate(innings, List.of(), 20, 10).partnerships().isEmpty());
     }
