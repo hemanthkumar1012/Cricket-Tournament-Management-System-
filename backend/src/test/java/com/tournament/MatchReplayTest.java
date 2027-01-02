@@ -58,6 +58,17 @@ class MatchReplayTest {
         verify(streams).sendReplay(emitter, "match_complete", 6L, finalScore);
     }
 
+    @Test
+    void resetsACursorFromAnOlderTournamentToTheCurrentRevision() {
+        when(streams.openMatchStream(2L)).thenReturn(emitter);
+        var current = mock(MatchView.class);
+        when(current.nextSequence()).thenReturn(4L);
+        when(matches.findById(2L)).thenReturn(current);
+        controller.stream(2L, "999");
+        verify(matches, never()).eventsAfter(anyLong(), anyLong());
+        verify(streams).sendReplay(emitter, "snapshot", 3L, current);
+    }
+
     private void reconnectDuringDelivery() {
         when(streams.openMatchStream(2L)).thenReturn(emitter);
         var ball = mock(BallEvent.class);
